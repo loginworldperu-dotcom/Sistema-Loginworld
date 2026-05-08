@@ -9,7 +9,7 @@ async function ejecutarLogin(event) {
     console.log("2. Datos empaquetados:", datos); // <-- Check 2
 
     try {
-        const respuesta = await fetch("/login", {
+        const respuesta = await fetch("/api/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(datos)

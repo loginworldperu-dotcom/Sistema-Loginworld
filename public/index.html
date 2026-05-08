@@ -32,6 +32,63 @@
         </form>
       </div>
     </div>
+        <!-- ... tu código de modulo-login termina aquí ... -->
+    </div> 
+
+    <!-- NUEVO: Contenedor Principal del Sistema (Se muestra tras el Login) -->
+    <main id="dashboard-principal" style="display: none;">
+      <!-- Barra de navegación simple -->
+      <nav class="top-nav">
+        <img src="/img/logo-empresa.png" alt="Logo" class="nav-logo" />
+        <button onclick="cerrarSesion()" class="btn-logout">Cerrar Sesión</button>
+      </nav>
+
+      <div class="content-wrapper">
+        <!-- SECCIÓN DE REGISTRO DE ENTIDADES (FASE 1) -->
+        <section id="modulo-entidades" class="card-modulo">
+          <div class="card-header">
+            <h2><i class="fas fa-address-book"></i> Registro de Clientes y Proveedores</h2>
+            <span class="badge">Fase 1: Maestros</span>
+          </div>
+
+          <form id="form-entidad" onsubmit="guardarEntidad(event)">
+            <div class="grid-form">
+              <div class="field">
+                <label>RUC / DNI</label>
+                <div class="input-group">
+                  <input type="text" id="ent_doc" placeholder="20XXXXXXXXX" required />
+                  <button type="button" class="btn-api" onclick="consultarSunat()">Buscar</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Razón Social</label>
+                <input type="text" id="ent_nombre" placeholder="Nombre de la empresa" required />
+              </div>
+            </div>
+
+            <div class="grid-form" style="margin-top: 15px;">
+              <div class="field">
+                <label>Tipo de Entidad</label>
+                <div class="checkbox-row">
+                  <label><input type="checkbox" name="tipo" value="CLIENTE"> Cliente</label>
+                  <label><input type="checkbox" name="tipo" value="PROVEEDOR"> Proveedor</label>
+                </div>
+              </div>
+              <div class="field">
+                <label>Teléfono (Llamada Rápida)</label>
+                <input type="tel" id="ent_tel" placeholder="999888777" required />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-save">Guardar en Base de Datos</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+
+
     <script src="/main.js"></script>
   </body>
 </html>

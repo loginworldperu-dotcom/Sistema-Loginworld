@@ -1,24 +1,35 @@
+require("dotenv").config(); // 1. Primero cargamos variables de entorno
+
 const express = require("express");
 const path = require("path");
-const app = express();
-const routes = require("./Routes/index");
 const mongoose = require("mongoose");
+const routes = require("./Routes/index"); // 1.2 Después importamos rutas que dependen de env
 
-require("dotenv").config(); // Carga las variables del .env
+const app = express();
 
-// CONEXIÓN A MONGO
+// 2. SEGURIDAD Y OPTIMIZACIÓN
+app.disable('x-powered-by'); // Oculta que usas Express para evitar ataques // Oculta la tecnología al hacker
+
+// 3. Conexión a DB
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ Conectado a MongoDB Atlas"))
     .catch((err) => console.error("❌ Error de conexión:", err));
 
+// 4. Middlewares de transformación (Parsing)
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// 5. ARCHIVOS ESTÁTICOS (Logo, CSS, JS del navegador)
+// Se pone antes de las rutas para que el CSS cargue al instante
 app.use(express.static(path.join(__dirname, "../public")));
 
-app.use("/", routes);
-// Ruta temporal de emergencia para crear usuarios
-const User = require("./models/userModel");
-app.get("/instalar", async (req, res) => {
+// 6. RUTAS DE DATOS (API)
+// Usamos el prefijo /api para separar los datos de la interfaz
+app.use("/api", routes);
+
+
+/*const User = require("./models/userModel");
+ app.get("/instalar", async (req, res) => {
     try {
         await User.deleteMany({}); // Limpiamos la base
         await User.create([
@@ -29,11 +40,20 @@ app.get("/instalar", async (req, res) => {
     } catch (err) {
         res.send("❌ Error: " + err.message);
     }
-});
+}); */
 
-// Esta ruta solo sirve para ENTREGAR el archivo, no para validar datos
-app.get("/login", (req, res) => {
+// 7. RUTA DE ENTRADA PRINCIPAL (SPA)
+// Cualquier persona que entre a la raíz verá el sistema de inmediato
+app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "../public/index.html"));
 });
+
+
+// 8. REDIRECCIÓN DE SEGURIDAD (404)
+// Si el usuario escribe una ruta que no existe, lo mandamos al inicio
+app.get("/*path", (req, res) => {
+    res.redirect("/");
+});
+
 
 module.exports = app;
