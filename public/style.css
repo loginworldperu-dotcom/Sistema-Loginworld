@@ -1,65 +1,66 @@
+/* --- 1. VARIABLES Y BASE --- */
 :root {
   --primary: #0f172a; /* Azul Marino Ejecutivo */
-  --accent: #f47321; /* NARANJA CORPORATIVO */
-  --bg: #f8fafc;
+  --accent: #f47321; /* Naranja Corporativo */
+  --bg-main: #f1f5f9; /* Gris claro de fondo */
+  --white: #ffffff;
+  --text-dark: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --radius: 12px;
 }
 
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 body {
   font-family: "Inter", sans-serif;
-  margin: 0;
-  background-color: var(--bg);
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  overflow: hidden;
 }
 
-/* --- LOGIN: EL DISEÑO QUE TE GUSTABA --- */
+
+/* --- 2. LOGIN (Mantenemos tu diseño perfecto) --- */
 #modulo-login {
   display: flex;
   justify-content: center;
   align-items: center;
   height: 100vh;
 }
-
 .login-card {
   background: white;
-  padding: 3.5rem 1.8rem; /* El alto que te gustaba */
+  padding: 3.5rem 2.5rem; /* Más aire interno */
   border-radius: 20px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
-
-  /* EL ANCHO QUE ESTABA PERFECTO */
-  width: 290px;
-
+  width: 330px; /* MÁS ANCHO, antes era 290px */
   text-align: center;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
-
 .empresa-logo {
   height: 65px;
-  width: auto;
   margin-bottom: 1.5rem;
   object-fit: contain;
 }
-
 h1 {
   font-size: 1.4rem;
   color: var(--primary);
-  margin: 0;
 }
 h1 span {
   color: var(--accent);
 }
-
-input {
+#modulo-login input {
   width: 100%;
   padding: 12px;
   margin-bottom: 1rem;
   border: 1px solid #ddd;
   border-radius: 8px;
-  box-sizing: border-box;
 }
-
-button {
+#modulo-login button {
   width: 100%;
   padding: 10px;
   background: var(--primary);
@@ -67,93 +68,471 @@ button {
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  font-weight: bold;
 }
 
-/* --- DASHBOARD: MANTENEMOS LOS MÓDULOS --- */
+/* --- 3. LAYOUT DEL DASHBOARD (SIN DESCUADRES) --- */
 .dashboard-container {
   display: flex;
   height: 100vh;
   width: 100vw;
 }
+
+/* SIDEBAR REFINADO */
 .sidebar {
   width: 260px;
-  background: #0f172a;
-  color: white;
-  padding: 30px 20px;
+  background-color: var(--primary);
+  color: var(--white);
+  padding: 40px 20px;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
+
+.brand h2 {
+  font-size: 1.2rem;
+  text-align: center;
+  margin-bottom: 40px;
+  letter-spacing: 1px;
+}
+.brand span {
+  color: var(--accent);
+}
+
 .menu-nav {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 30px;
+  flex-grow: 1;
 }
 .menu-nav button {
   background: transparent;
-  color: #94a3b8;
+  color: var(--white);
   border: none;
   text-align: left;
-  padding: 12px;
-  border-radius: 8px;
+  padding: 14px 15px;
+  border-radius: 10px;
   cursor: pointer;
-  font-size: 1rem;
+  /* font-size: 1rem; */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: 0.3s;
 }
 .menu-nav button:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: white;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  transform: translateX(5px);
 }
-.main-content {
-  flex: 1;
-  background: #f1f5f9;
-  padding: 40px;
-  overflow-y: auto;
+/* .menu-nav button i {
+    display: inline-block !important; 
+    color: var(--accent) !important;  
+    font-size: 1rem !important;
+    width: 25px;
+    text-align: center;
+} */
+.menu-nav button span {
+  margin-left: 10px;
+  font-size: 1rem;
+  color: #cbd5e1; /* Gris claro para las letras */
+}
+.btn-logout {
+  color: #f87171 !important;
+  margin-top: auto;
 }
 
-/* Módulos de Ventas y Operaciones (Los mantenemos listos) */
+/* BARRA SUPERIOR */
+.main-content {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.top-bar {
+  background: var(--white);
+  padding: 15px 40px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 12px;
+}
+/* ------------------------fin de nav ------------------------------ */
+
+/* MESA PARA EL FORMULARIO */
+#area-trabajo {
+  display: grid;
+  grid-column: fr fr;
+  /* place-content: center; */
+  height: 100vh;
+  padding: 10px;
+  width: 100%;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+}
+
+/*----------------area------------------------*/
+input::placeholder {
+  font-size: 0.9rem; /* Cambia el tamaño */
+  font-style: italic; /* Lo pone en cursiva */
+  opacity: 0.5; /* Asegura que el color se vea sólido en Firefox */
+}
+
+/*------todo el tablero------*/
 .modulo-vendedor {
-  max-width: 400px;
-  margin: 0 auto;
+  /* display: grid;
+  grid-template-rows: 1fr; */
+  font-family: "Inter", "Segoe UI", sans-serif;
+  max-width: 1740px;
+  min-width: 300px;
+  padding: 2.5rem;
+  margin: auto;
+  color: #333;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  border: 5px solid var(--border);
 }
-.form-ejecutivo label {
+/* ENTIDADES */
+.modulo-header h2 {
+  padding: 10px;
+  font-size: 1.2rem; /* Tamaño reducido */
+  margin-bottom: 4px;
+}
+/* Registro y Configuración de Clientes y Proveedores */
+.modulo-header p {
+  padding: 10px;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+/* Contenedor principal con 2 columnas fijas en pantallas grandes */
+.form-grid-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* justify-content: center;  */
+  /* padding: 10px; */
+}
+/*-------2 columnas------*/
+.col-form {
+  /* display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+  align-items: start; */
+
+  width: 100%;
+  gap: 0px;
+  /* border: 5px solid var(--border); */
+}
+
+.item {
+  
+  padding: 7px 10px;
+  height: 5rem;
+  /* border: 1px solid var(--border); */
+  border-radius: 5px ;
+}
+
+/* Labels compactos */
+label {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  margin: 10px 0 5px;
-  color: #475569;
+  font-size: .75rem; /* Letra pequeña */
+  font-weight: 500;
   text-transform: uppercase;
+  color: #555;
+  padding: 7px ;
 }
-.form-ejecutivo input,
-.form-ejecutivo select {
+
+/* Inputs más finos */
+input[type="text"],
+input[type="tel"],
+select {
+  font-size: 0.85rem; /* Texto de input normalizado */
+  padding: 5px 10px; 
+  border: 1px solid #ccc;
+  border-radius: 4px;
   width: 100%;
-  padding: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+
+  height: 2.3rem;
+  box-sizing: border-box;
 }
-.btn-primary-naranja {
-  width: 100%;
-  background: var(--accent);
-  color: white;
-  padding: 15px;
+
+/* Grupo RUC + Botón */
+
+/* BOTÓN BUSCAR COMPACTO */
+.input-group-api {
+  /* margin-top: 5px; */
+  display: flex;
+  align-items: stretch;
+  border-color: 2px solid var(--primary);
+}
+.input-group-api input {
+  border-radius: 4px 0 0 4px !important;
+  border-right: none !important;
+}
+.btn-api-search {
+  /*height: 25px;*/
+  background: var(--primary);
+  color: var(--white);
   border: none;
-  border-radius: 10px;
-  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 0 4px 4px 0;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-api-search:hover {
+  background: var(--accent);
+}
+
+/* Alineación Profesional para el Tipo de Entidad */
+.checkbox-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  /*margin-top: 50px;*/
+  /* border: 1px solid #2b79df; */
+}
+
+.checkbox-row label {
+  display: flex !important;
+  flex-direction: row !important; /* Fuerza a que el texto y el check estén juntos */
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem !important;
+  color: var(--primary);
+  text-transform: none !important; /* Quita el mayúsculas tosco */
+  cursor: pointer;
+  font-weight: 500 !important;
+}
+
+.checkbox-row input[type="checkbox"] {
   cursor: pointer;
 }
 
-/* Adaptación para Celular (Solo si es necesario para el Dashboard) */
-@media (max-width: 768px) {
-  .dashboard-container {
-    flex-direction: column;
+/* Subsección de cuentas bancarias compacta */
+.container-cuentas-pro {
+  margin: 10px;
+  border: 1px solid #e0e0e0;
+  padding: 10px 10px;
+  border-radius: 6px;
+  background: #f9f9f9;
+}
+
+/*-----cuentas bancarias----*/
+.fila-cuenta {
+  display: grid;
+  grid-template-columns: 70px 60px 1fr; /* Tamaños fijos para los select */
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.titulo-subseccion-pro {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ddd;
+  /* background-color: #0f172a; */
+}
+
+/* .sel-banco {
+  font-size: 10px;
+}
+.sel-moneda, option[value="PEN"]{
+ 
+  font-size: 10px;
+}
+
+.input-cuenta {
+  font-size: 10px;
+} */
+
+/*----agregar otra cuenta-----*/
+
+.btn-link-naranja-pro {
+  background: none;
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 8px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 5px;
+  transition: 0.3s;
+  width: 70%;
+  text-align: center;
+}
+
+/* Botón de envío que no sea gigante */
+.boton-guardar {
+  justify-content: center;
+  display: grid;
+  width: 100%;
+  border-color: 10px solid var(--accent);
+}
+.btn-guardar-pro {
+  width: 180px; /* Ancho fijo para que no ocupe todo */
+  margin: 20px 0 0 auto; /* Alineado a la derecha */
+  padding: 10px;
+  background: var(--primary);
+  color: white;
+  font-weight: bold;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* ---------------fin formulario-------------------------- */
+
+/* Estilo del botón hamburguesa */
+.btn-hamburguesa {
+  display: none; /* Oculto en PC */
+}
+/* RESPONSIVE */
+/* --- NUEVO RESPONSIVE CELULAR (REEMPLAZA AL ANTERIOR) --- */
+@media (max-width: 900px) {
+  .btn-hamburguesa {
+    display: flex !important; /* Lo forzamos */
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    z-index: 3000; /* Por encima de TODO */
+    background: var(--accent) !important; /* NARANJA para que lo veas */
+    color: white !important;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
   }
+  .btn-hamburguesa i {
+    font-size: 1.5rem; /* Icono grande */
+  }
+  #area-trabajo {
+    padding: .5rem !important; /* Mínimo espacio para que no choque con los bordes del cel */
+    /* overflow-y: auto; */
+  }
+
+  /* Empujamos el contenido para que no lo tape el botón */
+  .modulo-vendedor {
+    padding: 2rem !important; /* Reducimos el aire interno */
+    margin: 1px 1px !important; /* Casi pegado a los bordes laterales */
+    width: auto !important;
+    border-radius: 10px;
+  }
+  /* 1. Forzamos una sola columna para que nada se amontone */
+  .form-grid-main {
+    grid-template-columns: 1fr !important;
+    gap: 15px !important;
+  }
+
+  /* 2. Arreglo del botón BUSCAR (para que no tape el input) */
+  .input-group-api {
+    flex-direction: row; /* Mantiene el botón al lado, pero ajusta el ancho */
+  }
+
+  .btn-api-search {
+    padding: 0 10px !important;
+    font-size: 9px !important;
+    min-width: 80px;
+  }
+
+  /* 3. Arreglo de los CHECKBOX (Cliente/Proveedor en una sola línea) */
+  .checkbox-row {
+    justify-content: flex-start;
+    gap: 20px;
+    background: transparent; /* Quitamos el fondo para que no se vea una barra gris */
+    border: none;
+    padding: 5px 0;
+  }
+
+  .container-cuentas-pro {
+  margin: 10px 0px 0px 0px;
+  border: 1px solid #e0e0e0;
+  padding: 10px 10px;
+  border-radius: 6px;
+  background: #f9f9f9;
+}
+
+  .titulo-subseccion-pro {
+  display: block;
+  font-size: .9rem;
+  font-weight: bold;
+  margin: 10px 0px 0px 8px;
+  /* border-bottom: 2px solid #ddd; */
+  /* background-color: #0f172a; */
+}
+
+  /* 4. Arreglo de CUENTAS BANCARIAS (Lo más crítico en tu foto) */
+  .fila-cuenta {
+    flex-direction: column; /* Apila Banco, Moneda y Número */
+    background: white;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .fila-cuenta select,
+  .fila-cuenta input {
+    width: 100% !important; /* Cada campo ocupa todo el ancho */
+    margin-bottom: 5px;
+  }
+
+  /* 5. El botón GUARDAR ahora debe ser ancho total para el dedo */
+  .btn-guardar-pro {
+    width: 100% !important;
+    max-width: none !important;
+  }
+}
+
+/* 3. Aseguramos que los inputs no tengan márgenes extra */
+.form-ejecutivo input,
+.form-ejecutivo select {
+  font-size: 16px; /* Evita que el iPhone haga zoom automático al tocar */
+}
+
+@media (max-width: 900px) {
   .sidebar {
-    width: 100%;
-    height: auto;
-    padding: 15px;
+    position: fixed;
+    left: -100%; /* Totalmente fuera */
+    width: 280px; /* Un poco más ancho para que se vea Pro */
+    z-index: 2000;
+    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 20px 0 50px rgba(0, 0, 0, 0.5); /* Sombra para dar profundidad */
   }
-  .menu-nav {
-    flex-direction: row;
-    overflow-x: auto;
+
+  .sidebar.active {
+    left: 0;
   }
+
+  /* Mostrar iconos y letras blancas sobre el fondo oscuro */
+  .menu-nav button {
+    color: #ffffff !important;
+    padding: 18px 20px; /* Más espacio para tocar con el dedo */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .menu-nav button i {
+    display: inline-block !important;
+    color: var(--accent) !important; /* Iconos Naranjas brillantes */
+    font-size: 1.3rem !important;
+    margin-right: 15px;
+  }
+}
+/* Filtro oscuro para el fondo cuando el menú está abierto */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1500;
+}
+.sidebar-overlay.active {
+  display: block;
 }
