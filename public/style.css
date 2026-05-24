@@ -1,5 +1,6 @@
 /* --- 1. VARIABLES Y BASE --- */
 :root {
+  /*---------colores---------*/
   --primary: #0f172a; /* Azul Marino Ejecutivo */
   --accent: #f47321; /* Naranja Corporativo */
   --bg-main: #f1f5f9; /* Gris claro de fondo */
@@ -7,7 +8,13 @@
   --text-dark: #1e293b;
   --text-muted: #64748b;
   --border: #e2e8f0;
-  --radius: 12px;
+
+  --parrafo-margin: 20px;
+  --paarrafo-font-size: 0.8rem;
+  --padding-form-login: 3.5rem 2.5rem;
+  --radius-login: 20px;
+  --box-shadow-login: 0px 10px 25px rgba(0, 0, 0, 0.05);
+  --radius-botones: 8px;
 }
 
 * {
@@ -22,19 +29,18 @@ body {
   overflow: hidden;
 }
 
-
 /* --- 2. LOGIN (Mantenemos tu diseño perfecto) --- */
 #modulo-login {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: grid;
+  place-content: center;
+
   height: 100vh;
 }
 .login-card {
-  background: white;
-  padding: 3.5rem 2.5rem; /* Más aire interno */
-  border-radius: 20px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  background: var(--white);
+  padding: var(--padding-form-login);
+  border-radius: var(--radius-login);
+  box-shadow: var(--box-shadow-login);
   width: 330px; /* MÁS ANCHO, antes era 290px */
   text-align: center;
   border: 1px solid var(--border);
@@ -58,481 +64,579 @@ h1 span {
   padding: 12px;
   margin-bottom: 1rem;
   border: 1px solid #ddd;
-  border-radius: 8px;
+  border-radius: var(--radius-botones);
 }
 #modulo-login button {
   width: 100%;
   padding: 10px;
   background: var(--primary);
-  color: white;
+  color: var(--white);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-botones);
   cursor: pointer;
 }
 
-/* --- 3. LAYOUT DEL DASHBOARD (SIN DESCUADRES) --- */
-.dashboard-container {
+.login-card p {
+  font-size: var(--paarrafo-font-size);
+  color: var(--text-muted);
+  margin-bottom: var(--parrafo-margin);
+}
+
+/* ==========================================================================
+   COMPONENTE: REJILLA PRINCIPAL DASHBOARD (Metodología BEM)
+   ========================================================================== */
+.dashboard {
   display: flex;
   height: 100vh;
   width: 100vw;
+  overflow: hidden;
+  background-color: var(--bg-main);
 }
 
-/* SIDEBAR REFINADO */
-.sidebar {
+/* --- SIDEBAR EJECUTIVO --- */
+.dashboard__sidebar {
   width: 260px;
   background-color: var(--primary);
-  color: var(--white);
+  color: #ffffff;
   padding: 40px 20px;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.brand h2 {
-  font-size: 1.2rem;
+.dashboard__brand h2 {
+  font-size: 1.3rem;
   text-align: center;
   margin-bottom: 40px;
   letter-spacing: 1px;
 }
-.brand span {
+
+.dashboard__brand span {
   color: var(--accent);
 }
 
-.menu-nav {
+/* --- BOTONES DE NAVEGACIÓN --- */
+.dashboard__nav {
   display: flex;
   flex-direction: column;
   gap: 10px;
   flex-grow: 1;
 }
-.menu-nav button {
+
+.dashboard__nav-btn {
   background: transparent;
-  color: var(--white);
+  color: #94a3b8;
   border: none;
   text-align: left;
-  padding: 14px 15px;
-  border-radius: 10px;
+  padding: 14px 18px;
+  border-radius: var(--radius-botones); /* Tus 8px */
   cursor: pointer;
-  /* font-size: 1rem; */
+  font-size: 0.95rem;
   display: flex;
   align-items: center;
-  gap: 12px;
-  transition: 0.3s;
-}
-.menu-nav button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--white);
-  transform: translateX(5px);
-}
-/* .menu-nav button i {
-    display: inline-block !important; 
-    color: var(--accent) !important;  
-    font-size: 1rem !important;
-    width: 25px;
-    text-align: center;
-} */
-.menu-nav button span {
-  margin-left: 10px;
-  font-size: 1rem;
-  color: #cbd5e1; /* Gris claro para las letras */
-}
-.btn-logout {
-  color: #f87171 !important;
-  margin-top: auto;
+  gap: 15px;
+  transition: all 0.2s ease;
+  width: 100%;
 }
 
-/* BARRA SUPERIOR */
-.main-content {
+.dashboard__nav-btn i {
+  font-size: 1.1rem;
+  color: var(--accent); /* Tus iconos naranjas */
+  width: 20px;
+  text-align: center;
+}
+
+.dashboard__nav-btn span {
+  color: #cbd5e1;
+}
+
+.dashboard__nav-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateX(4px);
+}
+
+.dashboard__nav-btn--logout {
+  margin-top: auto;
+  color: #f87171 !important;
+}
+
+.dashboard__nav-btn--logout i {
+  color: #f87171 !important;
+}
+
+/* --- CONTENIDO DE TRABAJO --- */
+.dashboard__content {
+  background-color: var(--white);
   flex-grow: 1;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.top-bar {
-  background: var(--white);
+.dashboard__top-bar {
+  background: var(--bg-modulo); /* Blanco en light, oscuro en dark */
   padding: 15px 40px;
   border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  font-size: 12px;
 }
-/* ------------------------fin de nav ------------------------------ */
 
-/* MESA PARA EL FORMULARIO */
-#area-trabajo {
-  display: grid;
-  grid-column: fr fr;
-  /* place-content: center; */
-  height: 100vh;
-  padding: 10px;
-  width: 100%;
+.dashboard__user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+}
+
+.dashboard__user-info i {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+}
+
+.dashboard__workspace {
+  padding: 40px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-}
-
-/*----------------area------------------------*/
-input::placeholder {
-  font-size: 0.9rem; /* Cambia el tamaño */
-  font-style: italic; /* Lo pone en cursiva */
-  opacity: 0.5; /* Asegura que el color se vea sólido en Firefox */
-}
-
-/*------todo el tablero------*/
-.modulo-vendedor {
-  /* display: grid;
-  grid-template-rows: 1fr; */
-  font-family: "Inter", "Segoe UI", sans-serif;
-  max-width: 1740px;
-  min-width: 300px;
-  padding: 2.5rem;
-  margin: auto;
-  color: #333;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-  border: 5px solid var(--border);
-}
-/* ENTIDADES */
-.modulo-header h2 {
-  padding: 10px;
-  font-size: 1.2rem; /* Tamaño reducido */
-  margin-bottom: 4px;
-}
-/* Registro y Configuración de Clientes y Proveedores */
-.modulo-header p {
-  padding: 10px;
-  font-size: 0.85rem;
-  color: #666;
-}
-
-/* Contenedor principal con 2 columnas fijas en pantallas grandes */
-.form-grid-main {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  /* justify-content: center;  */
-  /* padding: 10px; */
-}
-/*-------2 columnas------*/
-.col-form {
-  /* display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr 1fr;
-  align-items: start; */
-
-  width: 100%;
-  gap: 0px;
-  /* border: 5px solid var(--border); */
-}
-
-.item {
-  
-  padding: 7px 10px;
-  height: 5rem;
-  /* border: 1px solid var(--border); */
-  border-radius: 5px ;
-}
-
-/* Labels compactos */
-label {
-  display: block;
-  font-size: .75rem; /* Letra pequeña */
-  font-weight: 500;
-  text-transform: uppercase;
-  color: #555;
-  padding: 7px ;
-}
-
-/* Inputs más finos */
-input[type="text"],
-input[type="tel"],
-select {
-  font-size: 0.85rem; /* Texto de input normalizado */
-  padding: 5px 10px; 
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  width: 100%;
-
-  height: 2.3rem;
+  flex-grow: 1;
   box-sizing: border-box;
 }
 
-/* Grupo RUC + Botón */
+.dashboard__welcome {
+  text-align: center;
+  margin-top: 10vh;
+}
 
-/* BOTÓN BUSCAR COMPACTO */
-.input-group-api {
-  /* margin-top: 5px; */
-  display: flex;
-  align-items: stretch;
-  border-color: 2px solid var(--primary);
+.dashboard__welcome h1 {
+  color: var(--text-dark);
+  font-size: 1.8rem;
+  margin-bottom: 10px;
 }
-.input-group-api input {
-  border-radius: 4px 0 0 4px !important;
-  border-right: none !important;
+
+.dashboard__welcome p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
 }
-.btn-api-search {
-  /*height: 25px;*/
+
+/* --- BOTÓN HAMBURGUESA RESPONSIVE --- */
+.dashboard__toggle {
+  display: none; /* Oculto en PC */
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 2100;
   background: var(--primary);
-  color: var(--white);
+  color: white;
   border: none;
-  padding: 5px 10px;
-  border-radius: 0 4px 4px 0;
-  font-size: 11px;
-  font-weight: 500;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-botones);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard__toggle i {
+  font-size: 1.3rem;
+}
+
+/* ==========================================================================
+   3. COMPONENTE: MAESTRO FORM (Metodología BEM)
+   ========================================================================== */
+.maestro-form {
+  max-width: 950px;
+  margin: 20px auto;
+  background: var(--bg-main);
+  padding: 40px;
+  border-radius: var(--radius-login); /* Reutiliza tus 20px */
+  box-shadow: var(--box-shadow-login);
+  box-sizing: border-box;
+}
+
+.maestro-form__header {
+  margin-bottom: 30px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 15px;
+  text-align: left;
+}
+
+.maestro-form__title {
+  color: var(--text-dark);
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.maestro-form__subtitle {
+  color: var(--text-muted);
+  font-size: var(--paarrafo-font-size);
+  margin-top: 5px;
+}
+
+/* Rejilla y Columnas */
+.maestro-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 40px;
+  align-items: start;
+}
+
+.maestro-form__column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.maestro-form__field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.maestro-form__label {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+/* Inputs Premium 3D */
+.maestro-form__input,
+.maestro-form__select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border-input);
+  border-radius: var(--radius-botones); /* Tus 8px */
+  font-size: 13px;
+  color: var(--text-dark);
+  background-color: var(--bg-input);
+  box-shadow: var(--shadow-inset-3d);
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+.maestro-form__input:focus,
+.maestro-form__select:focus {
+  outline: none;
+  background-color: var(--bg-modulo);
+  border-color: var(--accent);
+}
+
+.maestro-form__flex-row {
+  display: flex;
+  gap: 10px;
+}
+
+/* Checkboxes Alineados */
+.maestro-form__checkbox-row {
+  display: flex;
+  gap: 20px;
+  height: 45px;
+  align-items: center;
+}
+
+.maestro-form__checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dark);
   cursor: pointer;
 }
-.btn-api-search:hover {
+
+.maestro-form__checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+/* Bloque Buscar RUC */
+.maestro-form__input-group-api {
+  display: flex;
+  height: 45px;
+  align-items: stretch;
+}
+
+.maestro-form__input-group-api .maestro-form__input {
+  border-radius: var(--radius-botones) 0 0 var(--radius-botones) !important;
+  border-right: none !important;
+}
+
+.maestro-form__btn-search {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 0 var(--radius-botones) var(--radius-botones) 0;
+  padding: 0 20px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.maestro-form__btn-search:hover {
   background: var(--accent);
 }
 
-/* Alineación Profesional para el Tipo de Entidad */
-.checkbox-row {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  /*margin-top: 50px;*/
-  /* border: 1px solid #2b79df; */
+/* Tablas de Personal y Cuentas */
+.maestro-form__table-container {
+  margin-top: 30px;
+  padding: 20px;
+  background: var(--bg-tabla, var(--bg-input));
+  border-radius: var(--radius-login);
+  border: 1px solid var(--border);
 }
 
-.checkbox-row label {
-  display: flex !important;
-  flex-direction: row !important; /* Fuerza a que el texto y el check estén juntos */
-  align-items: center;
-  gap: 10px;
-  font-size: 0.8rem !important;
-  color: var(--primary);
-  text-transform: none !important; /* Quita el mayúsculas tosco */
-  cursor: pointer;
-  font-weight: 500 !important;
-}
-
-.checkbox-row input[type="checkbox"] {
-  cursor: pointer;
-}
-
-/* Subsección de cuentas bancarias compacta */
-.container-cuentas-pro {
-  margin: 10px;
-  border: 1px solid #e0e0e0;
-  padding: 10px 10px;
-  border-radius: 6px;
-  background: #f9f9f9;
-}
-
-/*-----cuentas bancarias----*/
-.fila-cuenta {
-  display: grid;
-  grid-template-columns: 70px 60px 1fr; /* Tamaños fijos para los select */
-  gap: 5px;
-  margin-bottom: 8px;
-}
-.titulo-subseccion-pro {
+.maestro-form__table-title {
   display: block;
-  font-size: 0.75rem;
-  font-weight: bold;
-  margin-bottom: 10px;
-  border-bottom: 1px solid #ddd;
-  /* background-color: #0f172a; */
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 15px;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  text-align: left;
 }
 
-/* .sel-banco {
-  font-size: 10px;
-}
-.sel-moneda, option[value="PEN"]{
- 
-  font-size: 10px;
+.maestro-form__table-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.input-cuenta {
-  font-size: 10px;
-} */
-
-/*----agregar otra cuenta-----*/
-
-.btn-link-naranja-pro {
+.maestro-form__btn-add {
   background: none;
   border: 1px dashed var(--accent);
   color: var(--accent);
   font-size: 10px;
   font-weight: 800;
-  padding: 8px 15px;
-  border-radius: 6px;
+  padding: 10px;
+  border-radius: var(--radius-botones);
   cursor: pointer;
-  margin-top: 5px;
   transition: 0.3s;
-  width: 70%;
-  text-align: center;
+  width: 100%;
 }
 
-/* Botón de envío que no sea gigante */
-.boton-guardar {
-  justify-content: center;
-  display: grid;
-  width: 100%;
-  border-color: 10px solid var(--accent);
+.maestro-form__btn-add:hover {
+  background: rgba(244, 115, 33, 0.05);
 }
-.btn-guardar-pro {
-  width: 180px; /* Ancho fijo para que no ocupe todo */
-  margin: 20px 0 0 auto; /* Alineado a la derecha */
-  padding: 10px;
+
+.maestro-form__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.maestro-form__btn-submit {
+  width: 100%;
+  max-width: 300px;
+  padding: 15px;
   background: var(--primary);
   color: white;
-  font-weight: bold;
+  border-radius: var(--radius-botones);
+  font-weight: 800;
+  font-size: 14px;
   border: none;
-  border-radius: 4px;
   cursor: pointer;
+  transition: all 0.3s ease;
 }
 
-/* ---------------fin formulario-------------------------- */
-
-/* Estilo del botón hamburguesa */
-.btn-hamburguesa {
-  display: none; /* Oculto en PC */
+.maestro-form__btn-submit:hover {
+  background: var(--accent);
+  transform: translateY(-2px);
 }
-/* RESPONSIVE */
-/* --- NUEVO RESPONSIVE CELULAR (REEMPLAZA AL ANTERIOR) --- */
-@media (max-width: 900px) {
-  .btn-hamburguesa {
-    display: flex !important; /* Lo forzamos */
-    position: fixed;
-    top: 15px;
-    left: 15px;
-    z-index: 3000; /* Por encima de TODO */
-    background: var(--accent) !important; /* NARANJA para que lo veas */
-    color: white !important;
-    border: none;
-    width: 45px;
-    height: 45px;
-    border-radius: 10px;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-  }
-  .btn-hamburguesa i {
-    font-size: 1.5rem; /* Icono grande */
-  }
-  #area-trabajo {
-    padding: .5rem !important; /* Mínimo espacio para que no choque con los bordes del cel */
-    /* overflow-y: auto; */
-  }
 
-  /* Empujamos el contenido para que no lo tape el botón */
-  .modulo-vendedor {
-    padding: 2rem !important; /* Reducimos el aire interno */
-    margin: 1px 1px !important; /* Casi pegado a los bordes laterales */
-    width: auto !important;
-    border-radius: 10px;
-  }
-  /* 1. Forzamos una sola columna para que nada se amontone */
-  .form-grid-main {
-    grid-template-columns: 1fr !important;
-    gap: 15px !important;
-  }
+/* ==========================================================================
+   4. COMPONENTE: MAESTRO LISTADO (Metodología BEM)
+   ========================================================================== */
+.maestro-listado {
+  margin-top: 40px;
+  background: var(--bg-modulo);
+  border-top: 1px solid var(--border);
+  padding-top: 30px;
+}
 
-  /* 2. Arreglo del botón BUSCAR (para que no tape el input) */
-  .input-group-api {
-    flex-direction: row; /* Mantiene el botón al lado, pero ajusta el ancho */
-  }
+.maestro-listado__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
 
-  .btn-api-search {
-    padding: 0 10px !important;
-    font-size: 9px !important;
-    min-width: 80px;
-  }
+.maestro-listado__title {
+  color: var(--text-dark);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
 
-  /* 3. Arreglo de los CHECKBOX (Cliente/Proveedor en una sola línea) */
-  .checkbox-row {
-    justify-content: flex-start;
-    gap: 20px;
-    background: transparent; /* Quitamos el fondo para que no se vea una barra gris */
-    border: none;
-    padding: 5px 0;
-  }
+.maestro-listado__btn-refresh {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 8px 14px;
+  border-radius: var(--radius-botones);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: 0.3s;
+}
 
-  .container-cuentas-pro {
-  margin: 10px 0px 0px 0px;
-  border: 1px solid #e0e0e0;
-  padding: 10px 10px;
+.maestro-listado__table-wrapper {
+  overflow-x: auto;
+  border-radius: var(--radius-login);
+  border: 1px solid var(--border);
+}
+
+.maestro-listado__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.maestro-listado__table th,
+.maestro-listado__table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dark);
+}
+
+.maestro-listado__table th {
+  background: var(--bg-input);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+
+.maestro-listado__badge {
+  padding: 4px 10px;
   border-radius: 6px;
-  background: #f9f9f9;
+  font-size: 10px;
+  font-weight: 800;
+}
+.maestro-listado__badge--cliente {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+.maestro-listado__badge--proveedor {
+  background: rgba(244, 115, 33, 0.1);
+  color: var(--accent);
 }
 
-  .titulo-subseccion-pro {
-  display: block;
-  font-size: .9rem;
-  font-weight: bold;
-  margin: 10px 0px 0px 8px;
-  /* border-bottom: 2px solid #ddd; */
-  /* background-color: #0f172a; */
+.maestro-listado__actions {
+  display: flex;
+  gap: 8px;
+}
+.maestro-listado__btn-action {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  border-radius: var(--radius-botones);
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.maestro-listado__btn-action--edit:hover {
+  color: #3b82f6;
+  border-color: #3b82f6;
+}
+.maestro-listado__btn-action--delete:hover {
+  color: #f87171;
+  border-color: #f87171;
 }
 
-  /* 4. Arreglo de CUENTAS BANCARIAS (Lo más crítico en tu foto) */
-  .fila-cuenta {
-    flex-direction: column; /* Apila Banco, Moneda y Número */
-    background: white;
-    padding: 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
+/* Responsive General para Móviles */
+@media (max-width: 850px) {
+  .dashboard__toggle {
+    display: flex; /* Aparece en móviles */
   }
 
-  .fila-cuenta select,
-  .fila-cuenta input {
-    width: 100% !important; /* Cada campo ocupa todo el ancho */
-    margin-bottom: 5px;
-  }
-
-  /* 5. El botón GUARDAR ahora debe ser ancho total para el dedo */
-  .btn-guardar-pro {
-    width: 100% !important;
-    max-width: none !important;
-  }
-}
-
-/* 3. Aseguramos que los inputs no tengan márgenes extra */
-.form-ejecutivo input,
-.form-ejecutivo select {
-  font-size: 16px; /* Evita que el iPhone haga zoom automático al tocar */
-}
-
-@media (max-width: 900px) {
-  .sidebar {
+  .dashboard__sidebar {
     position: fixed;
-    left: -100%; /* Totalmente fuera */
-    width: 280px; /* Un poco más ancho para que se vea Pro */
+    left: -260px;
     z-index: 2000;
-    transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 20px 0 50px rgba(0, 0, 0, 0.5); /* Sombra para dar profundidad */
+    height: 100vh;
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.2);
   }
 
-  .sidebar.active {
-    left: 0;
+  /* Modificador dinámico para abrir el menú */
+  .dashboard__sidebar--active {
+    transform: translateX(260px);
   }
 
-  /* Mostrar iconos y letras blancas sobre el fondo oscuro */
-  .menu-nav button {
-    color: #ffffff !important;
-    padding: 18px 20px; /* Más espacio para tocar con el dedo */
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  .dashboard__top-bar {
+    padding-left: 70px; /* Deja espacio para la hamburguesa */
   }
 
-  .menu-nav button i {
-    display: inline-block !important;
-    color: var(--accent) !important; /* Iconos Naranjas brillantes */
-    font-size: 1.3rem !important;
-    margin-right: 15px;
+  .dashboard__workspace {
+    padding: 20px 10px;
   }
-}
-/* Filtro oscuro para el fondo cuando el menú está abierto */
-.sidebar-overlay {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1500;
-}
-.sidebar-overlay.active {
-  display: block;
+
+  .maestro-form {
+    padding: 20px;
+    margin: 10px;
+  }
+  .maestro-form__grid {
+    gap: 20px;
+  }
+  .maestro-form__table-row {
+    flex-direction: column;
+    background: var(--bg-modulo);
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-botones);
+  }
+  .maestro-form__table-row .maestro-form__input,
+  .maestro-form__table-row .maestro-form__select {
+    width: 100% !important;
+  }
+  .maestro-form__btn-submit {
+    max-width: 100%;
+  }
+
+  .maestro-listado__table,
+  .maestro-listado__table thead,
+  .maestro-listado__table tbody,
+  .maestro-listado__table th,
+  .maestro-listado__table td,
+  .maestro-listado__table tr {
+    display: block;
+  }
+  .maestro-listado__table thead {
+    display: none;
+  }
+  .maestro-listado__row {
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-botones);
+    padding: 10px;
+    background: var(--bg-modulo);
+  }
+  .maestro-listado__table td {
+    text-align: right;
+    padding: 8px 10px;
+    border-bottom: 1px dashed var(--border);
+    position: relative;
+  }
+  .maestro-listado__table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 10px;
+    font-weight: 800;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .maestro-listado__table td:last-child {
+    border-bottom: none;
+    display: flex;
+    justify-content: flex-end;
+  }
 }
