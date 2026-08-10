@@ -341,6 +341,90 @@ function consultarSunat() {
   }
 }
 
+
+// Agrega esto en la línea 351 de tu archivo public/main.js
+async function cargarTablaEntidades() {
+    const tbody = document.getElementById("tabla-entidades-body");
+    if (!tbody) return; // Si la tabla no está renderizada, no hace nada
+
+    try {
+        const respuesta = await fetch("/api/entidades");
+        const entidades = await respuesta.json();
+
+        if (!respuesta.ok) throw new Error(entidades.mensaje);
+
+        if (entidades.length === 0) {
+            tbody.innerHTML = `
+                <tr class="maestro-listado__row">
+                    <td colspan="5" class="maestro-listado__td" style="text-align: center; color: var(--text-muted);">
+                        No hay registros almacenados.
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        // Limpia el "Cargando..." e inyecta los registros que tienes en Atlas
+        tbody.innerHTML = entidades.map(ent => `
+            <tr class="maestro-listado__row">
+                <td class="maestro-listado__td" data-label="Documento"><strong>${ent.documento}</strong></td>
+                <td class="maestro-listado__td" data-label="Razón Social">${ent.razon_social}</td>
+                <td class="maestro-listado__td" data-label="Tipo">
+                    ${ent.tipo.map(t => `<span class="maestro-listado__badge maestro-listado__badge--${t.toLowerCase()}">${t}</span>`).join(' ')}
+                </td>
+                <td class="maestro-listado__td" data-label="Dirección">${ent.direccion_fiscal || '---'}</td>
+                <td class="maestro-listado__td" data-label="Acciones">
+                    <div class="maestro-listado__actions">
+                        <button type="button" class="maestro-listado__btn-action" onclick="editarEntidad('${ent._id}')" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button type="button" class="maestro-listado__btn-action" onclick="eliminarEntidad('${ent._id}')" title="Eliminar">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (error) {
+        console.error("Error al cargar la tabla:", error);
+        tbody.innerHTML = `
+            <tr class="maestro-listado__row">
+                <td colspan="5" class="maestro-listado__td" style="text-align: center; color: #f87171;">
+                    ❌ Error al conectar con la lista.
+                </td>
+            </tr>`;
+    }
+}
+
+// Deja estas funciones vacías abajo para que los botones de la tabla no te den error al hacerles clic
+function editarEntidad(id) {
+    alert("ID seleccionado para editar: " + id);
+}
+
+// Función para eliminar un registro desde la tabla
+async function eliminarEntidad(id) {
+    if (!confirm("⚠️ ¿Estás seguro de que deseas eliminar este registro?")) return;
+
+    try {
+        const respuesta = await fetch(`/api/entidades/${id}`, {
+            method: "DELETE"
+        });
+        
+        const resultado = await respuesta.json();
+
+        if (respuesta.ok) {
+            alert(resultado.mensaje);
+            cargarTablaEntidades(); // Refresca la tabla automáticamente para que desaparezca la fila
+        } else {
+            alert("❌ Error: " + resultado.mensaje);
+        }
+    } catch (error) {
+        console.error("Error al eliminar:", error);
+        alert("❌ Error de comunicación con el servidor");
+    }
+}
+
+
 // BORRAR ESTO ANTES DE PUBLICAR
 // Simula un login exitoso automáticamente al cargar
 window.onload = () => {

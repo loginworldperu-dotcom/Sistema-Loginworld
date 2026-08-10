@@ -9,12 +9,35 @@
   --text-muted: #64748b;
   --border: #e2e8f0;
 
+  /* VARIABLES DE CONTROL: Ajustadas para dar contraste al input */
+  --bg-modulo: rgba(255, 255, 255, 0.822); /* Traslúcido */
+  --bg-input: #e2e8f0a6; /* Gris más oscuro para que resalte */
+  --border-input: #cbd5e1; /* Borde más marcado */
+  --shadow-inset-3d: inset 0px 1px 3px rgba(0, 0, 0, 0.1);
+
   --parrafo-margin: 20px;
   --paarrafo-font-size: 0.8rem;
   --padding-form-login: 3.5rem 2.5rem;
   --radius-login: 20px;
   --box-shadow-login: 0px 10px 25px rgba(0, 0, 0, 0.05);
-  --radius-botones: 8px;
+  --radius-botones: 5px;
+
+  /* --- Soporte automático para Modo Oscuro en el Sistema --- */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-main: #0f172a;
+      --bg-modulo: rgba(30, 41, 59, 0.7);
+      --bg-input: #0f172a; /* Ultra oscuro para contrastar con la tarjeta */
+      --bg-tabla: #111827;
+      --text-dark: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --border-input: #475569;
+      --white: #1e293b;
+      --box-shadow-login: 0px 10px 25px rgba(0, 0, 0, 0.3);
+      --shadow-inset-3d: inset 1px 1px 3px rgba(0, 0, 0, 0.4);
+    }
+  }
 }
 
 * {
@@ -90,7 +113,7 @@ h1 span {
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background-color: var(--bg-main);
+  background-color: var(--bg-modulo);
 }
 
 /* --- SIDEBAR EJECUTIVO --- */
@@ -245,47 +268,64 @@ h1 span {
 /* ==========================================================================
    3. COMPONENTE: MAESTRO FORM (Metodología BEM)
    ========================================================================== */
+
 .maestro-form {
-  max-width: 950px;
-  margin: 20px auto;
-  background: var(--bg-main);
-  padding: 40px;
-  border-radius: var(--radius-login); /* Reutiliza tus 20px */
-  box-shadow: var(--box-shadow-login);
+  max-width: 1050px;
+  margin: 15px auto;
+
+  /* FONDO SEMITRANSPARENTE (Vidrio Esmerilado Ejecutivo) */
+  background: var(--bg-modulo);
+  backdrop-filter: blur(
+    12px
+  ); /* Efecto blur de fondo si tu layout lo permite */
+
+  padding: 25px 35px;
+  border-radius: var(--radius-login);
+  /* box-shadow: var(--shadow-modulo); */
   box-sizing: border-box;
+
+  /* BORDE GRUESO SEMITRANSPARENTE */
+  border: 8px solid var(--bg-input);
+}
+
+/* --- ADAPTACIÓN AUTOMÁTICA A MODO OSCURO --- */
+@media (prefers-color-scheme: dark) {
+  .maestro-form {
+    background: rgba(30, 41, 59, 0.7); /* Fondo oscuro traslúcido */
+    border: 4px solid rgba(244, 115, 33, 0.15); /* Borde grueso naranja sutil en Dark */
+  }
 }
 
 .maestro-form__header {
-  margin-bottom: 30px;
+  margin-bottom: 20px;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 15px;
-  text-align: left;
+  padding-bottom: 10px;
 }
 
 .maestro-form__title {
   color: var(--text-dark);
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.25rem;
 }
 
 .maestro-form__subtitle {
   color: var(--text-muted);
-  font-size: var(--paarrafo-font-size);
-  margin-top: 5px;
+  font-size: 0.75rem;
+  margin-top: 2px;
 }
 
-/* Rejilla y Columnas */
+/* Rejilla Principal */
 .maestro-form__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 40px;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px 40px;
   align-items: start;
 }
 
 .maestro-form__column {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 
 .maestro-form__field-group {
@@ -295,27 +335,27 @@ h1 span {
 
 .maestro-form__label {
   display: block;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 1.2px;
-  margin-bottom: 6px;
-  text-align: left;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
 }
 
-/* Inputs Premium 3D */
+/* Inputs 3D Estilizados */
 .maestro-form__input,
 .maestro-form__select {
   width: 100%;
-  padding: 12px 16px;
-  border: 1.5px solid var(--border-input);
-  border-radius: var(--radius-botones); /* Tus 8px */
-  font-size: 13px;
-  color: var(--text-dark);
+  padding: 8px 12px;
+  height: 36px;
+  border: 0px solid var(--border-input);
+  border-radius: var(--radius-botones);
+  font-size: 12px;
+  color: var(--text-muted);
   background-color: var(--bg-input);
   box-shadow: var(--shadow-inset-3d);
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
   box-sizing: border-box;
 }
 
@@ -326,16 +366,27 @@ h1 span {
   border-color: var(--accent);
 }
 
-.maestro-form__flex-row {
+/* Fila RUC y Checkboxes */
+.maestro-form__input-group-api {
   display: flex;
-  gap: 10px;
+  height: 36px;
 }
 
-/* Checkboxes Alineados */
+.maestro-form__btn-search {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 0 var(--radius-botones) var(--radius-botones) 0;
+  padding: 0 15px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .maestro-form__checkbox-row {
   display: flex;
-  gap: 20px;
-  height: 45px;
+  gap: 25px;
+  height: 36px;
   align-items: center;
 }
 
@@ -348,108 +399,97 @@ h1 span {
   cursor: pointer;
 }
 
-.maestro-form__checkbox {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-}
-
-/* Bloque Buscar RUC */
-.maestro-form__input-group-api {
+.maestro-form__flex-row {
   display: flex;
-  height: 45px;
-  align-items: stretch;
+  gap: 10px;
 }
 
-.maestro-form__input-group-api .maestro-form__input {
-  border-radius: var(--radius-botones) 0 0 var(--radius-botones) !important;
-  border-right: none !important;
-}
-
-.maestro-form__btn-search {
-  background: var(--primary);
-  color: white;
-  border: none;
-  border-radius: 0 var(--radius-botones) var(--radius-botones) 0;
-  padding: 0 20px;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-.maestro-form__btn-search:hover {
-  background: var(--accent);
-}
-
-/* Tablas de Personal y Cuentas */
+/* --- TABLAS HORIZONTALES CON BOTÓN AL COSTADO (DISEÑO PRO) --- */
 .maestro-form__table-container {
-  margin-top: 30px;
-  padding: 20px;
-  background: var(--bg-tabla, var(--bg-input));
-  border-radius: var(--radius-login);
+  margin-top: 20px;
+  padding: 15px;
+  background: rgba(248, 250, 252, 0.5); /* Fondo interno muy ligero */
+  border-radius: var(--radius-botones);
   border: 1px solid var(--border);
+  position: relative; /* Clave para posicionar el botón */
+}
+
+@media (prefers-color-scheme: dark) {
+  .maestro-form__table-container {
+    background: rgba(15, 23, 42, 0.3);
+  }
 }
 
 .maestro-form__table-title {
-  display: block;
-  font-size: 11px;
+  display: inline-block; /* Cambiado a inline para convivir con el botón */
+  font-size: 10px;
   font-weight: 800;
   color: var(--accent);
-  margin-bottom: 15px;
-  border-bottom: 2px solid var(--border);
-  padding-bottom: 8px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  text-align: left;
+  margin-bottom: 12px;
+}
+
+/* REUBICACIÓN DEL BOTÓN AGREGAR (A un costado, elegante) */
+.maestro-form__btn-add {
+  position: absolute;
+  top: 10px;
+  right: 15px; /* Lo manda a la esquina derecha de la sección */
+  width: auto; /* Ya no es gigante */
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.maestro-form__btn-add:hover {
+  background: var(--accent);
+  color: white;
 }
 
 .maestro-form__table-row {
   display: flex;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-bottom: 6px;
+  border-top: 1px solid rgba(0, 0, 0, 0.03); /* Línea sutil de separación */
+  padding-top: 6px;
 }
 
-.maestro-form__btn-add {
-  background: none;
-  border: 1px dashed var(--accent);
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 800;
-  padding: 10px;
-  border-radius: var(--radius-botones);
-  cursor: pointer;
-  transition: 0.3s;
-  width: 100%;
+.maestro-form__table-row .maestro-form__input,
+.maestro-form__table-row .maestro-form__select {
+  height: 32px;
+  padding: 6px 10px;
 }
 
-.maestro-form__btn-add:hover {
-  background: rgba(244, 115, 33, 0.05);
-}
-
+/* Botón Guardar */
 .maestro-form__actions {
   display: flex;
   justify-content: center;
-  margin-top: 40px;
+  margin-top: 25px;
 }
 
 .maestro-form__btn-submit {
   width: 100%;
-  max-width: 300px;
-  padding: 15px;
+  max-width: 250px;
+  padding: 11px;
   background: var(--primary);
   color: white;
   border-radius: var(--radius-botones);
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   border: none;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .maestro-form__btn-submit:hover {
   background: var(--accent);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 /* ==========================================================================
