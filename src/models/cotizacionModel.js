@@ -1,0 +1,601 @@
+const mongoose = require("mongoose");
+const {
+    generarNumeroOrdenServicio
+} = require("../services/ordenServicioService");
+
+
+//Esta parte fue modificada//
+
+// =========================================================
+// FASE 1 - MODELO DE COTIZACIONES
+// =========================================================
+
+const cotizacionSchema = new mongoose.Schema(
+    {
+
+        // =====================================================
+        // 1. IDENTIFICACIÓN
+        // =====================================================
+
+        numero_cotizacion: {
+            type: String,
+            unique: true,
+            index: true
+        },
+
+        numero_orden_servicio: {
+            type: String,
+            unique: true,
+            sparse: true,
+            index: true,
+            match: /^LWD\d{4,}$/
+        },
+
+
+        // =====================================================
+        // 2. USUARIO / VENDEDOR
+        // =====================================================
+
+        vendedor: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+            index: true
+        },
+
+
+        // =====================================================
+        // 3. CLIENTE
+        // =====================================================
+
+        cliente: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Entidad",
+            required: true,
+            index: true
+        },
+
+
+        // =====================================================
+        // 4. PROVEEDOR SUGERIDO
+        // =====================================================
+
+        proveedor_sugerido: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Entidad",
+            default: null
+        },
+
+
+        // =====================================================
+        // 5. SOLICITANTE
+        // =====================================================
+
+        solicitante: {
+
+            referencia: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Solicitante",
+                default: null
+            },
+
+            nombre: {
+                type: String,
+                trim: true,
+                uppercase: true
+            },
+
+            dni: {
+                type: String,
+                trim: true
+            },
+
+            telefono: {
+                type: String,
+                trim: true
+            },
+
+            email: {
+                type: String,
+                trim: true,
+                lowercase: true
+            }
+
+        },
+
+
+        // =====================================================
+        // 6. CONDICIÓN COMERCIAL
+        // =====================================================
+
+        dias_credito: {
+            type: Number,
+            min: 0,
+            default: 0
+        },
+
+
+  // =========================================================
+// 7. FECHAS
+// =========================================================
+
+fechas: {
+
+    emision: {
+        type: Date,
+        default: Date.now
+    },
+
+    carga: {
+        type: Date,
+        default: null
+    },
+
+    //Esta parte fue modificada//
+    limite_confirmacion: {
+        type: Date,
+        default: null
+    }
+    //Fin de parte modificada//
+
+},
+
+
+        // =====================================================
+        // 8. INFORMACIÓN DEL SERVICIO
+        // =====================================================
+
+        servicio: {
+
+            //Esta parte fue modificada//
+
+modalidad: {
+  type: String,
+  enum: [
+    "",
+    "REFRIGERADO",
+    "IMO_CONTROLADO",
+    "IQBF_SOLO",
+    "IMO_IQBF",
+    "IMO",
+    "CARGA_GENERAL"
+  ],
+  default: ""
+},
+
+
+tamano_contenedor: {
+  type: String,
+  enum: [
+    "",
+    "20_FT",
+    "40_FT"
+  ],
+  default: ""
+},
+
+
+modelo_contenedor: {
+  type: String,
+  enum: [
+    "",
+    "DRY_STANDARD",
+    "HIGH_CUBE",
+    "OPEN_TOP",
+    "FLAT_RACK",
+    "REFRIGERADO"
+  ],
+  default: ""
+},
+
+
+tipo_carga_suelta: {
+  type: String,
+  enum: [
+    "",
+    "PALETA",
+    "CAJA",
+    "IBC",
+    "BIGBAG",
+    "RESMAS",
+    "ROLLOS",
+    "BOBINAS",
+    "OTRO"
+  ],
+  default: ""
+},
+
+
+tipo_carga_otro: {
+  type: String,
+  trim: true,
+  default: ""
+},
+
+//Fin de parte modificada//
+
+
+
+
+            tipo_servicio: {
+                type: String,
+                trim: true
+            },
+
+            tipo_transporte: {
+                type: String,
+                trim: true
+            },
+
+            //Esta parte fue modificada//
+
+tipo_carga: {
+
+    type: String,
+
+    enum: [
+        "CARGA_SUELTA",
+        "CONTENEDOR"
+    ],
+
+    required: true,
+
+    trim: true
+
+},
+
+//Fin de parte modificada//
+
+            descripcion_carga: {
+                type: String,
+                trim: true
+            },
+
+            peso: {
+                type: Number,
+                min: 0,
+                default: 0
+            },
+
+            unidad_medida: {
+                type: String,
+                trim: true
+            },
+
+            cantidad: {
+                type: Number,
+                min: 0,
+                default: 1
+            },
+
+            medidas: {
+                type: String,
+                trim: true
+            }
+
+        },
+
+
+        // =====================================================
+        // 9. TRAYECTO
+        // =====================================================
+
+        /*
+        Como acordamos, no existe por ahora:
+
+        - Maestro de rutas
+        - Zona
+        - Punto intermedio
+
+        Solamente:
+
+        Punto de inicio -> Punto final
+        */
+
+     ruta: {
+
+    punto_inicio: {
+        type: String,
+        trim: true,
+        default: ""
+    },
+
+    //Esta parte fue modificada//
+    hora_inicio: {
+        type: String,
+        trim: true,
+        default: ""
+    },
+    //Fin de parte modificada//
+
+    punto_final: {
+        type: String,
+        trim: true,
+        default: ""
+    },
+
+    //Esta parte fue modificada//
+    punto_devolucion: {
+        type: String,
+        trim: true,
+        default: ""
+    }
+    //Fin de parte modificada//
+
+},
+
+        // =====================================================
+        // 10. INFORMACIÓN ECONÓMICA
+        // =====================================================
+
+        valores: {
+
+
+            // -----------------------------
+            // CLIENTE
+            // -----------------------------
+
+            cliente: {
+
+                subtotal: {
+                    type: Number,
+                    min: 0,
+                    default: 0
+                },
+
+                igv_porcentaje: {
+                    type: Number,
+                    default: 18
+                },
+
+                igv: {
+                    type: Number,
+                   
+                    default: 0
+                },
+
+                total: {
+                    type: Number,
+                    min: 0,
+                    default: 0
+                },
+
+
+
+total_neto: {
+    type: Number,
+    default: 0,
+    min: 0
+}
+
+
+
+            },
+
+
+            // -----------------------------
+            // PROVEEDOR
+            // -----------------------------
+
+            proveedor: {
+
+                subtotal: {
+                    type: Number,
+                    min: 0,
+                    default: 0
+                },
+
+                igv_porcentaje: {
+                    type: Number,
+                    min: 0,
+                    default: 18
+                },
+
+                igv: {
+                    type: Number,
+                    min: 0,
+                    default: 0
+                },
+
+                total: {
+                    type: Number,
+                    min: 0,
+                    default: 0
+                }
+
+            },
+
+
+            // -----------------------------
+            // DETRACCIONES
+            // -----------------------------
+
+            /*
+            Todavía son montos registrados manualmente.
+
+            No aplicamos automáticamente porcentajes
+            ni reglas tributarias.
+            */
+
+            detraccion_cliente: {
+                type: Number,
+                min: 0,
+                default: 0
+            },
+
+            detraccion_proveedor: {
+                type: Number,
+                min: 0,
+                default: 0
+            },
+
+
+            // -----------------------------
+            // COMISIÓN
+            // -----------------------------
+
+            comision_venta: {
+                type: Number,
+                min: 0,
+                default: 0
+            },
+
+
+            // -----------------------------
+            // MARGEN
+            // -----------------------------
+
+            margen_monto: {
+                type: Number,
+                default: 0
+            },
+
+            margen_porcentaje: {
+                type: Number,
+                default: 0
+            }
+
+        },
+
+
+        // =====================================================
+        // 11. ESTADO
+        // =====================================================
+
+        estado: {
+
+            type: String,
+
+            enum: [
+                "EN_NEGOCIACION",
+                "ACEPTADA",
+                "RECHAZADA"
+                
+            ],
+
+            default: "EN_NEGOCIACION",
+
+            index: true
+
+        },
+
+
+        // =====================================================
+        // 12. OBSERVACIONES
+        // =====================================================
+
+        observaciones: {
+            type: String,
+            trim: true
+        }
+
+    },
+
+    {
+
+        /*
+        Mongoose crea automáticamente:
+
+        createdAt
+        updatedAt
+        */
+
+        timestamps: true,
+
+
+        /*
+        Nombre de la colección que veremos
+        posteriormente en MongoDB Atlas.
+        */
+
+        collection: "cotizaciones"
+
+    }
+);
+
+
+// =========================================================
+// 13. GENERACIÓN DEL NÚMERO DE COTIZACIÓN
+// =========================================================
+
+cotizacionSchema.pre(
+    "save",
+    function generarNumeroCotizacion() {
+
+        if (!this.numero_cotizacion) {
+
+            const fecha = new Date();
+
+            const anio =
+                fecha.getFullYear();
+
+            const mes =
+                String(
+                    fecha.getMonth() + 1
+                ).padStart(2, "0");
+
+            const dia =
+                String(
+                    fecha.getDate()
+                ).padStart(2, "0");
+
+            const sufijo =
+                this._id
+                    .toString()
+                    .slice(-6)
+                    .toUpperCase();
+
+
+            this.numero_cotizacion =
+                `COT-${anio}${mes}${dia}-${sufijo}`;
+
+        }
+
+    }
+);
+
+cotizacionSchema.pre(
+    "save",
+    async function generarOrdenServicio() {
+        if (!this.numero_orden_servicio) {
+            this.numero_orden_servicio =
+                await generarNumeroOrdenServicio(
+                    this.constructor
+                );
+        }
+    }
+);
+
+
+// =========================================================
+// 14. EXPORTACIÓN DEL MODELO
+// =========================================================
+
+/*
+Esta parte es especialmente importante.
+
+Cotizacion debe ser un MODELO de Mongoose.
+
+Por eso, al hacer posteriormente:
+
+Cotizacion.find()
+
+Cotizacion.findById()
+
+Cotizacion.create()
+
+esas funciones estarán disponibles.
+*/
+
+const Cotizacion =
+    mongoose.models.Cotizacion ||
+    mongoose.model(
+        "Cotizacion",
+        cotizacionSchema
+    );
+
+
+module.exports = Cotizacion;
+
+
+//Fin de parte modificada//

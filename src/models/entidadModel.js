@@ -1,30 +1,50 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const entidadSchema = new mongoose.Schema({
     // 1. Identidad de la Empresa
-    documento: { type: String, required: true, unique: true, minlength: 11, maxlength: 11 },
-    razon_social: { type: String, required: true },
-    direccion_fiscal: { type: String },
-    tipo: { type: [String], enum: ['CLIENTE', 'PROVEEDOR'] },
-    dias_credito: { type: Number, default: 0 },
-    cuenta_detraccion: { type: String },
+    documento: {
+        type: String,
+        required: true,
+        unique: true,
+        trim: true,
+        match: [/^\d{11}$/, "El RUC debe contener 11 dígitos"]
+    },
+    razon_social: { type: String, required: true, uppercase: true, trim: true },
+    direccion_fiscal: { type: String, trim: true },
+    tipo: {
+        type: [{
+            type: String,
+            enum: ["CLIENTE", "PROVEEDOR", "SUBPROVEEDOR"]
+        }],
+        validate: {
+            validator: (tipos) => Array.isArray(tipos) && tipos.length > 0,
+            message: "Seleccione Cliente, Proveedor o Subproveedor"
+        }
+    },
+    dias_credito: { type: Number, default: 0, min: 0 },
+    cuenta_detraccion: { type: String, trim: true },
     capacidad_flota: { type: Number, default: 0 }, // Solo para proveedores
 
-    // 2. Personal de Contacto (Aquí se centraliza TODO el contacto, sin duplicados)
-    personal_contacto: [{
-        nombre: { type: String, uppercase: true },
-        puesto: { type: String, enum: ['VENDEDOR', 'COORDINADOR', 'CONTABILIDAD'] },
-        telefono: { type: String },
-        email: { type: String, lowercase: true } // Agregamos email aquí adentro por eficiencia
-    }],
-
-    // 3. Finanzas
+    // 2. Finanzas de la entidad
     cuentas_bancarias: [{
-        banco: { type: String, enum: ['BCP', 'INTERBANK', 'BBVA'] },
-        moneda: { type: String, enum: ['PEN', 'USD'] },
-        nro_cuenta: String,
-        cci: String
+        banco: {
+            type: String,
+            enum: ["BCP", "INTERBANK", "BBVA"]
+        },
+        moneda: {
+            type: String,
+            enum: ["PEN", "USD"]
+        },
+        nro_cuenta: {
+            type: String,
+            trim: true
+        },
+        cci: {
+            type: String,
+            trim: true
+        }
     }]
+
 }, { timestamps: true });
 
-module.exports = mongoose.model('Entidad', entidadSchema);
+module.exports = mongoose.model("Entidad", entidadSchema);

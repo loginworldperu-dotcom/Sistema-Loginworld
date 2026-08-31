@@ -1,30 +1,1715 @@
-﻿<!doctype html>
+﻿<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Logistics Pro | Login</title>
-    <link rel="stylesheet" href="/style.css" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="https://cloudflare.com"/>
-  </head>
-  <body id="body-principal">
-    <!-- 1. EL LOGIN (Se mantiene intacto como te gusta) -->
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>LOGIN WORLD | Gestión Logística</title>
+
+    <link
+        rel="stylesheet"
+        href="/style.css"
+    >
+
+</head>
+
+
+<body id="body-principal">
+
+
+    <!-- ===================================================== -->
+    <!-- LOGIN -->
+    <!-- ===================================================== -->
+
     <div id="modulo-login">
-      <div class="login-card">
-        <form onsubmit="ejecutarLogin(event)">
-          <img src="/img/logo-empresa.png" alt="Logo" class="empresa-logo" />
-          <h1>LOGISTICS<span>PRO</span></h1>
-          <p>Acceso Corporativo</p>
-          <input type="email" name="email" id="login_email" placeholder="admin@empresa.com" required />
-          <input type="password"  name="password" id="login_pass" placeholder="Contraseña" required />
-          <button type="submit">Ingresar al Sistema</button>
-        </form>
-      </div>
+
+        <div class="login-card">
+
+            <form
+                id="form-login"
+                onsubmit="ejecutarLogin(event)"
+            >
+
+                <img
+                    src="/img/logo-empresa.png"
+                    alt="LOGIN WORLD"
+                    class="empresa-logo"
+                >
+
+
+                <h1>
+                    LOGIN
+                    <span>WORLD</span>
+                </h1>
+
+
+                <p>
+                    Sistema integral de gestión logística
+                </p>
+
+
+                <div class="login-field">
+
+                    <label for="login_email">
+                        Correo corporativo
+                    </label>
+
+                    <input
+                        type="email"
+                        name="email"
+                        id="login_email"
+                        placeholder="usuario@empresa.com"
+                        autocomplete="username"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="login-field">
+
+                    <label for="login_pass">
+                        Contraseña
+                    </label>
+
+                    <input
+                        type="password"
+                        name="password"
+                        id="login_pass"
+                        placeholder="Ingrese su contraseña"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                </div>
+
+
+                <button
+                    type="submit"
+                    class="login-button"
+                >
+                    Ingresar al sistema
+                </button>
+
+
+                <small class="login-footer">
+                    Plataforma de gestión · LOGIN WORLD
+                </small>
+
+            </form>
+
+        </div>
+
     </div>
 
-    <div id="contenedor-dashboard"></div>
+
+
+    <!-- //Esta parte fue modificada// -->
+
+
+    <!-- ===================================================== -->
+    <!-- PLANTILLA - FASE 1 / COTIZACIONES -->
+    <!-- ===================================================== -->
+
+    <!--
+        Esta plantilla todavía NO se mostrará sola.
+
+        En el siguiente paso modificaremos main.js para que,
+        al presionar "Cotizaciones", copie este contenido dentro
+        del área de trabajo.
+
+        Esto evita tener grandes bloques de HTML escritos
+        directamente dentro del archivo JavaScript.
+    -->
+
+
+    <template id="template-cotizaciones">
+
+
+        <!-- ================================================= -->
+        <!-- ENCABEZADO DEL MÓDULO -->
+        <!-- ================================================= -->
+
+        <section class="module-page cotizacion-page">
+
+
+            <header class="module-header cotizacion-hero">
+
+                <div class="cotizacion-hero__heading">
+
+                    <div class="cotizacion-hero__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" role="img">
+                            <path d="M6 3h9l3 3v15H6z"></path>
+                            <path d="M15 3v4h4"></path>
+                            <path d="M9 11h6M9 15h6"></path>
+                        </svg>
+                    </div>
+
+                    <div>
+                        <span class="module-header__phase">
+                            FASE 1 · GESTIÓN COMERCIAL
+                        </span>
+
+                        <h1>
+                            Registro de cotización
+                        </h1>
+
+                        <p>
+                            Organiza la solicitud, el servicio, la ruta y sus valores
+                            antes de iniciar el flujo operativo.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="cotizacion-hero__badges" aria-label="Características del registro">
+                    <span>Solicitud comercial</span>
+                    <span>Cálculo preliminar</span>
+                </div>
+
+            </header>
+
+
+            <nav class="cotizacion-flujo" aria-label="Flujo del formulario">
+                <span class="cotizacion-flujo__item cotizacion-flujo__item--active">
+                    <i aria-hidden="true"></i>
+                    <span><b>Datos comerciales</b><small>Cliente y solicitante</small></span>
+                </span>
+                <span class="cotizacion-flujo__item">
+                    <i aria-hidden="true"></i>
+                    <span><b>Servicio y carga</b><small>Características</small></span>
+                </span>
+                <span class="cotizacion-flujo__item">
+                    <i aria-hidden="true"></i>
+                    <span><b>Trayecto</b><small>Origen y destino</small></span>
+                </span>
+                <span class="cotizacion-flujo__item">
+                    <i aria-hidden="true"></i>
+                    <span><b>Valores</b><small>Venta y costos</small></span>
+                </span>
+                <span class="cotizacion-flujo__item">
+                    <i aria-hidden="true"></i>
+                    <span><b>Estado</b><small>Condiciones finales</small></span>
+                </span>
+            </nav>
+
+
+
+            <!-- ================================================= -->
+            <!-- FORMULARIO -->
+            <!-- ================================================= -->
+
+            <form
+                id="form-cotizacion"
+                class="cotizacion-card cotizacion-form"
+            >
+
+
+                <!-- ================================================= -->
+                <!-- BLOQUE 1 -->
+                <!-- DATOS COMERCIALES -->
+                <!-- ================================================= -->
+
+                <details class="cotizacion-section cotizacion-section--comercial">
+
+
+                    <summary class="section-title">
+
+                        <span class="section-title__number">
+                            01
+                        </span>
+
+
+                        <div>
+
+                            <h2>
+                                Datos comerciales
+                            </h2>
+
+                            <p>
+                                Cliente, proveedor y persona solicitante.
+                            </p>
+
+                        </div>
+
+                    </summary>
+
+
+                    <div class="cotizacion-section__contenido">
+
+
+
+                    <div class="form-grid form-grid--3">
+
+                        <div class="form-field">
+                            <label for="cot_orden_servicio">
+                                Número de orden de servicio
+                            </label>
+                            <input
+                                id="cot_orden_servicio"
+                                type="text"
+                                placeholder="Se asignará automáticamente al guardar"
+                                readonly
+                            >
+                            <small>
+                                Correlativo automático: LWD0001, LWD0002, LWD0003…
+                            </small>
+                        </div>
+
+
+                        <div class="form-field">
+
+                            <label for="cot_cliente">
+                                Razón social / Cliente *
+                            </label>
+
+                            <select
+                                id="cot_cliente"
+                                required
+                            >
+
+                                <option value="">
+                                    Seleccione un cliente
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+
+                        <div class="form-field">
+
+                            <label for="cot_proveedor">
+                                Proveedor sugerido
+                            </label>
+
+                            <select id="cot_proveedor">
+
+                                <option value="">
+                                    Sin proveedor definido
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+
+                        <div class="form-field">
+
+                            <label for="cot_credito">
+                                Días de crédito
+                            </label>
+
+                            <input
+                                id="cot_credito"
+                                type="number"
+                                min="0"
+                                value="0"
+                            >
+
+                        </div>
+
+
+
+                        <div class="form-field cotizacion-solicitante-field">
+
+                            <label for="cot_solicitante">
+                                Solicitante
+                            </label>
+
+                            <div class="cotizacion-trabajador-picker">
+
+                                <div class="cotizacion-trabajador-picker__control">
+                                    <input
+                                        id="cot_solicitante"
+                                        type="text"
+                                        placeholder="Seleccione primero una razón social"
+                                        autocomplete="off"
+                                        role="combobox"
+                                        aria-autocomplete="list"
+                                        aria-controls="cot_solicitante_opciones"
+                                        aria-expanded="false"
+                                        required
+                                    >
+
+                                    <button
+                                        type="button"
+                                        id="btn-mostrar-solicitantes-cotizacion"
+                                        class="cotizacion-trabajador-picker__toggle"
+                                        aria-label="Mostrar solicitantes registrados para el cliente"
+                                    >
+                                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                                            <path d="m6 8 4 4 4-4"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <input
+                                    type="hidden"
+                                    id="cot_solicitante_id"
+                                >
+
+                                <div
+                                    id="cot_solicitante_opciones"
+                                    class="cotizacion-trabajador-picker__options"
+                                    role="listbox"
+                                    hidden
+                                ></div>
+
+                            </div>
+
+                            <small class="cotizacion-field-help">
+                                Solo se mostrarán las personas registradas para la razón social seleccionada.
+                            </small>
+
+                        </div>
+
+
+
+                        <div class="form-field">
+
+                            <label for="cot_solicitante_dni">
+                                DNI del solicitante
+                            </label>
+
+                            <input
+                                id="cot_solicitante_dni"
+                                type="text"
+                                placeholder="Se completa automáticamente"
+                                readonly
+                            >
+
+                        </div>
+
+
+
+                        <div class="form-field">
+
+                            <label for="cot_solicitante_tel">
+                                Teléfono del contacto
+                            </label>
+
+                            <input
+                                id="cot_solicitante_tel"
+                                type="tel"
+                                placeholder="Se completa automáticamente"
+                                readonly
+                            >
+
+                        </div>
+
+
+
+                        <div class="form-field">
+
+                            <label for="cot_solicitante_email">
+                                Correo del contacto
+                            </label>
+
+                            <input
+                                id="cot_solicitante_email"
+                                type="email"
+                                placeholder="Se completa automáticamente"
+                                readonly
+                            >
+
+                        </div>
+
+
+<!-- //Esta parte fue modificada// -->
+
+<div class="maestro-form__field-group">
+
+  <label
+    class="maestro-form__label"
+    for="cot_fecha_emision"
+  >
+    Fecha de emisión de la cotización
+  </label>
+
+  <input
+    type="date"
+    id="cot_fecha_emision"
+    class="maestro-form__input"
+    readonly
+  >
+
+  <small>
+    Se genera automáticamente al crear la cotización.
+  </small>
+
+</div>
+
+
+<div class="maestro-form__field-group">
+
+  <label
+    class="maestro-form__label"
+    for="cot_fecha_limite_confirmacion"
+  >
+    Fecha límite de confirmación
+  </label>
+
+  <input
+    type="date"
+    id="cot_fecha_limite_confirmacion"
+    class="maestro-form__input"
+  >
+
+  <small>
+    Fecha acordada con el cliente para confirmar
+    o cancelar la cotización.
+  </small>
+
+</div>
+
+
+<div class="maestro-form__field-group">
+
+  <label
+    class="maestro-form__label"
+    for="cot_fecha_servicio"
+  >
+    Fecha prevista del servicio
+  </label>
+
+  <input
+    type="date"
+    id="cot_fecha_servicio"
+    class="maestro-form__input"
+  >
+
+
+
+</div>
+
+<!-- //Fin de parte modificada// -->
+                      
+
+
+
+
+
+                    </div>
+
+                    </div>
+
+                </details>
+
+
+
+               <!-- ================================================= -->
+<!-- BLOQUE 2 -->
+<!-- INFORMACIÓN DEL SERVICIO -->
+<!-- ================================================= -->
+
+<details class="cotizacion-section cotizacion-section--servicio">
+
+
+    <summary class="section-title">
+
+        <span class="section-title__number">
+            02
+        </span>
+
+        <div>
+
+            <h2>
+                Servicio y carga
+            </h2>
+
+            <p>
+                Información preliminar del servicio solicitado.
+            </p>
+
+        </div>
+
+    </summary>
+
+
+    <div class="cotizacion-section__contenido">
+
+
+    <!-- ================================================= -->
+    <!-- FILA 1 -->
+    <!-- ================================================= -->
+
+    <div class="form-grid form-grid--3">
+
+
+        <div class="form-field">
+
+            <label for="cot_tipo_servicio">
+                Tipo de servicio
+            </label>
+
+            <input
+                id="cot_tipo_servicio"
+                type="text"
+                placeholder="Ej. Transporte"
+            >
+
+        </div>
+
+
+        <div class="form-field">
+
+            <label for="cot_tipo_transporte">
+                Tipo de transporte
+            </label>
+
+            <input
+                id="cot_tipo_transporte"
+                type="text"
+                placeholder="Ej. Plataforma"
+            >
+
+        </div>
+
+
+        <div class="form-field">
+
+            <label for="cot_modalidad">
+                Modalidad
+            </label>
+
+            <select id="cot_modalidad">
+
+                <option value="">
+                    Seleccione una modalidad
+                </option>
+
+                <option value="REFRIGERADO">
+                    Refrigerado
+                </option>
+
+                <option value="IMO_CONTROLADO">
+                    IMO Controlado
+                </option>
+
+                <option value="IQBF_SOLO">
+                    IQBF 
+                </option>
+
+                <option value="IMO_IQBF">
+                    IMO IQBF
+                </option>
+
+                <option value="IMO">
+                    IMO
+                </option>
+
+                <option value="CARGA_GENERAL">
+                    Carga General
+                </option>
+
+            </select>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- FILA 2 -->
+    <!-- ================================================= -->
+
+    <div class="service-load-main">
+
+
+        <div class="form-field">
+
+            <label for="cot_tipo_carga">
+                Tipo de carga
+            </label>
+
+            <select id="cot_tipo_carga">
+
+                <option value="">
+                    Seleccione el tipo de carga
+                </option>
+
+                <option value="CARGA_SUELTA">
+                    Carga suelta
+                </option>
+
+                <option value="CONTENEDOR">
+                    Contenedor
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <div class="form-field">
+
+            <label for="cot_desc_carga">
+                Descripción de la carga
+            </label>
+
+            <input
+                id="cot_desc_carga"
+                type="text"
+                placeholder="Descripción general de la carga"
+            >
+
+        </div>
+
+
+    </div>
+
+
+
+    <!-- ================================================= -->
+    <!-- CARGA SUELTA -->
+    <!-- ================================================= -->
+
+    <div
+        id="campos-carga-suelta"
+        class="service-conditional"
+        style="display:none;"
+    >
+
+
+        <div class="conditional-title">
+            Datos de carga suelta
+        </div>
+
+
+        <div class="form-grid form-grid--3">
+
+
+            <div class="form-field">
+
+                <label for="cot_tipo_carga_suelta">
+                    Tipo de carga suelta
+                </label>
+
+                <select id="cot_tipo_carga_suelta">
+
+                    <option value="">
+                        Seleccione el tipo de carga suelta
+                    </option>
+
+                    <option value="PALETA">
+                        Paleta
+                    </option>
+
+                    <option value="CAJA">
+                        Caja
+                    </option>
+
+                    <option value="IBC">
+                        IBC
+                    </option>
+
+                    <option value="BIGBAG">
+                        Bigbag
+                    </option>
+
+                    <option value="RESMAS">
+                        Resmas
+                    </option>
+
+                    <option value="ROLLOS">
+                        Rollos
+                    </option>
+
+                    <option value="BOBINAS">
+                        Bobinas
+                    </option>
+
+                    <option value="OTRO">
+                        Otro
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-field">
+
+                <label for="cot_cantidad">
+                    Cantidad
+                </label>
+
+                <input
+                    id="cot_cantidad"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value="1"
+                >
+
+            </div>
+
+
+            <div class="form-field">
+
+                <label for="cot_peso">
+                    Peso
+                </label>
+
+                <input
+                    id="cot_peso"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                >
+
+            </div>
+
+
+            <div
+                id="campo-tipo-carga-otro"
+                class="form-field"
+                style="display:none;"
+            >
+
+                <label for="cot_tipo_carga_otro">
+                    Especificar tipo de carga
+                </label>
+
+                <input
+                    id="cot_tipo_carga_otro"
+                    type="text"
+                    placeholder="Digite el tipo de carga"
+                >
+
+            </div>
+
+
+            <!-- //Esta parte fue modificada// -->
+
+<div class="form-field">
+
+    <label>
+        Unidad de medida
+    </label>
+
+    <div class="unidad-medida-options">
+
+        <label class="unidad-medida-option">
+
+            <input
+                type="radio"
+                name="cot_unidad"
+                id="cot_unidad_kg"
+                value="KG"
+            >
+
+            <span>
+                KG <small>(Kilogramo)</small>
+            </span>
+
+        </label>
+
+
+        <label class="unidad-medida-option">
+
+            <input
+                type="radio"
+                name="cot_unidad"
+                id="cot_unidad_tm"
+                value="TM"
+            >
+
+            <span>
+                TM <small>(Tonelada)</small>
+            </span>
+
+        </label>
+
+
+        <label class="unidad-medida-option">
+
+            <input
+                type="radio"
+                name="cot_unidad"
+                id="cot_unidad_un"
+                value="UN"
+            >
+
+            <span>
+                UN <small>(Unidad)</small>
+            </span>
+
+        </label>
+
+    </div>
+
+</div>
+
+<!-- //Fin de parte modificada// -->
+
+
+            <div class="form-field">
+
+                <label for="cot_medidas">
+                    Medidas
+                </label>
+
+                <input
+                    id="cot_medidas"
+                    type="text"
+                    placeholder="Opcional"
+                >
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ================================================= -->
+    <!-- CONTENEDOR -->
+    <!-- ================================================= -->
+
+    <div
+        id="campos-contenedor"
+        class="service-conditional"
+        style="display:none;"
+    >
+
+
+        <div class="conditional-title">
+            Datos del contenedor
+        </div>
+
+
+        <div class="form-grid form-grid--2">
+
+
+            <div class="form-field">
+
+                <label for="cot_tamano_contenedor">
+                    Tamaño de contenedor
+                </label>
+
+                <select id="cot_tamano_contenedor">
+
+                    <option value="">
+                        Seleccione el tamaño
+                    </option>
+
+                    <option value="20_FT">
+                        Contenedor de 20 ft.
+                    </option>
+
+                    <option value="40_FT">
+                        Contenedor de 40 ft.
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-field">
+
+                <label for="cot_modelo_contenedor">
+                    Modelo de contenedor
+                </label>
+
+                <select id="cot_modelo_contenedor">
+
+                    <option value="">
+                        Seleccione el modelo
+                    </option>
+
+                    <option value="DRY_STANDARD">
+                        Contenedor Dry Standard
+                    </option>
+
+                    <option value="HIGH_CUBE">
+                        Contenedor High Cube
+                    </option>
+
+                    <option value="OPEN_TOP">
+                        Contenedor Open Top
+                    </option>
+
+                    <option value="FLAT_RACK">
+                        Contenedor Flat Rack
+                    </option>
+
+                    <option value="REFRIGERADO">
+                        Contenedor Refrigerado
+                    </option>
+
+                </select>
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+
+    </div>
+
+</details>
+
+
+
+                <!-- ================================================= -->
+<!-- BLOQUE 3 -->
+<!-- TRAYECTO DEL SERVICIO -->
+<!-- ================================================= -->
+
+<details class="cotizacion-section cotizacion-section--trayecto">
+
+    <summary class="section-title">
+
+        <span class="section-title__number">
+            03
+        </span>
+
+        <div>
+
+            <h2>
+                Trayecto del servicio
+            </h2>
+
+            <p>
+                Registro del trayecto, hora de inicio y devolución
+                del contenedor cuando corresponda.
+            </p>
+
+        </div>
+
+    </summary>
+
+
+    <div class="cotizacion-section__contenido">
+
+
+    <!-- ================================================= -->
+    <!-- PUNTOS A Y B -->
+    <!-- ================================================= -->
+
+    <div class="route-box">
+
+
+        <!-- PUNTO A -->
+
+        <div class="route-point">
+
+            <span class="route-point__icon">
+                A
+            </span>
+
+
+            <div class="route-point__fields">
+
+                <div class="form-field">
+
+                    <label for="cot_inicio">
+                        Punto de partida
+                    </label>
+
+                    <input
+                        id="cot_inicio"
+                        type="text"
+                        placeholder="Ingrese el punto de partida"
+                    >
+
+                </div>
+
+
+                <!-- //Esta parte fue modificada// -->
+
+                <div class="form-field">
+
+                    <label for="cot_hora_inicio">
+                        Hora de inicio
+                    </label>
+
+                    <input
+                        id="cot_hora_inicio"
+                        type="time"
+                    >
+
+                </div>
+
+                <!-- //Fin de parte modificada// -->
+
+            </div>
+
+        </div>
+
+
+        <div class="route-line">
+
+            <span></span>
+
+            <small>
+                TRASLADO
+            </small>
+
+            <span></span>
+
+        </div>
+
+
+        <!-- PUNTO B -->
+
+        <div class="route-point">
+
+            <span class="route-point__icon route-point__icon--end">
+                B
+            </span>
+
+
+            <div class="form-field">
+
+                <label for="cot_final">
+                    Punto de llegada
+                </label>
+
+                <input
+                    id="cot_final"
+                    type="text"
+                    placeholder="Ingrese el punto de llegada"
+                >
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- PUNTO C - SOLO CONTENEDOR -->
+    <!-- ================================================= -->
+
+    <!-- //Esta parte fue modificada// -->
+
+    <div
+        id="ruta-devolucion-contenedor"
+        class="route-return-box"
+        style="display:none;"
+    >
+
+        <div class="route-point">
+
+            <span class="route-point__icon route-point__icon--return">
+                C
+            </span>
+
+
+            <div class="form-field">
+
+                <label for="cot_devolucion">
+                    Punto de devolución
+                </label>
+
+                <input
+                    id="cot_devolucion"
+                    type="text"
+                    placeholder="Digite o seleccione un punto de devolución"
+                    autocomplete="off"
+                >
+
+
+
+
+                <small class="field-help">
+                    Puede escribir una ubicación nueva o seleccionar
+                    una utilizada anteriormente.
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- //Fin de parte modificada// -->
+
+
+    </div>
+
+</details>
+
+                <!-- ================================================= -->
+                <!-- BLOQUE 4 -->
+                <!-- VALORES -->
+                <!-- ================================================= -->
+
+                <details class="cotizacion-section cotizacion-section--valores">
+
+
+                    <summary class="section-title">
+
+                        <span class="section-title__number">
+                            04
+                        </span>
+
+
+                        <div>
+
+                            <h2>
+                                Valores preliminares
+                            </h2>
+
+                            <p>
+                                Comparación entre el valor de venta,
+                                costo del proveedor y margen estimado.
+                            </p>
+
+                        </div>
+
+                    </summary>
+
+
+                    <div class="cotizacion-section__contenido">
+
+
+
+                    <div class="financial-grid">
+
+
+                        <!-- CLIENTE -->
+
+                        <div class="financial-card">
+
+                            <header class="financial-card__header">
+
+                                <span class="financial-card__icon">
+                                    C
+                                </span>
+
+                                <div>
+
+                                    <h3>
+                                        Cliente
+                                    </h3>
+
+                                    <small>
+                                        Valor de venta
+                                    </small>
+
+                                </div>
+
+                            </header>
+
+
+
+                            <div class="form-field">
+
+                                <label for="cot_cli_subtotal">
+                                    Subtotal
+                                </label>
+
+                                <input
+                                    id="cot_cli_subtotal"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="0"
+                                >
+
+                            </div>
+
+
+
+                            <div class="form-field">
+
+                                <label for="cot_cli_igv_pct">
+                                    IGV %
+                                </label>
+
+                                <input
+                                    id="cot_cli_igv_pct"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="18"
+                                >
+
+                            </div>
+
+
+
+                            <div class="form-field">
+
+                                <label for="cot_detraccion_cliente">
+                                    Detracción
+                                </label>
+
+                                <input
+                                    id="cot_detraccion_cliente"
+                                    type="number"
+                                    value="0"
+                                    readonly
+                                >
+
+                                <small class="field-help">
+                                    Cálculo automático del 4% cuando el total con IGV
+        es mayor o igual a S/ 400.
+                                </small>
+
+                            </div>
+
+
+
+                            <div class="financial-total">
+
+                                <span>
+                                    Total cliente
+                                </span>
+
+                                <strong id="cot_cli_total">
+                                    S/ 0.00
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- PROVEEDOR -->
+
+                        <div class="financial-card">
+
+                            <header class="financial-card__header">
+
+                                <span class="financial-card__icon">
+                                    P
+                                </span>
+
+                                <div>
+
+                                    <h3>
+                                        Proveedor
+                                    </h3>
+
+                                    <small>
+                                        Costo del servicio
+                                    </small>
+
+                                </div>
+
+                            </header>
+
+
+
+                            <div class="form-field">
+
+                                <label for="cot_prov_subtotal">
+                                    Subtotal
+                                </label>
+
+                                <input
+                                    id="cot_prov_subtotal"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="0"
+                                >
+
+                            </div>
+
+
+
+                            <div class="form-field">
+
+                                <label for="cot_prov_igv_pct">
+                                    IGV %
+                                </label>
+
+                                <input
+                                    id="cot_prov_igv_pct"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="18"
+                                >
+
+                            </div>
+
+
+
+
+
+                            <div class="financial-total">
+
+                                <span>
+                                    Total proveedor
+                                </span>
+
+                                <strong id="cot_prov_total">
+                                    S/ 0.00
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+
+
+                        <!-- RESULTADO -->
+
+                        <div class="financial-card financial-card--result">
+
+                            <header class="financial-card__header">
+
+                                <span class="financial-card__icon financial-card__icon--result">
+                                    %
+                                </span>
+
+                                <div>
+
+                                    <h3>
+                                        Resultado preliminar
+                                    </h3>
+
+                                    <small>
+                                        Margen estimado
+                                    </small>
+
+                                </div>
+
+                            </header>
+
+
+
+                            <div class="form-field">
+
+                                <label for="cot_comision">
+                                    Comisión de venta
+                                </label>
+
+                                <input
+                                    id="cot_comision"
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="0"
+                                >
+
+                            </div>
+
+
+
+                            <div class="result-metric">
+
+                                <span>
+                                    Utilidad neta
+                                </span>
+
+                                <strong id="cot_margen">
+                                    S/ 0.00
+                                </strong>
+
+                            </div>
+
+
+
+                            <div class="result-metric">
+
+                                <span>
+                                    Rentabilidad
+                                </span>
+
+                                <strong id="cot_margen_pct">
+                                    0.00%
+                                </strong>
+
+                            </div>
+
+
+                            <div class="result-note">
+
+                                Los montos serán recalculados
+                                nuevamente por el servidor antes de
+                                almacenarse en MongoDB.
+
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+                    </div>
+
+                </details>
+
+
+
+                <!-- ================================================= -->
+                <!-- BLOQUE 5 -->
+                <!-- ESTADO -->
+                <!-- ================================================= -->
+
+                <details class="cotizacion-section cotizacion-section--estado">
+
+
+                    <summary class="section-title">
+
+                        <span class="section-title__number">
+                            05
+                        </span>
+
+
+                        <div>
+
+                            <h2>
+                                Estado y observaciones
+                            </h2>
+
+                            <p>
+                                Situación comercial actual de la cotización.
+                            </p>
+
+                        </div>
+
+                    </summary>
+
+
+                    <div class="cotizacion-section__contenido">
+
+
+
+                    <div class="form-grid form-grid--2">
+
+
+                        <div class="form-field">
+
+                            <label for="cot_estado">
+                                Estado
+                            </label>
+
+                            <select id="cot_estado">
+
+                                <option value="EN_NEGOCIACION">
+                                    En negociación
+                                </option>
+
+                                <option value="ACEPTADA">
+                                    Aceptada
+                                </option>
+
+                                <option value="RECHAZADA">
+                                    Rechazada
+                                </option>
+
+
+                            </select>
+
+                        </div>
+
+
+
+                        <div class="form-field">
+
+                            <label for="cot_observaciones">
+                                Observaciones
+                            </label>
+
+                            <textarea
+                                id="cot_observaciones"
+                                rows="4"
+                                placeholder="Ingrese observaciones comerciales si corresponde"
+                            ></textarea>
+
+                        </div>
+
+
+                    </div>
+
+                    </div>
+
+                </details>
+
+
+
+                <!-- ================================================= -->
+                <!-- ACCIONES -->
+                <!-- ================================================= -->
+
+                <footer class="cotizacion-actions">
+
+                    <span class="cotizacion-actions__copy">
+                        Revisa los datos antes de guardar la cotización.
+                    </span>
+
+
+                    <button
+                        type="button"
+                        class="button-secondary"
+                        id="btn-limpiar-cotizacion"
+                    >
+                        Limpiar
+                    </button>
+
+
+                    <button
+                        type="submit"
+                        class="button-primary"
+                    >
+
+                        <span>
+                            Guardar cotización
+                        </span>
+
+                    </button>
+
+
+                </footer>
+
+
+            </form>
+
+
+
+            <!-- ================================================= -->
+            <!-- HISTORIAL -->
+            <!-- ================================================= -->
+
+            <section class="history-card cotizacion-history">
+
+
+                <header class="history-card__header">
+
+                    <div>
+
+                        <span class="module-header__phase">
+                            HISTORIAL
+                        </span>
+
+                        <h2>
+                            Cotizaciones registradas
+                        </h2>
+
+                    </div>
+
+
+                    <button
+                        type="button"
+                        class="button-refresh"
+                        id="btn-actualizar-cotizaciones"
+                    >
+                        Actualizar
+                    </button>
+
+                </header>
+
+
+
+                <div class="table-wrapper">
+
+                    <table class="data-table">
+
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Orden de servicio
+                                </th>
+
+                                <th>
+                                    N.º Cotización
+                                </th>
+
+                                <th>
+                                    Cliente
+                                </th>
+
+                                <th>
+                                    Servicio
+                                </th>
+
+                                <th>
+                                    Total cliente
+                                </th>
+
+                                <th>
+                                    Margen
+                                </th>
+
+                                <th>
+                                    Estado
+                                </th>
+
+                                <th>
+                                    Fecha
+                                </th>
+
+                                <th>
+                                    Acciones
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+
+
+                        <tbody id="tabla-cotizaciones-body">
+
+                            <tr>
+
+                                <td
+                                    colspan="9"
+                                    class="table-empty"
+                                >
+                                    No existen cotizaciones cargadas.
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+
+                    </table>
+
+                </div>
+
+
+            </section>
+
+
+        </section>
+
+
+    </template>
+
+
+    <!-- //Fin de parte modificada// -->
+
+
+
+    <!-- ===================================================== -->
+    <!-- JAVASCRIPT PRINCIPAL -->
+    <!-- ===================================================== -->
 
     <script src="/main.js"></script>
+
+
 </body>
 
 </html>

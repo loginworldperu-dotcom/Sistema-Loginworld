@@ -11,9 +11,36 @@ const app = express();
 app.disable('x-powered-by'); // Oculta que usas Express para evitar ataques // Oculta la tecnología al hacker
 
 // 3. Conexión a DB
-mongoose.connect(process.env.MONGO_URI)
-    .then(() => console.log("✅ Conectado a MongoDB Atlas"))
-    .catch((err) => console.error("❌ Error de conexión:", err));
+// La conexión se inicia desde server.js antes de abrir el puerto HTTP.
+// Así el sistema no acepta solicitudes mientras MongoDB no esté disponible.
+let promesaConexion = null;
+
+async function conectarBaseDatos() {
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+
+    if (!process.env.MONGO_URI) {
+        throw new Error("No se encontró MONGO_URI en el archivo .env");
+    }
+
+    if (!promesaConexion) {
+        promesaConexion = mongoose.connect(process.env.MONGO_URI, {
+            serverSelectionTimeoutMS: 15000,
+            connectTimeoutMS: 15000
+        })
+            .then(() => {
+                console.log("✅ Conectado a MongoDB Atlas");
+                return mongoose.connection;
+            })
+            .catch((error) => {
+                promesaConexion = null;
+                throw error;
+            });
+    }
+
+    return promesaConexion;
+}
 
 // 4. Middlewares de transformación (Parsing)
 app.use(express.json());
@@ -55,5 +82,7 @@ app.get("/*path", (req, res) => {
     res.redirect("/");
 });
 
+
+app.conectarBaseDatos = conectarBaseDatos;
 
 module.exports = app;
