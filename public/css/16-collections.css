@@ -1,0 +1,38 @@
+.credito-estado--pagada { color: #166534; background: #dcfce7; }
+.cobros-detalle { margin-top: 22px; scroll-margin-top: 24px; }
+.cobros-cabecera { display:flex; justify-content:space-between; gap:16px; align-items:center; margin-bottom:20px; }
+.cobros-cabecera h2 { margin:6px 0; }
+.cobros-cabecera p { margin:0; color:#64748b; }
+.cobros-cabecera > div:last-child { display:flex; gap:8px; }
+.cobros-resumen { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+.cobros-resumen article { padding:16px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+.cobros-resumen span,.cobros-resumen small { display:block; font-size:12px; color:#64748b; }
+.cobros-resumen strong { display:block; font-size:22px; margin:7px 0; color:#0f2946; }
+.cobros-resumen article:last-child { border-color:#bfd8ec; background:#edf6ff; }
+.cobros-tabla-wrap { overflow-x:auto; }
+.cobros-tabla { width:100%; border-collapse:collapse; font-size:13px; min-width:850px; }
+.cobros-tabla th { text-align:left; font-weight:600; background:#f8fafc; color:#64748b; padding:12px; }
+.cobros-tabla td { padding:14px 12px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+.cobros-tabla small { display:block; color:#64748b; font-size:11px; margin-top:5px; max-width:240px; overflow-wrap:anywhere; }
+.cobros-reverso { color:#b45309; }
+.cobros-enlace { background:none; border:0; padding:0; color:#17669b; cursor:pointer; text-decoration:underline; font:inherit; }
+.cobros-paginacion { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+.cobros-dialog { width:min(620px,calc(100vw - 32px)); }
+.cobros-dialog fieldset { border:0; padding:0; margin:18px 0; min-width:0; }
+.cobros-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.cobros-dialog fieldset[hidden] { display:none; }
+.cobros-campo-completo { grid-column:1 / -1; }
+.cobros-dialog label { display:flex; flex-direction:column; gap:7px; font-size:13px; font-weight:600; }
+.cobros-dialog input,.cobros-dialog select,.cobros-dialog textarea { width:100%; box-sizing:border-box; padding:10px 12px; font:inherit; font-weight:400; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+.cobros-dialog small,.cobros-dialog p { color:#64748b; font-size:12px; font-weight:400; line-height:1.6; }
+#cobros-error { color:#b91c1c; }
+.cobros-dialog input[readonly] { background:#f1f5f9; font-weight:600; color:#334155; }
+#cobros-correccion label + label { margin-top:16px; }
+#cot_acuerdo_grupo[hidden], #cot_credito_grupo[hidden] { display:none; }
+.pagos-p-origenes { margin-top:20px; }
+.pagos-p-origenes summary { cursor:pointer; color:#0f2946; padding:4px 0; }
+.pagos-p-origenes p { color:#64748b; font-size:13px; line-height:1.6; }
+.pagos-proveedor-page .servicios-panel { margin-top:20px; }
+.pagos-proveedor-page > .servicios-panel > .cobros-tabla-wrap > .cobros-tabla { min-width:1100px; }
+#pagos-p-error { color:#b91c1c; }
+@media (max-width:650px) { .cobros-resumen { grid-template-columns:1fr 1fr; } .cobros-cabecera { align-items:flex-start; flex-direction:column; } .cobros-form-grid { grid-template-columns:1fr; } }

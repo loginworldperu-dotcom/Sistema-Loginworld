@@ -1,0 +1,39 @@
+.usuarios-panel { max-width: 1380px; margin: 0 auto; padding: 12px 4px 40px; color: var(--text-dark); }
+.usuarios-header { display: flex; justify-content: space-between; align-items: start; gap: 20px; margin-bottom: 25px; }
+.usuarios-eyebrow { color: var(--accent); font-size: .72rem; font-weight: 800; letter-spacing: .13em; }
+.usuarios-header h1 { margin: 7px 0; font-size: clamp(1.5rem, 2.3vw, 2rem); }
+.usuarios-header p, .usuarios-card-heading p { color: var(--text-muted); line-height: 1.5; }
+.usuarios-admin-tag { border: 1px solid #fed7aa; border-radius: 99px; background: #fff7ed; color: #9a3412; padding: 9px 13px; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.usuarios-grid { display: grid; grid-template-columns: minmax(280px, 370px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.usuarios-card { min-width: 0; border: 1px solid var(--border); border-radius: 16px; background: white; box-shadow: var(--shadow-small); padding: 24px; }
+.usuarios-card-heading { margin-bottom: 22px; }
+.usuarios-card-heading h2 { font-size: 1.14rem; margin-bottom: 5px; }
+#usuarios-form { display: grid; gap: 15px; }
+#usuarios-form label, .usuarios-buscar { display: grid; gap: 6px; color: var(--text); font-size: .83rem; font-weight: 700; }
+#usuarios-form input:not([type="checkbox"]), #usuarios-form select, .usuarios-buscar input { width: 100%; min-height: 42px; border: 1px solid var(--border-dark); border-radius: 9px; padding: 9px 11px; background: white; color: var(--text-dark); font: inherit; font-weight: 400; }
+#usuarios-form input:focus, #usuarios-form select:focus, .usuarios-buscar input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#usuarios-password-ayuda { color: var(--text-muted); font-weight: 400; }
+#usuarios-form .usuarios-check { display: flex; align-items: center; gap: 9px; }
+#usuarios-form .usuarios-check[hidden] { display: none; }
+.usuarios-check input { width: 17px; height: 17px; accent-color: var(--accent); }
+.usuarios-form-actions, .usuarios-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.usuarios-primary, .usuarios-secondary, .usuarios-acciones button { min-height: 38px; border-radius: 8px; padding: 8px 13px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.usuarios-primary { border: 1px solid var(--accent); background: var(--accent); color: white; }
+.usuarios-primary:hover { background: var(--accent-hover); }
+.usuarios-secondary, .usuarios-acciones button { border: 1px solid var(--border-dark); background: white; color: var(--text); }
+.usuarios-acciones button:hover, .usuarios-secondary:hover { background: var(--surface-soft); }
+.usuarios-acciones .usuarios-eliminar { color: #b42318; border-color: #fecaca; }
+.usuarios-acciones .usuarios-eliminar:hover { background: #fff0f0; }
+.usuarios-primary:disabled, .usuarios-acciones button:disabled { opacity: .5; cursor: not-allowed; }
+.usuarios-aviso { min-height: 20px; color: var(--text-muted); font-size: .82rem; }
+.usuarios-buscar { margin-bottom: 12px; }
+.usuarios-tabla-wrap { width: 100%; overflow-x: auto; }
+.usuarios-tabla { width: 100%; border-collapse: collapse; text-align: left; font-size: .84rem; }
+.usuarios-tabla th { background: var(--surface-soft); color: var(--text-muted); font-size: .73rem; letter-spacing: .03em; text-transform: uppercase; }
+.usuarios-tabla th, .usuarios-tabla td { padding: 13px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.usuarios-tabla td strong, .usuarios-tabla td small { display: block; }
+.usuarios-tabla td small { margin-top: 3px; color: var(--text-muted); overflow-wrap: anywhere; }
+.usuarios-estado { display: inline-block; padding: 5px 9px; border-radius: 99px; background: #f1f5f9; color: #475569; font-size: .74rem; font-weight: 700; }
+.usuarios-estado--activo { background: #eaf8f2; color: #087245; }
+@media (max-width: 900px) { .usuarios-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .usuarios-header { display: block; } .usuarios-admin-tag { display: inline-block; margin-top: 12px; } .usuarios-card { padding: 18px; } .usuarios-tabla { min-width: 600px; } }

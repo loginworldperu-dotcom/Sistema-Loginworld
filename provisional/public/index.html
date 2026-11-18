@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eliminación provisional | Login World</title><link rel="stylesheet" href="/provisional/style.css"><script src="/provisional/ui.js" defer></script></head>
+<body>
+  <header class="barra"><a href="/">← Volver al sistema</a><span>LOGIN WORLD · DEVELOPER</span></header>
+  <main>
+    <section class="cabecera"><span class="etiqueta">HERRAMIENTA PROVISIONAL</span><h1>Eliminación de servicios</h1><p>Consulta servicios disponibles y finalizados, incluidos antiguos, archivados y en papelera.</p></section>
+    <aside class="aviso"><strong>Eliminación definitiva del expediente local</strong><p>Incluye cotización, operación y tracking, guías, preliquidación, facturas, cuentas, cobros, pagos, sustentos e historial vinculado. No se puede recuperar desde el sistema. No anula documentos enviados a SUNAT ni elimina copias de seguridad o archivos descargados.</p></aside>
+    <section class="panel">
+      <form id="filtros"><label>Buscar servicio<input id="buscar" type="search" maxlength="100" placeholder="Orden, cotización, cliente o factura"></label><label>Mostrar<select id="estado"><option value="">Todos los servicios</option><option value="DISPONIBLES">Disponibles / en curso</option><option value="FINALIZADOS">Finalizados</option><option value="ARCHIVADOS">Archivados</option><option value="PAPELERA">En papelera</option><option value="HISTORICOS">Históricos sin orden o cotización</option></select></label><button type="submit" id="actualizar">Consultar</button></form>
+      <p id="mensaje" role="status" aria-live="polite">Verificando acceso...</p>
+      <div class="tabla-wrap"><table><thead><tr><th>Servicio / cotización</th><th>Cliente</th><th>Estado</th><th>Operación / tracking</th><th>Facturas</th><th>Acción</th></tr></thead><tbody id="filas"><tr><td colspan="6">Cargando servicios...</td></tr></tbody></table></div>
+      <footer class="paginacion"><span id="total"></span><div><button type="button" id="anterior" disabled>Anterior</button><button type="button" id="siguiente" disabled>Siguiente</button></div></footer>
+    </section>
+  </main>
+  <dialog id="confirmar" aria-labelledby="titulo-confirmar"><form id="form-confirmar">
+    <span class="etiqueta">REVISIÓN ANTES DE BORRAR</span><h2 id="titulo-confirmar" tabindex="-1">Eliminar servicio</h2><p id="referencia"></p>
+    <div class="aviso"><strong>Estos registros se eliminarán permanentemente</strong><p>No habrá papelera ni restauración. Se incluyen movimientos financieros, sustentos e historial del servicio.</p></div>
+    <dl id="conteos"></dl><p id="documentos"></p>
+    <label for="texto-confirmacion">Para confirmar, escribe <strong id="frase"></strong></label><input id="texto-confirmacion" autocomplete="off" spellcheck="false">
+    <p id="error-confirmar" role="alert"></p><p class="nota">La revisión caduca en 90 segundos y se invalida si cambia algún registro.</p>
+    <div class="acciones"><button type="button" id="cerrar">Volver sin borrar</button><button type="submit" class="peligro" id="eliminar" disabled>Eliminar definitivamente</button></div>
+  </form></dialog>
+</body></html>

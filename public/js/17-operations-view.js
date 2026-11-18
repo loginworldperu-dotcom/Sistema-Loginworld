@@ -1,0 +1,1885 @@
+function renderOperaciones(area) {
+
+  cambiarTitulo("TRACKING DE LA OPERACIÓN");
+
+  area.innerHTML = `
+
+    <section class="maestro-form operacion-form-shell">
+
+      <header class="module-title-simple module-title-simple--inset">
+        <h2>TRACKING DE LA OPERACIÓN</h2>
+      </header>
+
+      <section
+        id="op_cotizaciones_pendientes"
+        class="operacion-cotizaciones-pendientes"
+        aria-live="polite"
+        hidden
+      ></section>
+
+
+      <form
+        id="form-operacion"
+        class="maestro-form__body operacion-form"
+      >
+
+        <!-- ===================================================== -->
+        <!-- INFORMACIÓN GENERAL -->
+        <!-- ===================================================== -->
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Información principal</span>
+            <small>Orden de servicio, cotización y fechas</small>
+          </summary>
+          <div class="operacion-bloque__contenido">
+
+        <div class="maestro-form__grid operacion-principal-grid">
+
+          <div class="maestro-form__column">
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Número de orden de servicio
+              </label>
+
+              <select
+                id="op_orden_servicio"
+                class="maestro-form__select"
+                required
+              >
+
+                <option value="">
+                  Seleccione una orden de servicio
+                </option>
+
+              </select>
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label" for="op_numero_cotizacion">
+                Número de cotización
+              </label>
+
+              <input
+                type="text"
+                id="op_numero_cotizacion"
+                class="maestro-form__input"
+                placeholder="Se completa según la orden de servicio"
+                readonly
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Proveedor asignado
+              </label>
+
+              <select
+                id="op_proveedor"
+                class="maestro-form__select"
+                required
+                disabled
+              >
+
+                <option value="">
+                  Seleccione un proveedor
+                </option>
+
+              </select>
+
+              <small>El proveedor se registra y corrige desde Cotizaciones.</small>
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label" for="op_subproveedor_busqueda">
+                Subproveedor
+              </label>
+
+              <input
+                type="search"
+                id="op_subproveedor_busqueda"
+                class="maestro-form__input"
+                list="op_subproveedores_lista"
+                placeholder="Escriba el nombre o RUC"
+                oninput="seleccionarSubproveedorOperacion()"
+              >
+              <input type="hidden" id="op_sub_proveedor_ruc">
+              <datalist id="op_subproveedores_lista"></datalist>
+              <small>Seleccione de la lista o escriba las primeras palabras.</small>
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Estado
+              </label>
+
+              <select
+                id="op_estado"
+                class="maestro-form__select"
+              >
+
+                <option value="POR_REVISAR">
+                  Por revisar
+                </option>
+
+                <option value="EN_CURSO">
+                  En curso
+                </option>
+
+                <option value="FINALIZADA">
+                  Finalizada
+                </option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+
+          <div class="maestro-form__column">
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Fecha y hora de inicio del servicio
+              </label>
+
+              <input
+                type="datetime-local"
+                id="op_inicio"
+                class="maestro-form__input"
+                aria-describedby="op_inicio_ayuda"
+                required
+              >
+
+              <small id="op_inicio_ayuda">
+                Define la programación del servicio desde Operaciones.
+              </small>
+
+            </div>
+
+            <div class="maestro-form__field-group">
+              <label class="maestro-form__label" for="op_trayecto_inicio">Punto de partida</label>
+              <input type="text" id="op_trayecto_inicio" class="maestro-form__input" placeholder="Origen del servicio">
+            </div>
+
+            <div class="maestro-form__field-group">
+              <label class="maestro-form__label" for="op_trayecto_final">Punto de llegada</label>
+              <input type="text" id="op_trayecto_final" class="maestro-form__input" placeholder="Destino del servicio">
+            </div>
+
+            <div class="maestro-form__field-group">
+              <label class="maestro-form__label" for="op_trayecto_devolucion">Punto de devolución</label>
+              <input type="text" id="op_trayecto_devolucion" class="maestro-form__input" placeholder="Opcional">
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Fecha y hora de término del servicio
+              </label>
+
+              <input
+                type="datetime-local"
+                id="op_fin"
+                class="maestro-form__input"
+              >
+
+            </div>
+
+
+          </div>
+
+        </div>
+
+          </div>
+        </details>
+
+
+        ${renderDatosCotizadosOperacion()}
+
+
+        <!-- ===================================================== -->
+        <!-- CONDUCTOR -->
+        <!-- ===================================================== -->
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Datos del conductor</span>
+            <small>Contacto, documento y licencia</small>
+          </summary>
+          <div class="operacion-bloque__contenido">
+
+          <div class="maestro-form__field-group operacion-maestro-selector">
+            <label class="maestro-form__label" for="op_conductor_busqueda">
+              Buscar conductor registrado
+            </label>
+            <input
+              type="search"
+              id="op_conductor_busqueda"
+              class="maestro-form__input"
+              list="op_conductores_lista"
+              placeholder="Escriba nombre, documento o licencia"
+              oninput="seleccionarConductorOperacion()"
+            >
+            <datalist id="op_conductores_lista"></datalist>
+            <small>Solo se muestran conductores vinculados al proveedor o subproveedor seleccionado.</small>
+            <button type="button" class="registro-rapido-inline" onclick="abrirRegistroRapido('operaciones', 'CONDUCTOR')">+ AGREGAR CONDUCTOR</button>
+          </div>
+
+          <div class="maestro-form__grid">
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Nombre completo del chofer
+              </label>
+
+              <input
+                type="text"
+                id="op_conductor_nombre"
+                class="maestro-form__input"
+                placeholder="Nombre del conductor"
+              >
+
+            </div>
+
+            <input type="hidden" id="op_conductor_nombres">
+            <input type="hidden" id="op_conductor_apellidos">
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                DNI / Documento
+              </label>
+
+              <input
+                type="text"
+                id="op_conductor_documento"
+                class="maestro-form__input"
+                placeholder="Documento"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Licencia del chofer
+              </label>
+
+              <input
+                type="text"
+                id="op_conductor_licencia"
+                class="maestro-form__input"
+                placeholder="N.º de licencia"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Celular del chofer
+              </label>
+
+              <input
+                type="text"
+                id="op_conductor_telefono"
+                class="maestro-form__input"
+                placeholder="Teléfono"
+              >
+
+            </div>
+
+          </div>
+
+          </div>
+        </details>
+
+
+        <!-- ===================================================== -->
+        <!-- UNIDAD -->
+        <!-- ===================================================== -->
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Datos de la unidad</span>
+            <small>Tracto, carreta y monitoreo GPS</small>
+          </summary>
+          <div class="operacion-bloque__contenido">
+
+          <div class="maestro-form__field-group operacion-maestro-selector">
+            <label class="maestro-form__label" for="op_unidad_busqueda">
+              Buscar unidad registrada
+            </label>
+            <input
+              type="search"
+              id="op_unidad_busqueda"
+              class="maestro-form__input"
+              list="op_unidades_lista"
+              placeholder="Escriba la placa, marca o modelo"
+              oninput="seleccionarUnidadOperacion()"
+            >
+            <datalist id="op_unidades_lista"></datalist>
+            <small>Solo se muestran unidades vinculadas al proveedor o subproveedor seleccionado.</small>
+            <button
+              type="button"
+              class="registro-rapido-inline"
+              onclick="abrirRegistroRapido('operaciones', 'UNIDAD')"
+            >
+              + Nueva unidad
+            </button>
+          </div>
+
+          <div class="maestro-form__grid">
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Placa del tracto
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_placa"
+                class="maestro-form__input"
+                placeholder="Placa de la unidad"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Tipo de unidad
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_tipo"
+                class="maestro-form__input"
+                placeholder="Ej. Camión / Furgón"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Marca / modelo de referencia
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_marca_modelo"
+                class="maestro-form__input"
+                placeholder="Marca y modelo"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Placa de la carreta
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_carreta_placa"
+                class="maestro-form__input"
+                placeholder="Placa de la carreta"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Marca del vehículo
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_marca"
+                class="maestro-form__input"
+                placeholder="Marca"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Color del vehículo
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_color"
+                class="maestro-form__input"
+                placeholder="Color"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Modelo del vehículo
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_modelo"
+                class="maestro-form__input"
+                placeholder="Modelo"
+              >
+
+            </div>
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label">
+                Registro MTC
+              </label>
+
+              <input
+                type="text"
+                id="op_unidad_mtc_registro"
+                class="maestro-form__input"
+                placeholder="Registro MTC"
+              >
+
+            </div>
+
+
+            <label class="operacion-checkbox">
+              <input
+                type="checkbox"
+                id="op_unidad_gps_monitoreo"
+              >
+              <span>Monitoreo GPS habilitado</span>
+            </label>
+
+          </div>
+
+          </div>
+        </details>
+
+
+        ${renderTrazabilidadOperacion()}
+
+
+        ${renderDocumentosOperacion()}
+
+
+        <!-- ===================================================== -->
+        <!-- REGISTRO DE HORAS EXTRAS -->
+        <!-- ===================================================== -->
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Registro de horas extras</span>
+            <small>Tiempo adicional empleado en el servicio</small>
+          </summary>
+          <div class="operacion-bloque__contenido">
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label" for="op_horas_extra">
+                Horas extras
+              </label>
+
+              <input
+                type="number"
+                id="op_horas_extra"
+                class="maestro-form__input"
+                value="0"
+                min="0"
+                step="0.5"
+              >
+
+              <small>Puede registrar fracciones de media hora.</small>
+
+            </div>
+
+          </div>
+        </details>
+
+
+        <!-- ===================================================== -->
+        <!-- INCIDENCIAS -->
+        <!-- ===================================================== -->
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Incidencias</span>
+            <small>Eventos, demoras o situaciones imprevistas</small>
+          </summary>
+          <div class="operacion-bloque__contenido">
+
+          <div id="contenedor-incidencias">
+          </div>
+
+
+          <button
+            type="button"
+            class="maestro-form__btn-add"
+            onclick="agregarIncidenciaOperacion()"
+          >
+            + AGREGAR INCIDENCIA
+          </button>
+
+          </div>
+        </details>
+
+
+        <!-- ===================================================== -->
+        <!-- OBSERVACIONES -->
+        <!-- ===================================================== -->
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Notas operativas</span>
+            <small>Observaciones adicionales de la ruta</small>
+          </summary>
+          <div class="operacion-bloque__contenido">
+
+        <div class="maestro-form__field-group">
+
+          <label class="maestro-form__label">
+            Observaciones de ruta
+          </label>
+
+          <textarea
+            id="op_observaciones"
+            class="maestro-form__input"
+            rows="4"
+            placeholder="Observaciones adicionales de la operación"
+          ></textarea>
+
+        </div>
+
+          </div>
+        </details>
+
+
+        <!-- ===================================================== -->
+        <!-- BOTONES -->
+        <!-- ===================================================== -->
+
+        <div class="maestro-form__actions operacion-form__actions">
+
+          <span class="operacion-form__actions-copy">
+            Revisa los datos antes de guardar la operación.
+          </span>
+
+          <button
+            type="submit"
+            id="btn-guardar-operacion"
+            class="maestro-form__btn-submit"
+          >
+            GUARDAR OPERACIÓN
+          </button>
+
+
+          <button
+            type="button"
+            id="btn-cancelar-edicion-operacion"
+            class="button-refresh"
+            style="display:none;"
+            onclick="cancelarEdicionOperacion()"
+          >
+            CANCELAR EDICIÓN
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+
+    <!-- ========================================================= -->
+    <!-- HISTORIAL -->
+    <!-- ========================================================= -->
+
+    <section class="maestro-listado operacion-listado">
+
+      <header class="maestro-listado__header">
+
+        <div>
+
+          <span class="eyebrow">
+            SEGUIMIENTO
+          </span>
+
+          <h3 class="maestro-listado__title">
+            Operaciones registradas
+          </h3>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="maestro-listado__btn-refresh"
+          onclick="cargarTablaOperaciones()"
+        >
+          Actualizar
+        </button>
+
+      </header>
+
+
+      <div class="maestro-listado__table-wrapper">
+
+        <table class="maestro-listado__table">
+
+          <thead>
+
+            <tr>
+
+              <th>Orden de servicio</th>
+
+              <th>Cotización</th>
+
+              <th>Cliente</th>
+
+              <th>Proveedor</th>
+
+              <th>Conductor</th>
+
+              <th>Placa</th>
+
+              <th>Estado</th>
+
+              <th>Acciones</th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody id="tabla-operaciones-body">
+
+            <tr>
+
+              <td
+                colspan="8"
+                class="table-empty"
+              >
+                Cargando operaciones...
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+  `;
+
+
+  document
+    .getElementById("form-operacion")
+    ?.addEventListener(
+      "submit",
+      guardarOperacion
+    );
+
+  agregarIncidenciaOperacion();
+
+
+  return Promise.all([
+    cargarDatosInicialesOperacion(),
+    cargarTablaOperaciones(),
+    typeof cargarAlertasOperaciones === "function"
+      ? cargarAlertasOperaciones()
+      : Promise.resolve(),
+  ]);
+
+}
+
+//Fin de parte modificada//
+
+
+
+async function cargarDatosInicialesOperacion() {
+
+  try {
+
+    const [
+      cotizaciones,
+      proveedores,
+      operaciones,
+      subproveedores,
+      conductores,
+      unidades
+    ] = await Promise.all([
+      api("/api/operaciones/cotizaciones-disponibles"),
+      api("/api/entidades?tipo=PROVEEDOR"),
+      api("/api/operaciones"),
+      api("/api/entidades?tipo=SUBPROVEEDOR"),
+      api("/api/conductores"),
+      api("/api/unidades"),
+    ]);
+
+
+    // Guardamos solamente las cotizaciones aceptadas.
+    cotizacionesOperacionCache =
+      cotizaciones.filter(
+        (cotizacion) =>
+          cotizacion.estado === "ACEPTADA"
+      );
+
+    proveedoresOperacionCache = proveedores;
+    subproveedoresCache = Array.isArray(subproveedores) ? subproveedores : [];
+    conductoresCache = (Array.isArray(conductores) ? conductores : [])
+      .filter((conductor) => conductor.activo !== false);
+    unidadesCache = (Array.isArray(unidades) ? unidades : [])
+      .filter((unidad) => unidad.activo !== false);
+    renderCatalogosOperacion();
+
+
+    // Cotizaciones que ya tienen una operación.
+    const cotizacionesUtilizadas = new Set(
+      operaciones
+        .map((operacion) =>
+          operacion.cotizacion?._id ||
+          operacion.cotizacion
+        )
+        .filter(Boolean)
+    );
+
+    renderCotizacionesPendientesOperacion(
+      cotizacionesOperacionCache.filter(
+        (cotizacion) => !cotizacionesUtilizadas.has(cotizacion._id)
+      )
+    );
+
+
+    const selectOrdenServicio =
+      document.getElementById("op_orden_servicio");
+
+    const selectProveedor =
+      document.getElementById("op_proveedor");
+
+
+    if (selectOrdenServicio) {
+
+      const opciones =
+        cotizacionesOperacionCache
+          .filter((cotizacion) => {
+
+            // Si estamos editando, conservamos
+            // la cotización correspondiente.
+            if (operacionEditandoId) {
+              return true;
+            }
+
+            return !cotizacionesUtilizadas.has(cotizacion._id) &&
+              Boolean(cotizacion.proveedor_sugerido);
+
+          })
+          .map((cotizacion) => `
+
+            <option value="${esc(cotizacion.numero_orden_servicio || "")}">
+
+              ${esc(
+                cotizacion.numero_orden_servicio ||
+                "---"
+              )}
+
+              ·
+
+              ${esc(
+                cotizacion.cliente?.razon_social ||
+                "Cliente"
+              )}
+
+            </option>
+
+          `)
+          .join("");
+
+
+      selectOrdenServicio.innerHTML = `
+
+        <option value="">
+          Seleccione una orden de servicio
+        </option>
+
+        ${opciones}
+
+      `;
+
+
+      // La orden de servicio identifica la cotización
+      // y permite heredar todos sus datos.
+      selectOrdenServicio.onchange =
+        precargarProveedorOperacion;
+    }
+
+
+    if (selectProveedor) {
+
+      selectProveedor.innerHTML = `
+
+        <option value="">
+          Seleccione un proveedor
+        </option>
+
+        ${proveedores.map((proveedor) => `
+
+          <option value="${esc(proveedor._id)}">
+
+            ${esc(proveedor.documento || "")}
+            ·
+            ${esc(proveedor.razon_social || "")}
+
+          </option>
+
+        `).join("")}
+
+      `;
+
+      selectProveedor.onchange =
+        precargarDatosCotizadosOperacion;
+    }
+
+  } catch (error) {
+
+    alert(
+      "❌ No fue posible cargar los datos de Operaciones:\n" +
+      error.message
+    );
+
+  }
+
+}
+
+//Fin de parte modificada//
+
+function faltantesCotizacionOperacion(cotizacion = {}) {
+  const faltantes = [];
+  if (!cotizacion.proveedor_sugerido) faltantes.push("Proveedor");
+  if (!["CONTADO", "CREDITO"].includes(String(cotizacion.pago_proveedor || "").toUpperCase())) {
+    faltantes.push("Pago proveedor");
+  }
+  return faltantes;
+}
+
+function renderCotizacionesPendientesOperacion(cotizaciones = []) {
+  const contenedor = document.getElementById("op_cotizaciones_pendientes");
+  if (!contenedor) return;
+
+  const pendientes = cotizaciones
+    .map((cotizacion) => ({
+      cotizacion,
+      faltantes: faltantesCotizacionOperacion(cotizacion),
+    }))
+    .filter((item) => item.faltantes.length);
+
+  contenedor.hidden = pendientes.length === 0;
+  contenedor.innerHTML = pendientes.length ? `
+    <header>
+      <div>
+        <strong>Cotizaciones pendientes de completar</strong>
+        <span>Requieren atención de Cotizaciones; sin proveedor no pueden iniciar</span>
+      </div>
+      <b>${pendientes.length}</b>
+    </header>
+    <div class="operacion-cotizaciones-pendientes__lista">
+      ${pendientes.map(({ cotizacion, faltantes }) => `
+        <article>
+          <div>
+            <strong>${esc(cotizacion.numero_orden_servicio || "Sin orden")}</strong>
+            <span>${esc(cotizacion.cliente?.razon_social || "Cliente sin identificar")}</span>
+          </div>
+          <p>${faltantes.map((faltante) => `<span>Falta ${esc(faltante.toLowerCase())}</span>`).join("")}</p>
+        </article>
+      `).join("")}
+    </div>
+  ` : "";
+}
+
+function renderCatalogosOperacion() {
+  const listaSubproveedores = document.getElementById("op_subproveedores_lista");
+  const listaConductores = document.getElementById("op_conductores_lista");
+  const listaUnidades = document.getElementById("op_unidades_lista");
+  const proveedorActivoId = proveedorActivoCatalogosOperacion();
+  const conductoresProveedor = filtrarMaestrosPorProveedor(
+    conductoresCache,
+    proveedorActivoId
+  );
+  const unidadesProveedor = filtrarMaestrosPorProveedor(
+    unidadesCache,
+    proveedorActivoId
+  );
+
+  if (proveedorCatalogosOperacionActivoId !== proveedorActivoId) {
+    limpiarSeleccionTransporteOperacion();
+    proveedorCatalogosOperacionActivoId = proveedorActivoId;
+  }
+
+  if (listaSubproveedores) {
+    listaSubproveedores.innerHTML = subproveedoresCache
+      .flatMap((subproveedor) => [
+        `<option value="${esc(subproveedor.razon_social || "")}">${esc(subproveedor.documento || "")}</option>`,
+        `<option value="${esc(subproveedor.documento || "")}">${esc(subproveedor.razon_social || "")}</option>`,
+      ])
+      .join("");
+  }
+
+  if (listaConductores) {
+    listaConductores.innerHTML = conductoresProveedor
+      .flatMap((conductor) => [
+        `<option value="${esc(conductor.nombre || "")}">${esc(conductor.documento || "")} · ${esc(conductor.licencia || "")}</option>`,
+        `<option value="${esc(conductor.documento || "")}">${esc(conductor.nombre || "")}</option>`,
+      ])
+      .join("");
+  }
+
+  if (listaUnidades) {
+    listaUnidades.innerHTML = unidadesProveedor
+      .map((unidad) => `
+        <option value="${esc(unidad.placa || "")}">
+          ${esc([unidad.tipo, unidad.marca, unidad.modelo].filter(Boolean).join(" · "))}
+        </option>
+      `)
+      .join("");
+  }
+}
+
+function proveedorIdDeMaestro(maestro) {
+  return String(maestro?.proveedor?._id || maestro?.proveedor || "");
+}
+
+function proveedorActivoCatalogosOperacion() {
+  const rucSubproveedor = document.getElementById("op_sub_proveedor_ruc")?.value || "";
+  const subproveedor = subproveedoresCache.find(
+    (item) => item.documento === rucSubproveedor
+  );
+
+  return String(
+    subproveedor?._id ||
+    document.getElementById("op_proveedor")?.value ||
+    ""
+  );
+}
+
+function filtrarMaestrosPorProveedor(maestros, proveedorId) {
+  if (!proveedorId) return [];
+  return maestros.filter(
+    (maestro) => proveedorIdDeMaestro(maestro) === proveedorId
+  );
+}
+
+function limpiarSeleccionTransporteOperacion() {
+  [
+    "op_conductor_busqueda",
+    "op_conductor_nombre",
+    "op_conductor_nombres",
+    "op_conductor_apellidos",
+    "op_conductor_documento",
+    "op_conductor_licencia",
+    "op_conductor_telefono",
+    "op_unidad_busqueda",
+    "op_unidad_placa",
+    "op_unidad_carreta_placa",
+    "op_unidad_tipo",
+    "op_unidad_marca",
+    "op_unidad_color",
+    "op_unidad_modelo",
+    "op_unidad_marca_modelo",
+    "op_unidad_mtc_registro",
+  ].forEach((id) => {
+    const campo = document.getElementById(id);
+    if (campo) campo.value = "";
+  });
+
+  const gps = document.getElementById("op_unidad_gps_monitoreo");
+  if (gps) gps.checked = false;
+}
+
+function seleccionarSubproveedorOperacion() {
+  const busqueda = document.getElementById("op_subproveedor_busqueda")?.value || "";
+  const clave = textoBusquedaMaestro(busqueda);
+  const subproveedor = subproveedoresCache.find((item) =>
+    [item.razon_social, item.documento]
+      .some((valor) => textoBusquedaMaestro(valor) === clave)
+  );
+  const ruc = document.getElementById("op_sub_proveedor_ruc");
+  if (ruc) {
+    ruc.value = subproveedor?.documento || (/^\d{11}$/.test(busqueda.trim()) ? busqueda.trim() : "");
+  }
+  renderCatalogosOperacion();
+}
+
+function seleccionarConductorOperacion() {
+  const busqueda = document.getElementById("op_conductor_busqueda")?.value || "";
+  const clave = textoBusquedaMaestro(busqueda);
+  const conductor = filtrarMaestrosPorProveedor(
+    conductoresCache,
+    proveedorActivoCatalogosOperacion()
+  ).find((item) =>
+    [item.nombre, item.documento, item.licencia]
+      .some((valor) => textoBusquedaMaestro(valor) === clave)
+  );
+  if (!conductor) return;
+
+  document.getElementById("op_conductor_nombre").value = conductor.nombre || "";
+  document.getElementById("op_conductor_nombres").value = conductor.nombres || "";
+  document.getElementById("op_conductor_apellidos").value = conductor.apellidos || "";
+  document.getElementById("op_conductor_documento").value = conductor.documento || "";
+  document.getElementById("op_conductor_licencia").value = conductor.licencia || "";
+  document.getElementById("op_conductor_telefono").value = conductor.telefono || "";
+}
+
+function seleccionarUnidadOperacion() {
+  const busqueda = document.getElementById("op_unidad_busqueda")?.value || "";
+  const clave = textoBusquedaMaestro(busqueda);
+  const unidad = filtrarMaestrosPorProveedor(
+    unidadesCache,
+    proveedorActivoCatalogosOperacion()
+  ).find((item) =>
+    [item.placa, item.carreta_placa]
+      .some((valor) => textoBusquedaMaestro(valor) === clave)
+  );
+  if (!unidad) return;
+
+  document.getElementById("op_unidad_placa").value = unidad.placa || "";
+  document.getElementById("op_unidad_carreta_placa").value = unidad.carreta_placa || "";
+  document.getElementById("op_unidad_tipo").value = unidad.tipo || "";
+  document.getElementById("op_unidad_marca").value = unidad.marca || "";
+  document.getElementById("op_unidad_color").value = unidad.color || "";
+  document.getElementById("op_unidad_modelo").value = unidad.modelo || "";
+  document.getElementById("op_unidad_marca_modelo").value =
+    [unidad.marca, unidad.modelo].filter(Boolean).join(" / ");
+  document.getElementById("op_unidad_mtc_registro").value = unidad.mtc_registro || "";
+  document.getElementById("op_unidad_gps_monitoreo").checked = Boolean(unidad.gps_monitoreo);
+}
+
+//Esta parte fue modificada//
+
+function cotizacionSeleccionadaOperacion() {
+  const numeroOrden = document.getElementById(
+    "op_orden_servicio"
+  )?.value || "";
+
+  const cotizacion = cotizacionesOperacionCache.find(
+    (item) =>
+      item.numero_orden_servicio === numeroOrden
+  );
+
+  const numeroCotizacion = document.getElementById(
+    "op_numero_cotizacion"
+  );
+
+  if (numeroCotizacion) {
+    numeroCotizacion.value =
+      cotizacion?.numero_cotizacion || "";
+  }
+
+  return cotizacion;
+}
+
+function precargarProveedorOperacion() {
+
+  const cotizacion =
+    cotizacionSeleccionadaOperacion();
+
+
+  if (!cotizacion) {
+    precargarDatosCotizadosOperacion();
+    return;
+  }
+
+
+  const proveedorId =
+    cotizacion.proveedor_sugerido?._id ||
+    cotizacion.proveedor_sugerido ||
+    "";
+
+
+  const selectProveedor =
+    document.getElementById(
+      "op_proveedor"
+    );
+
+
+  if (selectProveedor) {
+
+    selectProveedor.value = "";
+
+    const existeProveedor =
+      Array.from(
+        selectProveedor.options
+      ).some(
+        (option) =>
+          option.value === proveedorId
+      );
+
+
+    if (proveedorId && existeProveedor) {
+      selectProveedor.value =
+        proveedorId;
+    }
+
+  }
+
+
+  const inputInicio =
+    document.getElementById(
+      "op_inicio"
+    );
+
+
+  if (inputInicio) {
+    inputInicio.value = "";
+  }
+
+  ["inicio", "final", "devolucion"].forEach((punto) => {
+    const campo = document.getElementById(`op_trayecto_${punto}`);
+    if (campo) campo.value = "";
+  });
+
+
+  precargarDatosCotizadosOperacion();
+
+}
+
+//Fin de parte modificada//
+
+//Esta parte fue modificada//
+
+function fechaHoraParaInput(valor) {
+
+  if (!valor) {
+    return "";
+  }
+
+
+  const fecha = new Date(valor);
+
+
+  if (
+    Number.isNaN(
+      fecha.getTime()
+    )
+  ) {
+    return "";
+  }
+
+
+  const compensacion =
+    fecha.getTimezoneOffset() *
+    60000;
+
+
+  return new Date(
+    fecha.getTime() -
+    compensacion
+  )
+    .toISOString()
+    .slice(0, 16);
+}
+
+function fechaHoraCotizadaParaInput(cotizacion) {
+  const fecha = fechaParaInputOperacion(
+    cotizacion?.fechas?.carga
+  );
+
+  if (!fecha) {
+    return "";
+  }
+
+  const horaRegistrada = String(
+    cotizacion?.ruta?.hora_inicio || "00:00"
+  ).trim();
+  const hora = /^\d{2}:\d{2}$/.test(horaRegistrada)
+    ? horaRegistrada
+    : "00:00";
+
+  return `${fecha}T${hora}`;
+}
+
+function fechaParaInputOperacion(valor) {
+  if (!valor) {
+    return "";
+  }
+
+  const fecha = new Date(valor);
+
+  return Number.isNaN(fecha.getTime())
+    ? ""
+    : fecha.toISOString().slice(0, 10);
+}
+
+function leerCampoConfiguradoOperacion(campo, prefijo) {
+  const elemento = document.getElementById(
+    idCampoOperacion(prefijo, campo.nombre)
+  );
+
+  if (!elemento) {
+    return campo.tipo === "checkbox" ? false : "";
+  }
+
+  if (campo.tipo === "checkbox") {
+    return Boolean(elemento.checked);
+  }
+
+  if (campo.tipo === "number") {
+    return elemento.value === ""
+      ? 0
+      : numeroInputSeguro(elemento.value);
+  }
+
+  if (campo.tipo === "date") {
+    return elemento.value || null;
+  }
+
+  return elemento.value.trim();
+}
+
+function numeroInputSeguro(valor) {
+  const numero = Number(valor || 0);
+  return Number.isFinite(numero) ? Math.max(0, numero) : 0;
+}
+
+function construirBloqueCamposOperacion(campos, prefijo) {
+  return Object.fromEntries(
+    campos.map((campo) => [
+      campo.nombre,
+      leerCampoConfiguradoOperacion(campo, prefijo),
+    ])
+  );
+}
+
+function asignarCampoConfiguradoOperacion(
+  campo,
+  prefijo,
+  valor,
+  conservarActualSiVacio = false
+) {
+  const elemento = document.getElementById(
+    idCampoOperacion(prefijo, campo.nombre)
+  );
+
+  if (!elemento) {
+    return;
+  }
+
+  const sinValor =
+    valor === undefined ||
+    valor === null ||
+    valor === "";
+
+  if (conservarActualSiVacio && sinValor) {
+    return;
+  }
+
+  if (campo.tipo === "checkbox") {
+    elemento.checked = Boolean(valor);
+    return;
+  }
+
+  if (campo.tipo === "date") {
+    elemento.value = fechaParaInputOperacion(valor);
+    return;
+  }
+
+  elemento.value = sinValor ? "" : valor;
+}
+
+function cargarBloqueCamposOperacion(
+  campos,
+  prefijo,
+  datos = {},
+  conservarActualSiVacio = false
+) {
+  campos.forEach((campo) => {
+    asignarCampoConfiguradoOperacion(
+      campo,
+      prefijo,
+      datos?.[campo.nombre],
+      conservarActualSiVacio
+    );
+  });
+}
+
+function camposTrazabilidadOperacion() {
+  return GRUPOS_TRAZABILIDAD_OPERACION.flatMap(
+    (grupo) => grupo.campos
+  );
+}
+
+function precargarDatosCotizadosOperacion() {
+  const proveedorId = document.getElementById(
+    "op_proveedor"
+  )?.value;
+
+  const cotizacion =
+    cotizacionSeleccionadaOperacion();
+  const proveedor = proveedoresOperacionCache.find(
+    (item) => item._id === proveedorId
+  );
+  const cliente = cotizacion?.cliente || {};
+  const solicitante = cotizacion?.solicitante || {};
+  cargarBloqueCamposOperacion(
+    CAMPOS_DATOS_COTIZADOS_OPERACION,
+    "datos_cotizados",
+    {
+      numero_orden_servicio:
+        cotizacion?.numero_orden_servicio || "",
+      numero_cotizacion:
+        cotizacion?.numero_cotizacion || "",
+      proveedor_nombre: proveedor?.razon_social || "",
+      proveedor_ruc: proveedor?.documento || "",
+      cliente_nombre: cliente?.razon_social || "",
+      cliente_ruc: cliente?.documento || "",
+      cliente_contacto:
+        solicitante.nombre || "",
+      cliente_celular:
+        solicitante.telefono || "",
+      servicio_empresa_nombre: cliente?.razon_social || "",
+      tipo_carga: cotizacion?.servicio?.tipo_carga || "",
+      tipo_servicio: cotizacion?.servicio?.tipo_servicio || "",
+      carga_descripcion:
+        cotizacion?.servicio?.descripcion_carga || "",
+      peso_total: cotizacion?.servicio?.peso || 0,
+    }
+  );
+  renderCatalogosOperacion();
+}
+
+//Fin de parte modificada//
+
+//Esta parte fue modificada//
+
+function textoEstadoOperacion(
+  estado = ""
+) {
+
+  const estados = {
+
+    POR_REVISAR:
+      "Por revisar",
+
+    PENDIENTE:
+      "Por revisar",
+
+    EN_CURSO:
+      "En curso",
+
+    EN_PROCESO:
+      "En curso",
+
+    FINALIZADA:
+      "Finalizada",
+
+    CERRADA:
+      "Finalizada",
+
+    CANCELADA:
+      "Finalizada",
+
+  };
+
+
+  return (
+    estados[estado] ||
+    estado.replaceAll("_", " ")
+  );
+}
+
+
+async function cargarTablaOperaciones() {
+
+  const tbody =
+    document.getElementById(
+      "tabla-operaciones-body"
+    );
+
+
+  if (!tbody) {
+    return;
+  }
+
+
+  tbody.innerHTML = `
+
+    <tr>
+
+      <td
+        colspan="8"
+        class="table-empty"
+      >
+        Cargando operaciones...
+      </td>
+
+    </tr>
+
+  `;
+
+
+  try {
+
+    const operacionesRecibidas =
+      await api(
+        "/api/operaciones"
+      );
+    const operaciones = Array.isArray(operacionesRecibidas)
+      ? operacionesRecibidas.filter((operacion) =>
+          Boolean(operacion?.cotizacion)
+        )
+      : [];
+
+
+    if (!operaciones.length) {
+
+      tbody.innerHTML = `
+
+        <tr>
+
+          <td
+            colspan="8"
+            class="table-empty"
+          >
+            Todavía no existen operaciones registradas.
+          </td>
+
+        </tr>
+
+      `;
+
+      return;
+    }
+
+
+    tbody.innerHTML =
+      operaciones
+        .map((operacion) => {
+
+          const finalizada =
+            ["FINALIZADA", "CERRADA", "CANCELADA"].includes(
+              operacion.estado
+            );
+
+
+          return `
+
+            <tr>
+
+              <td>
+                <strong>
+                  ${esc(
+                    operacion.cotizacion
+                      ?.numero_orden_servicio ||
+                    operacion.datos_cotizados
+                      ?.numero_orden_servicio ||
+                    "---"
+                  )}
+                </strong>
+              </td>
+
+              <td>
+
+                <strong>
+
+                  ${esc(
+                    operacion.cotizacion
+                      ?.numero_cotizacion ||
+                    "---"
+                  )}
+
+                </strong>
+
+              </td>
+
+
+              <td>
+
+                ${esc(
+                  operacion.cotizacion
+                    ?.cliente
+                    ?.razon_social ||
+                  "---"
+                )}
+
+              </td>
+
+
+              <td>
+
+                ${esc(
+                  operacion.proveedor
+                    ?.razon_social ||
+                  "---"
+                )}
+
+              </td>
+
+
+              <td>
+
+                ${esc(
+                  operacion.conductor
+                    ?.nombre ||
+                  "---"
+                )}
+
+              </td>
+
+
+              <td>
+
+                ${esc(
+                  operacion.unidad
+                    ?.placa ||
+                  "---"
+                )}
+
+              </td>
+
+
+              <td>
+
+                <span
+                  class="quote-status"
+                >
+
+                  ${esc(
+                    textoEstadoOperacion(
+                      operacion.estado
+                    )
+                  )}
+
+                </span>
+
+              </td>
+
+
+              <td>
+
+                <div
+                  style="
+                    display:flex;
+                    gap:6px;
+                    flex-wrap:wrap;
+                  "
+                >
+
+
+                  <button
+                    type="button"
+                    class="button-refresh"
+                    onclick="
+                      verOperacion(
+                        '${esc(
+                          operacion._id
+                        )}'
+                      )
+                    "
+                  >
+                    Ver
+                  </button>
+
+
+                  <button
+                    type="button"
+                    class="button-refresh"
+                    onclick="editarOperacion('${esc(operacion._id)}')"
+                  >
+                    Editar
+                  </button>
+
+
+                  ${
+                    !finalizada
+                      ? `
+
+                        <button
+                          type="button"
+                          class="
+                            maestro-listado__btn-action
+                          "
+                          onclick="
+                            finalizarOperacion(
+                              '${esc(
+                                operacion._id
+                              )}'
+                            )
+                          "
+                        >
+                          Finalizar
+                        </button>
+
+                      `
+                      : ""
+                  }
+
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          `;
+
+        })
+        .join("");
+
+
+  } catch (error) {
+
+    tbody.innerHTML = `
+
+      <tr>
+
+        <td
+          colspan="8"
+          class="table-empty"
+        >
+          ${esc(error.message)}
+        </td>
+
+      </tr>
+
+    `;
+
+  }
+
+}
+
+//Fin de parte modificada//
+
+//Esta parte fue modificada//
+
+function valorDetalleOperacion(valor, tipo = "text") {
+  if (tipo === "checkbox") {
+    return valor ? "Sí" : "No";
+  }
+
+  if (tipo === "date") {
+    if (!valor) {
+      return "---";
+    }
+
+    const fechaISO = String(valor).slice(0, 10);
+    const partes = fechaISO.split("-");
+
+    return partes.length === 3
+      ? `${partes[2]}/${partes[1]}/${partes[0]}`
+      : fechaISO;
+  }
+
+  if (valor === undefined || valor === null || valor === "") {
+    return "---";
+  }
+
+  return String(valor);
+}
+
+function filaDetalleOperacion(numero, etiqueta, valor, tipo = "text") {
+  return `
+    <div class="operacion-detalle__fila">
+      <dt>${esc(etiqueta)}</dt>
+      <dd>${esc(valorDetalleOperacion(valor, tipo))}</dd>
+    </div>
+  `;
+}
+
+function filasConfiguradasDetalleOperacion(campos, datos = {}) {
+  return campos.map((campo) =>
+    filaDetalleOperacion(
+      campo.numero,
+      campo.etiqueta,
+      datos?.[campo.nombre],
+      campo.tipo
+    )
+  ).join("");
+}
+
+function cerrarDetalleOperacion() {
+  document.getElementById(
+    "detalle-operacion-modal"
+  )?.remove();
+}
+
+function mostrarDetalleOperacion(operacion) {
+  cerrarDetalleOperacion();
+
+  const cotizacion = operacion.cotizacion || {};
+  const cliente = cotizacion.cliente || {};
+  const proveedor = operacion.proveedor || {};
+  const datosCotizados = {
+    numero_orden_servicio:
+      cotizacion.numero_orden_servicio || "",
+    numero_cotizacion:
+      cotizacion.numero_cotizacion || "",
+    proveedor_nombre: proveedor.razon_social || "",
+    proveedor_ruc: proveedor.documento || "",
+    cliente_nombre: cliente.razon_social || "",
+    cliente_ruc: cliente.documento || "",
+    cliente_contacto: cotizacion.solicitante?.nombre || "",
+    cliente_celular: cotizacion.solicitante?.telefono || "",
+    servicio_empresa_nombre: cliente.razon_social || "",
+    tipo_carga: cotizacion.servicio?.tipo_carga || "",
+    tipo_servicio: cotizacion.servicio?.tipo_servicio || "",
+    carga_descripcion: cotizacion.servicio?.descripcion_carga || "",
+    peso_total: cotizacion.servicio?.peso || 0,
+    ...(operacion.datos_cotizados || {}),
+  };
+  const incidencias = Array.isArray(operacion.incidencias)
+    ? operacion.incidencias
+    : [];
+
+  const detalle = `
+    <div
+      id="detalle-operacion-modal"
+      class="operacion-modal"
+      role="dialog"
+      aria-modal="true"
+      onclick="if (event.target === this) cerrarDetalleOperacion()"
+    >
+      <section class="operacion-modal__panel">
+        <header class="operacion-modal__header">
+          <div>
+            <span class="eyebrow">OPERACIÓN</span>
+            <h3>
+              ${esc(cotizacion.numero_orden_servicio || datosCotizados.numero_orden_servicio || "Sin orden de servicio")}
+            </h3>
+            <p>
+              ${esc(cotizacion.numero_cotizacion || datosCotizados.numero_cotizacion || "Sin cotización")}
+              · ${esc(textoEstadoOperacion(operacion.estado || ""))}
+            </p>
+          </div>
+          <button type="button" onclick="cerrarDetalleOperacion()" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="operacion-modal__body">
+          <section class="operacion-detalle__grupo">
+            <h4>Encabezado, transporte, cliente y carga</h4>
+            <dl class="operacion-detalle__grid">
+              ${filaDetalleOperacion(1, "Inicio del servicio", operacion.fechas?.inicio ? new Date(operacion.fechas.inicio).toLocaleString("es-PE") : "---")}
+              ${filasConfiguradasDetalleOperacion(CAMPOS_DATOS_COTIZADOS_OPERACION, datosCotizados)}
+              ${filaDetalleOperacion(5, "Subproveedor", operacion.sub_proveedor_nombre_contratado || "---")}
+              ${filaDetalleOperacion("5A", "RUC del subproveedor", operacion.sub_proveedor_ruc_contratado)}
+              ${filaDetalleOperacion(6, "Nombre del chofer", operacion.conductor?.nombre)}
+              ${filaDetalleOperacion(7, "Licencia del chofer", operacion.conductor?.licencia)}
+              ${filaDetalleOperacion(8, "Celular del chofer", operacion.conductor?.telefono)}
+              ${filaDetalleOperacion(9, "Placa del tracto", operacion.unidad?.placa)}
+              ${filaDetalleOperacion(10, "Placa de la carreta", operacion.unidad?.carreta_placa)}
+              ${filaDetalleOperacion(11, "Marca del vehículo", operacion.unidad?.marca)}
+              ${filaDetalleOperacion(12, "Color del vehículo", operacion.unidad?.color)}
+              ${filaDetalleOperacion(13, "Modelo del vehículo", operacion.unidad?.modelo)}
+              ${filaDetalleOperacion(14, "Registro MTC", operacion.unidad?.mtc_registro)}
+              ${filaDetalleOperacion(15, "Monitoreo GPS", operacion.unidad?.gps_monitoreo, "checkbox")}
+            </dl>
+          </section>
+
+          ${GRUPOS_TRAZABILIDAD_OPERACION.map((grupo) => `
+            <section class="operacion-detalle__grupo">
+              <h4>${grupo.titulo}</h4>
+              <dl class="operacion-detalle__grid">
+                ${filasConfiguradasDetalleOperacion(
+                  grupo.campos,
+                  operacion.trazabilidad || {}
+                )}
+              </dl>
+            </section>
+          `).join("")}
+
+          <section class="operacion-detalle__grupo">
+            <h4>Control operativo y documentación</h4>
+            <dl class="operacion-detalle__grid">
+              ${filaDetalleOperacion(66, "Horas extras", operacion.horas_extra)}
+              ${filaDetalleOperacion(67, "Observaciones de ruta", operacion.observaciones)}
+              ${filasConfiguradasDetalleOperacion(
+                CAMPOS_DOCUMENTOS_OPERACION,
+                operacion.documentos || {}
+              )}
+              ${filaDetalleOperacion(74, "Término del servicio", operacion.fechas?.fin ? new Date(operacion.fechas.fin).toLocaleString("es-PE") : "---")}
+            </dl>
+          </section>
+
+          <section class="operacion-detalle__grupo">
+            <h4>Campos adicionales existentes</h4>
+            <dl class="operacion-detalle__grid">
+              ${filaDetalleOperacion("A", "Documento del conductor", operacion.conductor?.documento)}
+              ${filaDetalleOperacion("B", "Tipo de unidad", operacion.unidad?.tipo)}
+              ${filaDetalleOperacion("C", "Marca / modelo anterior", operacion.unidad?.marca_modelo)}
+              ${filaDetalleOperacion("D", "Estado operativo", textoEstadoOperacion(operacion.estado || ""))}
+              ${filaDetalleOperacion("E", "Incidencias", incidencias.length ? incidencias.map((item) => `${item.tipo}: ${item.descripcion}`).join(" · ") : "Sin incidencias")}
+            </dl>
+          </section>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.body.insertAdjacentHTML("beforeend", detalle);
+}
+
+async function verOperacion(id) {
+
+  try {
+
+    const operacion =
+      await api(
+        `/api/operaciones/${id}`
+      );
+
+    mostrarDetalleOperacion(operacion);
+
+
+  } catch (error) {
+
+    alert(
+      "❌ " +
+      error.message
+    );
+
+  }
+
+}
+
+//Fin de parte modificada//
+
+//Esta parte fue modificada//
+

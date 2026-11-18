@@ -1,0 +1,19 @@
+.resumen-financiero-page > .servicios-panel { margin:20px 0; }
+.rf-filtros .credito-filtros { padding:0; }
+.rf-contexto { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.rf-contexto strong { color:#163952; }
+.rf-contexto p,.rf-contexto small { color:#64748b; font-size:12px; line-height:1.7; }
+.rf-tabla { min-width:1150px; }
+.rf-tabla td small { max-width:260px; }
+.rf-alerta { color:#9a580b !important; }
+.rf-negativo { color:#b91c1c; }
+.rf-resultados { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0; }
+.rf-resultados article { background:#f8fafc; border:1px solid #dfe8f1; border-radius:12px; padding:20px; }
+.rf-resultados h3 { font-size:15px; color:#163952; margin:0 0 14px; }
+.rf-resultados p { font-size:13px; color:#526579; }
+.rf-resultados article > strong { font-size:27px; color:#163952; display:block; margin:12px 0; }
+.rf-resultados small { display:block; line-height:1.6; color:#64748b; }
+.rf-aviso { background:#fff7e6; border:1px solid #f2dcab; padding:12px; border-radius:8px; font-size:12px; color:#82521e; }
+.rf-vencimientos label { font-size:12px; color:#64748b; }
+.rf-vencimientos select { display:block; margin-top:6px; padding:9px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+@media(max-width:700px) { .rf-contexto,.rf-resultados { grid-template-columns:1fr; } }

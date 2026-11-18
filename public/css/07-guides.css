@@ -1,0 +1,640 @@
+/* ========================================================= */
+/* FASE 2B - GUIAS DE REMISION                               */
+/* ========================================================= */
+
+.guia-page {
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+}
+
+.guia-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 30px 34px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    color: var(--white);
+    background:
+        radial-gradient(circle at 89% 3%, rgba(244, 115, 33, 0.22), transparent 30%),
+        linear-gradient(125deg, #0f172a, #1b2b43);
+    box-shadow: var(--shadow);
+}
+
+.guia-hero::after {
+    content: "";
+    position: absolute;
+    right: -95px;
+    bottom: -155px;
+    width: 305px;
+    height: 305px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 50%;
+}
+
+.guia-hero__heading {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.guia-hero__icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.guia-hero__icon svg {
+    width: 32px;
+    height: 32px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.guia-hero h1 {
+    margin-top: 5px;
+    color: var(--white);
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    letter-spacing: -0.035em;
+}
+
+.guia-hero p {
+    max-width: 720px;
+    margin-top: 8px;
+    color: #aebdd0;
+    font-size: 0.78rem;
+    line-height: 1.55;
+}
+
+.guia-hero__badges {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.guia-hero__badges span {
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 999px;
+    color: #c5d0df;
+    background: rgba(255, 255, 255, 0.055);
+    font-size: 0.58rem;
+    font-weight: 750;
+}
+
+.guia-alerta {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 16px 0;
+    padding: 15px 18px;
+    border: 1px solid #f4c7aa;
+    border-radius: 13px;
+    color: #854014;
+    background: #fff8f3;
+}
+
+.guia-alerta strong {
+    flex: 0 0 auto;
+    font-size: 0.69rem;
+}
+
+.guia-alerta span {
+    font-size: 0.66rem;
+    line-height: 1.5;
+}
+
+.guia-selector-card {
+    padding: 20px;
+    border-color: var(--border-dark);
+    background: var(--surface-soft);
+}
+
+.guia-selector-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.guia-field-help {
+    display: block;
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 0.61rem;
+    line-height: 1.45;
+}
+
+.guia-datos-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border-dark);
+}
+
+.guia-dato {
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--white);
+}
+
+.guia-dato span {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-muted);
+    font-size: 0.54rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.guia-dato strong {
+    display: block;
+    overflow: hidden;
+    color: var(--primary);
+    font-size: 0.67rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.guia-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 18px;
+    margin-top: 18px;
+    align-items: start;
+}
+
+.guia-form {
+    padding: 0;
+    overflow: hidden;
+    border-color: var(--border-dark);
+    background: var(--white);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.055);
+}
+
+.guia-form--transportista {
+    position: sticky;
+    top: 18px;
+}
+
+.guia-form__header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-soft);
+}
+
+.guia-form__step {
+    display: inline-flex;
+    padding: 7px 9px;
+    border-radius: 8px;
+    color: #9a4a18;
+    background: var(--accent-soft);
+    font-size: 0.55rem;
+    font-weight: 850;
+    letter-spacing: 0.06em;
+}
+
+.guia-form__header h2 {
+    color: var(--primary);
+    font-size: 0.91rem;
+}
+
+.guia-form__header p {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 0.59rem;
+}
+
+.guia-form__body {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+    background: #f7f9fc;
+}
+
+.guia-form__intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 13px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 9px 9px 0;
+    color: #713711;
+    background: #fff7f1;
+}
+
+.guia-form__intro strong {
+    flex: 0 0 auto;
+    font-size: 0.64rem;
+}
+
+.guia-form__intro span {
+    color: #98603b;
+    font-size: 0.57rem;
+    line-height: 1.4;
+    text-align: right;
+}
+
+.guia-form__intro--transportista {
+    border-left-color: #3b82f6;
+    color: #1d4f91;
+    background: #eff6ff;
+}
+
+.guia-form__intro--transportista span {
+    color: #5577a4;
+}
+
+.guia-seccion {
+    overflow: hidden;
+    border: 1px solid #dce4ee;
+    border-radius: 13px;
+    background: var(--white);
+}
+
+.guia-seccion__header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 13px 15px;
+    border-bottom: 1px solid #e5eaf1;
+    background: #fbfcfe;
+}
+
+.guia-seccion__header > span {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 8px;
+    color: #9a4a18;
+    background: var(--accent-soft);
+    font-size: 0.56rem;
+    font-weight: 850;
+}
+
+.guia-form--transportista .guia-seccion__header > span {
+    color: #235b9e;
+    background: #eaf3ff;
+}
+
+.guia-seccion__header h3 {
+    color: var(--primary);
+    font-size: 0.69rem;
+}
+
+.guia-seccion__header p {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 0.56rem;
+    line-height: 1.4;
+}
+
+.guia-seccion__contenido {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+}
+
+.guia-form-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.guia-form-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.guia-form-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.guia-ubigeo-box {
+    display: grid;
+    gap: 13px;
+    padding: 15px;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.guia-ubigeo-box > div:first-child strong {
+    display: block;
+    color: var(--primary);
+    font-size: 0.68rem;
+}
+
+.guia-ubigeo-box > div:first-child small {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 0.58rem;
+    line-height: 1.45;
+}
+
+.guia-ubigeo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.guia-field-help--error {
+    color: var(--red);
+    font-weight: 700;
+}
+
+.guia-carga-box {
+    display: grid;
+    gap: 13px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+}
+
+.guia-carga-box h3,
+.guia-carga-box h4 {
+    color: var(--primary);
+    font-size: 0.71rem;
+}
+
+.guia-ruta__separador {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #9a4a18;
+}
+
+.guia-ruta__separador::before,
+.guia-ruta__separador::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #e2e8f0;
+}
+
+.guia-ruta__separador span {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    font-size: 0.65rem;
+    font-weight: 800;
+}
+
+.guia-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-soft);
+}
+
+.guia-form__actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
+.guia-transportista-estado {
+    padding: 12px 14px;
+    border: 1px solid #dbe2eb;
+    border-radius: 10px;
+    color: var(--text-muted);
+    background: var(--surface-soft);
+    font-size: 0.64rem;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.guia-transportista-estado--lista {
+    border-color: #bfe0cf;
+    color: #08734a;
+    background: var(--green-soft);
+}
+
+.guia-transportista-estado--emitida {
+    border-color: #f0c4a9;
+    color: #934611;
+    background: var(--accent-soft);
+}
+
+.guia-transporte-resumen {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.guia-destinatario-box .guia-field-help {
+    display: block;
+    margin: -3px 0 0;
+}
+
+.guia-indicadores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.guia-indicadores strong {
+    margin-bottom: 2px;
+    color: var(--primary);
+    font-size: 0.67rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.guia-indicadores label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 10px 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--primary);
+    background: var(--surface-soft);
+    font-size: 0.64rem;
+    cursor: pointer;
+}
+
+.guia-indicadores input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+}
+
+.guia-pagador-tercero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 13px;
+    border: 1px dashed #cad5e2;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.guia-pagador-tercero[hidden] {
+    display: none;
+}
+
+.guia-listado {
+    margin-top: 22px;
+}
+
+.guia-tabla {
+    min-width: 1050px;
+}
+
+.guia-numero,
+.guia-estado {
+    display: inline-flex;
+    padding: 6px 9px;
+    border-radius: 999px;
+    font-size: 0.54rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.guia-numero--remitente {
+    color: #215a96;
+    background: #eaf3ff;
+}
+
+.guia-numero--transportista,
+.guia-estado--emitida {
+    color: #91450f;
+    background: var(--accent-soft);
+}
+
+.guia-estado {
+    color: #08734a;
+    background: var(--green-soft);
+    text-transform: uppercase;
+}
+
+.guia-pdf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.guia-pdf-actions .guia-pdf-actualizar {
+    border-color: #f3a16d;
+    color: #b54a0a;
+    background: #fff8f3;
+}
+
+.guia-pdf-actions .guia-pdf-actualizar:hover {
+    border-color: #f36f21;
+    color: #8f3600;
+    background: #ffefe4;
+}
+
+.guia-pdf-actions a {
+    text-decoration: none;
+}
+
+.guia-tabla-vacia,
+.guia-tabla-error {
+    padding: 28px !important;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.guia-tabla-error {
+    color: var(--red);
+}
+
+@media (max-width: 1180px) {
+    .guia-columnas {
+        grid-template-columns: 1fr;
+    }
+
+    .guia-form--transportista {
+        position: static;
+    }
+}
+
+@media (max-width: 900px) {
+    .guia-datos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .guia-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 25px 22px;
+    }
+
+    .guia-hero__badges {
+        justify-content: flex-start;
+    }
+
+    .guia-alerta {
+        flex-direction: column;
+    }
+
+    .guia-datos-grid,
+    .guia-form-grid--2,
+    .guia-form-grid--3,
+    .guia-ubigeo-grid,
+    .guia-indicadores,
+    .guia-pagador-tercero,
+    .guia-transporte-resumen {
+        grid-template-columns: 1fr;
+    }
+
+    .guia-form__intro {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .guia-form__intro span {
+        text-align: left;
+    }
+
+    .guia-selector-card,
+    .guia-form__body {
+        padding: 14px;
+    }
+
+    .guia-form__actions {
+        padding: 14px;
+    }
+
+    .guia-form__actions button {
+        width: 100%;
+    }
+}
+
+

@@ -1,0 +1,692 @@
+/* ========================================================= */
+/* FASE 4 - FACTURACION SIMULADA                              */
+/* ========================================================= */
+
+.facturacion-page {
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+}
+
+.facturacion-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 30px 34px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    color: var(--white);
+    background:
+        radial-gradient(circle at 90% 5%, rgba(244, 115, 33, 0.22), transparent 30%),
+        linear-gradient(125deg, #0f172a, #1b2b43);
+    box-shadow: var(--shadow);
+}
+
+.facturacion-hero::after {
+    content: "";
+    position: absolute;
+    right: -85px;
+    bottom: -150px;
+    width: 300px;
+    height: 300px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 50%;
+}
+
+.facturacion-hero__heading {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.facturacion-hero__icon {
+    display: grid;
+    width: 58px;
+    height: 58px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.facturacion-hero__icon svg {
+    width: 31px;
+    height: 31px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.facturacion-hero h1 {
+    margin-top: 5px;
+    color: var(--white);
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    letter-spacing: -0.035em;
+}
+
+.facturacion-hero p {
+    max-width: 720px;
+    margin-top: 8px;
+    color: #aebdd0;
+    font-size: 0.78rem;
+    line-height: 1.55;
+}
+
+.facturacion-hero__badges {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.facturacion-hero__badges span {
+    padding: 7px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 999px;
+    color: #c5d0df;
+    background: rgba(255, 255, 255, 0.055);
+    font-size: 0.58rem;
+    font-weight: 750;
+}
+
+.facturacion-alerta {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 16px 0;
+    padding: 15px 18px;
+    border: 1px solid #f4c7aa;
+    border-radius: 13px;
+    color: #854014;
+    background: #fff8f3;
+}
+
+.facturacion-alerta strong {
+    flex: 0 0 auto;
+    font-size: 0.69rem;
+}
+
+.facturacion-alerta span {
+    font-size: 0.66rem;
+    line-height: 1.5;
+}
+
+.facturacion-form {
+    padding: 20px;
+    border-color: var(--border-dark);
+    background: var(--surface-soft);
+}
+
+.facturacion-selector-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(220px, 0.65fr);
+    gap: 18px;
+}
+
+.facturacion-field-help {
+    display: block;
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 0.61rem;
+    line-height: 1.45;
+}
+
+.facturacion-datos-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border-dark);
+}
+
+.facturacion-dato {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--white);
+}
+
+.facturacion-dato span {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-muted);
+    font-size: 0.54rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.facturacion-dato strong {
+    display: block;
+    overflow: hidden;
+    color: var(--primary);
+    font-size: 0.67rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.facturacion-guias-alerta {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border: 1px solid #f0b8b8;
+    border-radius: 9px;
+    color: #a03333;
+    background: var(--red-soft);
+    font-size: 0.64rem;
+    font-weight: 700;
+}
+
+.facturacion-calculo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.facturacion-calculo-card {
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--white);
+}
+
+.facturacion-calculo-card span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.57rem;
+    font-weight: 800;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+}
+
+.facturacion-calculo-card strong {
+    display: block;
+    margin-top: 9px;
+    color: var(--primary);
+    font-size: 1.1rem;
+}
+
+.facturacion-calculo-card small {
+    display: block;
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 0.56rem;
+}
+
+.facturacion-calculo-card--total {
+    border-color: #cbdcf1;
+    background: #f5f9ff;
+}
+
+.facturacion-calculo-card--total strong {
+    color: #0e4e91;
+}
+
+.facturacion-calculo-card--detraccion {
+    border-color: #f3c6aa;
+    background: var(--accent-soft);
+}
+
+.facturacion-calculo-card--detraccion strong {
+    color: var(--accent-hover);
+}
+
+.facturacion-detraccion-grid {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.3fr) repeat(2, minmax(170px, 0.7fr));
+    gap: 14px;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--white);
+}
+
+.facturacion-switch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 10px 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.facturacion-switch input {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 auto;
+    accent-color: var(--accent);
+}
+
+.facturacion-switch span {
+    display: grid;
+    gap: 4px;
+}
+
+.facturacion-switch strong {
+    color: var(--primary);
+    font-size: 0.68rem;
+}
+
+.facturacion-switch small {
+    color: var(--text-muted);
+    font-size: 0.57rem;
+}
+
+.facturacion-observacion {
+    margin-top: 18px;
+}
+
+.facturacion-form__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 18px 4px 2px;
+    border-top: 1px solid var(--border);
+}
+
+.facturacion-form__actions > div {
+    display: grid;
+    gap: 3px;
+    margin-right: auto;
+}
+
+.facturacion-form__actions strong {
+    color: var(--primary);
+    font-size: 0.75rem;
+}
+
+.facturacion-form__actions small {
+    color: var(--text-muted);
+    font-size: 0.59rem;
+}
+
+.facturacion-form__actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
+.facturacion-listado {
+    margin-top: 22px;
+}
+
+.facturacion-tabla {
+    min-width: 980px;
+}
+
+.facturacion-estado {
+    display: inline-flex;
+    padding: 6px 9px;
+    border-radius: 999px;
+    color: #8a4b14;
+    background: var(--accent-soft);
+    font-size: 0.55rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.facturacion-pdf-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.facturacion-pdf-actions a,
+.facturacion-pdf-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #dbe3ed;
+    color: #475569;
+    background: #ffffff;
+    text-decoration: none;
+}
+
+.facturacion-pdf-actions a:hover,
+.facturacion-pdf-actions button:hover {
+    border-color: rgba(244, 115, 33, 0.4);
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+}
+
+.facturacion-pdf-actions .facturacion-edit-action {
+    border-color: rgba(37, 99, 235, 0.24);
+    color: #1d4ed8;
+    background: #eff6ff;
+}
+
+.facturacion-pdf-actions .facturacion-edit-action:hover {
+    border-color: #2563eb;
+    color: #ffffff;
+    background: #2563eb;
+}
+
+.facturacion-cancelar-edicion {
+    min-height: 42px;
+    padding: 0 16px;
+}
+
+.facturacion-tabla-vacia,
+.facturacion-tabla-error {
+    padding: 28px !important;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.facturacion-tabla-error {
+    color: var(--red);
+}
+
+@media (max-width: 1100px) {
+    .facturacion-datos-grid,
+    .facturacion-calculo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .facturacion-detraccion-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .facturacion-switch {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 780px) {
+    .facturacion-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 25px 22px;
+    }
+
+    .facturacion-hero__badges {
+        justify-content: flex-start;
+    }
+
+    .facturacion-alerta,
+    .facturacion-form__actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .facturacion-selector-grid,
+    .facturacion-datos-grid,
+    .facturacion-calculo-grid,
+    .facturacion-detraccion-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .facturacion-switch {
+        grid-column: auto;
+    }
+
+    .facturacion-form {
+        padding: 14px;
+    }
+
+    .facturacion-form__actions > div {
+        margin: 0 0 5px;
+    }
+
+    .facturacion-form__actions button {
+        width: 100%;
+    }
+}
+
+
+/* ========================================================= */
+/* ALINEACIÓN DE CAMPOS · COTIZACIONES Y OPERACIONES         */
+/* ========================================================= */
+
+.cotizacion-form .form-grid,
+.cotizacion-form .service-load-main,
+.cotizacion-form .carga-suelta-grid,
+.operacion-form .maestro-form__grid,
+.operacion-form .operacion-campos-grid {
+    align-items: start;
+}
+
+.cotizacion-form .financial-grid {
+    align-items: stretch;
+}
+
+.cotizacion-form .form-field,
+.cotizacion-form .maestro-form__field-group,
+.operacion-form .maestro-form__field-group,
+.operacion-incidencia__campo,
+.operacion-incidencia__descripcion {
+    min-width: 0;
+    margin: 0;
+}
+
+.cotizacion-form .maestro-form__field-group,
+.operacion-form .maestro-form__field-group,
+.operacion-incidencia__campo,
+.operacion-incidencia__descripcion {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.operacion-form .maestro-form__column {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+}
+
+.operacion-form .operacion-principal-grid > .maestro-form__column {
+    display: contents;
+}
+
+.operacion-principal-grid > .maestro-form__column:first-child > .maestro-form__field-group:nth-child(1) {
+    grid-area: 1 / 1;
+}
+
+.operacion-principal-grid > .maestro-form__column:first-child > .maestro-form__field-group:nth-child(2) {
+    grid-area: 1 / 2;
+}
+
+.operacion-principal-grid > .maestro-form__column:first-child > .maestro-form__field-group:nth-child(3) {
+    grid-area: 2 / 1;
+}
+
+.operacion-principal-grid > .maestro-form__column:first-child > .maestro-form__field-group:nth-child(4) {
+    grid-area: 2 / 2;
+}
+
+.operacion-principal-grid > .maestro-form__column:first-child > .maestro-form__field-group:nth-child(5) {
+    grid-area: 4 / 1;
+}
+
+.operacion-principal-grid > .maestro-form__column:last-child > .maestro-form__field-group:nth-child(1) {
+    grid-area: 3 / 1;
+}
+
+.operacion-principal-grid > .maestro-form__column:last-child > .maestro-form__field-group:nth-child(2) {
+    grid-area: 3 / 2;
+}
+
+.cotizacion-form .form-grid > .form-field > label,
+.cotizacion-form .form-grid > .maestro-form__field-group > .maestro-form__label,
+.cotizacion-form .service-load-main > .form-field > label,
+.cotizacion-form .carga-suelta-grid > .form-field > span,
+.operacion-form .maestro-form__column > .maestro-form__field-group > .maestro-form__label,
+.operacion-form .maestro-form__grid > .maestro-form__field-group > .maestro-form__label,
+.operacion-form .operacion-campos-grid > .maestro-form__field-group > .maestro-form__label {
+    display: flex;
+    align-items: flex-end;
+    min-height: 32px;
+    margin: 0;
+    line-height: 1.35;
+}
+
+.cotizacion-form .form-field > small,
+.cotizacion-form .maestro-form__field-group > small,
+.operacion-form .maestro-form__field-group > small {
+    display: block;
+    margin: 0;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+.cotizacion-form .form-field > input:not([type="hidden"]),
+.cotizacion-form .form-field > select,
+.cotizacion-form .maestro-form__field-group > .maestro-form__input,
+.cotizacion-form .cotizacion-trabajador-picker__control > input,
+.operacion-form .maestro-form__field-group > .maestro-form__input,
+.operacion-form .maestro-form__field-group > .maestro-form__select,
+.operacion-incidencia__campo > .maestro-form__input,
+.operacion-incidencia__campo > .maestro-form__select {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 9px;
+}
+
+.cotizacion-form .form-field > textarea,
+.cotizacion-form .maestro-form__field-group > textarea.maestro-form__input,
+.operacion-form .maestro-form__field-group > textarea.maestro-form__input,
+.operacion-incidencia__descripcion > textarea.maestro-form__input {
+    width: 100%;
+    height: auto;
+    min-height: 96px;
+    margin: 0;
+    padding: 11px 12px;
+    border-radius: 9px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.cotizacion-form .cotizacion-section__contenido,
+.operacion-form .operacion-bloque__contenido {
+    overflow: visible;
+}
+
+.cotizacion-form .route-box--service-flow {
+    align-items: stretch;
+}
+
+.cotizacion-form .route-box--service-flow .route-point {
+    align-items: start;
+}
+
+.cotizacion-form .route-box--service-flow .route-point__icon {
+    margin-top: 34px;
+}
+
+.cotizacion-form .route-box--service-flow .route-line {
+    align-self: center;
+    padding-bottom: 0;
+}
+
+.cotizacion-form .carga-suelta-grid > .form-field {
+    align-self: start;
+}
+
+.cotizacion-form .carga-suelta-metrica {
+    min-height: 67px;
+    align-self: end;
+}
+
+.operacion-form .fila-incidencia {
+    display: grid;
+    grid-template-columns: minmax(170px, 0.8fr) minmax(150px, 0.65fr) minmax(260px, 1.55fr) auto;
+    align-items: start;
+    gap: 12px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-soft);
+}
+
+.operacion-form .fila-incidencia + .fila-incidencia {
+    margin-top: 12px;
+}
+
+.operacion-incidencia__campo > span,
+.operacion-incidencia__descripcion > span {
+    display: flex;
+    align-items: flex-end;
+    min-height: 32px;
+    color: var(--text);
+    font-size: 0.69rem;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.operacion-form .fila-incidencia .maestro-listado__btn-action--delete {
+    align-self: end;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 12px;
+}
+
+@media (max-width: 1100px) {
+    .operacion-form .fila-incidencia {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .operacion-form .fila-incidencia .operacion-incidencia__descripcion {
+        grid-column: 1 / -1;
+    }
+
+    .operacion-form .fila-incidencia .maestro-listado__btn-action--delete {
+        grid-column: 1 / -1;
+        width: 100%;
+        margin: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .operacion-principal-grid > .maestro-form__column > .maestro-form__field-group {
+        grid-area: auto;
+    }
+
+    .cotizacion-form .form-grid > .form-field > label,
+    .cotizacion-form .form-grid > .maestro-form__field-group > .maestro-form__label,
+    .cotizacion-form .service-load-main > .form-field > label,
+    .cotizacion-form .carga-suelta-grid > .form-field > span,
+    .operacion-form .maestro-form__column > .maestro-form__field-group > .maestro-form__label,
+    .operacion-form .maestro-form__grid > .maestro-form__field-group > .maestro-form__label,
+    .operacion-form .operacion-campos-grid > .maestro-form__field-group > .maestro-form__label,
+    .operacion-incidencia__campo > span,
+    .operacion-incidencia__descripcion > span {
+        min-height: 0;
+    }
+
+    .cotizacion-form .route-box--service-flow .route-point__icon {
+        margin-top: 0;
+    }
+
+    .operacion-form .fila-incidencia {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 12px;
+    }
+
+    .operacion-form .fila-incidencia .operacion-incidencia__descripcion,
+    .operacion-form .fila-incidencia .maestro-listado__btn-action--delete {
+        grid-column: auto;
+    }
+}
+

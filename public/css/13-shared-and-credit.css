@@ -1,0 +1,954 @@
+/* ================================================================
+   REGISTRO RÁPIDO — COTIZACIONES Y OPERACIONES
+   ================================================================ */
+
+.registro-rapido-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 999px;
+  background: #fff;
+  color: #123866;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(12, 37, 69, 0.16);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.registro-rapido-trigger:hover,
+.registro-rapido-trigger:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 13px 28px rgba(12, 37, 69, 0.23);
+}
+
+.registro-rapido-trigger--claro {
+  color: #123866;
+}
+
+.registro-rapido-inline {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #176fab;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.registro-rapido-inline:hover,
+.registro-rapido-inline:focus-visible {
+  color: #0c7d98;
+  text-decoration: underline;
+}
+
+.consulta-sunat-estado {
+  display: block;
+  margin-top: 7px;
+  color: #64778a;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.consulta-sunat-estado--cargando {
+  color: #176fab;
+}
+
+.consulta-sunat-estado--exito {
+  color: #14734b;
+  font-weight: 700;
+}
+
+.consulta-sunat-estado--advertencia {
+  color: #9a5a08;
+  font-weight: 700;
+}
+
+.consulta-sunat-estado--error {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.facturacion-alerta--nubefact,
+.guia-alerta--nubefact {
+  border-color: #93c5fd;
+  color: #1e3a8a;
+  background: #eff6ff;
+}
+
+.facturacion-alerta--nubefact.integracion-lista,
+.guia-alerta--nubefact.integracion-lista {
+  border-color: #86efac;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.maestro-listado__btn-action.nubefact-action {
+  border-color: #2563eb;
+  color: #ffffff;
+  background: #2563eb;
+}
+
+.maestro-listado__btn-action.nubefact-action:hover {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+}
+
+.maestro-form__btn-search:disabled {
+  opacity: 0.68;
+  cursor: wait;
+}
+
+body.registro-rapido-abierto {
+  overflow: hidden;
+}
+
+.registro-rapido-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 23, 43, 0.68);
+  backdrop-filter: blur(6px);
+  animation: registro-rapido-aparecer 160ms ease-out;
+}
+
+.registro-rapido-panel {
+  width: min(860px, 100%);
+  max-height: min(88vh, 820px);
+  overflow: auto;
+  border: 1px solid rgba(207, 222, 240, 0.92);
+  border-radius: 24px;
+  background: #f8fbff;
+  box-shadow: 0 30px 80px rgba(5, 20, 39, 0.32);
+  animation: registro-rapido-subir 180ms ease-out;
+}
+
+.registro-rapido-cabecera {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 30px 22px;
+  color: #fff;
+  background: linear-gradient(135deg, #123866 0%, #145fa0 62%, #0c7d98 100%);
+}
+
+.registro-rapido-cabecera span {
+  display: block;
+  margin-bottom: 7px;
+  color: #aee9f4;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.registro-rapido-cabecera h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+}
+
+.registro-rapido-cabecera p {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.9rem;
+}
+
+.registro-rapido-cerrar {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1.55rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.registro-rapido-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #dce7f3;
+  background: #fff;
+}
+
+.registro-rapido-tabs button {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #d7e3ef;
+  border-radius: 12px;
+  background: #f7fafe;
+  color: #4b6178;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.registro-rapido-tabs button:hover,
+.registro-rapido-tabs button.is-active {
+  border-color: #1a73b8;
+  background: #eaf5ff;
+  color: #0f568d;
+}
+
+.registro-rapido-contenido {
+  padding: 26px 30px 30px;
+}
+
+.registro-rapido-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.registro-rapido-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.registro-rapido-campo[hidden] {
+  display: none !important;
+}
+
+.registro-rapido-campo--ancho {
+  grid-column: 1 / -1;
+}
+
+.registro-rapido-campo > span,
+.registro-rapido-check > span {
+  color: #243c55;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.registro-rapido-campo input,
+.registro-rapido-campo select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #cbd9e7;
+  border-radius: 11px;
+  outline: none;
+  background: #fff;
+  color: #172c42;
+  font: inherit;
+}
+
+.registro-rapido-campo input:focus,
+.registro-rapido-campo select:focus {
+  border-color: #2084c5;
+  box-shadow: 0 0 0 3px rgba(32, 132, 197, 0.13);
+}
+
+.registro-rapido-consulta-ruc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.registro-rapido-consulta-ruc button {
+  min-height: 46px;
+  padding: 0 15px;
+  border: 1px solid #176fab;
+  border-radius: 11px;
+  background: #176fab;
+  color: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.registro-rapido-consulta-ruc button:hover:not(:disabled) {
+  border-color: #105d92;
+  background: #105d92;
+}
+
+.registro-rapido-consulta-ruc button:disabled {
+  opacity: 0.68;
+  cursor: wait;
+}
+
+.registro-rapido-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 4px;
+}
+
+.registro-rapido-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #176fab;
+}
+
+.registro-rapido-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #dce7f3;
+}
+
+.registro-rapido-cancelar,
+.registro-rapido-guardar {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.registro-rapido-cancelar {
+  border: 1px solid #cbd9e7;
+  background: #fff;
+  color: #40566d;
+}
+
+.registro-rapido-guardar {
+  border: 1px solid #176fab;
+  background: linear-gradient(135deg, #176fab, #0c7d98);
+  color: #fff;
+  box-shadow: 0 9px 20px rgba(20, 95, 160, 0.18);
+}
+
+.registro-rapido-guardar:disabled {
+  opacity: 0.62;
+  cursor: wait;
+}
+
+.registro-rapido-cargando,
+.registro-rapido-error {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  color: #5b6f83;
+  text-align: center;
+}
+
+.registro-rapido-error strong {
+  color: #a62a2a;
+}
+
+@keyframes registro-rapido-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes registro-rapido-subir {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 680px) {
+  .registro-rapido-overlay {
+    padding: 10px;
+  }
+
+  .registro-rapido-panel {
+    max-height: 94vh;
+    border-radius: 18px;
+  }
+
+  .registro-rapido-cabecera,
+  .registro-rapido-contenido {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .registro-rapido-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+  }
+
+  .registro-rapido-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .registro-rapido-campo--ancho {
+    grid-column: auto;
+  }
+
+  .registro-rapido-consulta-ruc {
+    grid-template-columns: 1fr;
+  }
+
+  .registro-rapido-acciones {
+    flex-direction: column-reverse;
+  }
+
+  .registro-rapido-cancelar,
+  .registro-rapido-guardar {
+    width: 100%;
+  }
+}
+
+/* ==============================================================
+   VALIDACION TRANSVERSAL DE FORMULARIOS
+   ============================================================== */
+
+.alerta-validacion-obligatorios {
+  position: fixed;
+  z-index: 12000;
+  top: 20px;
+  left: 50%;
+  display: grid;
+  width: min(560px, calc(100vw - 32px));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 13px;
+  padding: 16px 17px;
+  border: 1px solid #f1b5ae;
+  border-radius: 15px;
+  background: #fff9f8;
+  color: #6e211b;
+  box-shadow: 0 18px 48px rgba(79, 28, 23, 0.2);
+  transform: translateX(-50%);
+  animation: alerta-validacion-entrada 0.22s ease-out;
+}
+
+.alerta-validacion-obligatorios__icono {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: #c93f35;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.alerta-validacion-obligatorios strong,
+.alerta-validacion-obligatorios p,
+.alerta-validacion-obligatorios small {
+  display: block;
+}
+
+.alerta-validacion-obligatorios strong {
+  margin: 1px 0 4px;
+  font-size: 0.92rem;
+}
+
+.alerta-validacion-obligatorios p {
+  margin: 0;
+  color: #7e2d26;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.alerta-validacion-obligatorios small {
+  margin-top: 4px;
+  color: #91615d;
+  font-size: 0.75rem;
+}
+
+.alerta-validacion-obligatorios button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #8a4842;
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.alerta-validacion-obligatorios button:hover {
+  background: #f8dfdc;
+}
+
+.campo-obligatorio-invalido > input:not([type="checkbox"]),
+.campo-obligatorio-invalido > select,
+.campo-obligatorio-invalido > textarea,
+.campo-obligatorio-invalido input[aria-invalid="true"],
+.campo-obligatorio-invalido select[aria-invalid="true"],
+.campo-obligatorio-invalido textarea[aria-invalid="true"],
+input.campo-obligatorio-invalido,
+select.campo-obligatorio-invalido,
+textarea.campo-obligatorio-invalido {
+  border-color: #d4473d !important;
+  box-shadow: 0 0 0 4px rgba(212, 71, 61, 0.14) !important;
+}
+
+.campo-obligatorio-invalido > .maestro-form__label,
+.campo-obligatorio-invalido > label,
+.campo-obligatorio-invalido > span {
+  color: #a82e27 !important;
+}
+
+@keyframes alerta-validacion-entrada {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 680px) {
+  .alerta-validacion-obligatorios {
+    top: 10px;
+    width: calc(100vw - 20px);
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alerta-validacion-obligatorios {
+    animation: none;
+  }
+}
+
+/* ==============================================================
+   REPORTE DE VENTAS A CREDITO / CUENTAS POR COBRAR
+   ============================================================== */
+
+.credito-page {
+  width: min(100%, 1440px);
+  margin: 0 auto;
+  color: #172c42;
+}
+
+.credito-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  margin-bottom: 22px;
+  padding: clamp(24px, 4vw, 38px);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 88% 16%, rgba(89, 204, 224, 0.2), transparent 30%),
+    linear-gradient(135deg, #12395f, #0c6f89);
+  color: #fff;
+  box-shadow: 0 20px 45px rgba(18, 57, 95, 0.18);
+}
+
+.credito-hero__heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.credito-hero__icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.credito-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: #67d8e4;
+  font-size: 0.67rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+}
+
+.credito-hero h1 {
+  margin: 0 0 7px;
+  color: #fff;
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  line-height: 1.08;
+}
+
+.credito-hero p {
+  max-width: 680px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.credito-hero__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.credito-btn {
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid #fff;
+  border-radius: 11px;
+  background: #fff;
+  color: #12506e;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.credito-btn--secondary {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.credito-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 20px rgba(5, 37, 60, 0.16);
+}
+
+.credito-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.credito-kpi {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid #dfe8f1;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(19, 47, 76, 0.06);
+}
+
+.credito-kpi::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: #2482b8;
+  content: "";
+}
+
+.credito-kpi--vigente::before { background: #24916c; }
+.credito-kpi--proxima::before { background: #e49b2f; }
+.credito-kpi--vencida::before { background: #d04a45; }
+
+.credito-kpi > span,
+.credito-kpi > small,
+.credito-kpi > strong {
+  display: block;
+}
+
+.credito-kpi > span {
+  margin-bottom: 9px;
+  color: #64768a;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.credito-kpi > strong {
+  overflow: hidden;
+  margin-bottom: 5px;
+  color: #18334e;
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credito-kpi > small {
+  color: #8090a2;
+  font-size: 0.72rem;
+}
+
+.credito-cartera {
+  overflow: hidden;
+  border: 1px solid #dfe7ef;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 16px 38px rgba(20, 48, 77, 0.07);
+}
+
+.credito-cartera__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px 18px;
+}
+
+.credito-cartera__header h2 {
+  margin: 0;
+  color: #1b334c;
+  font-size: 1.13rem;
+}
+
+.credito-resultados {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #eef5fa;
+  color: #4c657e;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.credito-filtros {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(190px, 260px);
+  gap: 13px;
+  padding: 0 26px 22px;
+}
+
+.credito-busqueda,
+.credito-filtro-estado {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.credito-busqueda > span,
+.credito-filtro-estado > span {
+  color: #536b82;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.credito-busqueda input,
+.credito-filtro-estado select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid #cddae6;
+  border-radius: 11px;
+  outline: none;
+  background: #fbfdff;
+  color: #233d55;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.credito-busqueda input:focus,
+.credito-filtro-estado select:focus {
+  border-color: #2383ba;
+  box-shadow: 0 0 0 3px rgba(35, 131, 186, 0.12);
+}
+
+.credito-tabla-wrap {
+  overflow-x: auto;
+  border-top: 1px solid #e5ebf1;
+}
+
+.credito-tabla {
+  width: 100%;
+  min-width: 1240px;
+  border-collapse: collapse;
+}
+
+.credito-tabla th {
+  padding: 13px 14px;
+  border-bottom: 1px solid #e2e9f0;
+  background: #f6f9fc;
+  color: #5d7084;
+  font-size: 0.64rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.credito-tabla td {
+  padding: 15px 14px;
+  border-bottom: 1px solid #edf1f5;
+  color: #425970;
+  font-size: 0.76rem;
+  vertical-align: middle;
+}
+
+.credito-tabla tbody tr:hover td {
+  background: #fafdff;
+}
+
+.credito-tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.credito-tabla td strong,
+.credito-tabla td small {
+  display: block;
+}
+
+.credito-tabla td strong {
+  color: #213c56;
+  font-size: 0.77rem;
+}
+
+.credito-tabla td small {
+  max-width: 220px;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #8291a1;
+  font-size: 0.67rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.credito-saldo {
+  color: #0e6683 !important;
+  white-space: nowrap;
+}
+
+.credito-estado {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid #ccd9e4;
+  border-radius: 999px;
+  background: #f4f7fa;
+  color: #556c80;
+  font-size: 0.65rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.credito-estado--vigente {
+  border-color: #b9dfd1;
+  background: #edf9f4;
+  color: #217153;
+}
+
+.credito-estado--proxima,
+.credito-estado--hoy {
+  border-color: #f0d59e;
+  background: #fff8e9;
+  color: #946011;
+}
+
+.credito-estado--vencida {
+  border-color: #edb9b6;
+  background: #fff1f0;
+  color: #a63832;
+}
+
+.credito-documento {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid #bcd4e5;
+  border-radius: 8px;
+  background: #f2f8fc;
+  color: #176d9d;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.credito-documento:hover {
+  border-color: #2686ba;
+  background: #e6f3fb;
+}
+
+.credito-tabla__estado {
+  height: 210px;
+  color: #708298 !important;
+  text-align: center;
+}
+
+.credito-tabla__estado strong,
+.credito-tabla__estado small {
+  display: block;
+  max-width: none !important;
+}
+
+.credito-tabla__estado small {
+  margin-top: 7px !important;
+}
+
+.credito-tabla__estado--error {
+  color: #ad3832 !important;
+}
+
+.credito-nota {
+  margin: 0;
+  padding: 14px 26px 17px;
+  border-top: 1px solid #edf1f5;
+  background: #fbfcfe;
+  color: #7a8999;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1050px) {
+  .credito-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .credito-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .credito-hero__heading {
+    align-items: flex-start;
+  }
+
+  .credito-hero__actions,
+  .credito-btn {
+    width: 100%;
+  }
+
+  .credito-hero__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .credito-kpis,
+  .credito-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .credito-cartera__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .credito-cartera__header,
+  .credito-filtros {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+}

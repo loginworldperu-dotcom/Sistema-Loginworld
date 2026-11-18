@@ -1,0 +1,588 @@
+/* ========================================================= */
+/* FASE 1 - COTIZACIONES / REDISEÑO VISUAL                   */
+/* ========================================================= */
+
+.cotizacion-page {
+    width: 100%;
+}
+
+.cotizacion-hero {
+    position: relative;
+    align-items: center;
+    min-height: 176px;
+    margin-bottom: 18px;
+    padding: 32px 34px;
+    border-radius: 18px;
+    color: var(--white);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.cotizacion-hero::before,
+.cotizacion-hero::after {
+    content: "";
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.cotizacion-hero::before {
+    width: 260px;
+    height: 260px;
+    top: -165px;
+    right: 10%;
+}
+
+.cotizacion-hero::after {
+    width: 195px;
+    height: 195px;
+    right: -70px;
+    bottom: -125px;
+    background: rgba(244, 115, 33, 0.12);
+}
+
+.cotizacion-hero__heading,
+.cotizacion-hero__badges {
+    position: relative;
+    z-index: 1;
+}
+
+.cotizacion-hero__heading {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+}
+
+.cotizacion-hero__icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 62px;
+    height: 62px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 18px;
+    color: var(--white);
+    background: var(--accent);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.28);
+}
+
+.cotizacion-hero__icon svg {
+    width: 32px;
+    height: 32px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.cotizacion-hero .module-header__phase {
+    margin-bottom: 8px;
+    color: var(--accent);
+}
+
+.cotizacion-hero h1 {
+    margin: 0;
+    color: var(--white);
+    font-size: clamp(1.45rem, 2.3vw, 2rem);
+    line-height: 1.15;
+}
+
+.cotizacion-hero p {
+    max-width: 650px;
+    margin-top: 9px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.cotizacion-hero__badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: 320px;
+}
+
+.cotizacion-hero__badges span {
+    padding: 8px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.07);
+    font-size: 0.66rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.cotizacion-flujo {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: var(--shadow-small);
+}
+
+.cotizacion-flujo__item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: var(--white);
+}
+
+.cotizacion-flujo__item > i {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    border: 1px solid var(--border-dark);
+    border-radius: 50%;
+    background: var(--surface-soft);
+}
+
+.cotizacion-flujo__item > i::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border-dark);
+}
+
+.cotizacion-flujo__item > span {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.cotizacion-flujo__item b {
+    color: var(--primary);
+    font-size: 0.7rem;
+}
+
+.cotizacion-flujo__item small {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 0.59rem;
+    white-space: nowrap;
+}
+
+.cotizacion-flujo__item--active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.cotizacion-flujo__item--active > i {
+    border-color: var(--accent);
+    background: var(--white);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.cotizacion-flujo__item--active > i::after {
+    background: var(--accent);
+}
+
+.cotizacion-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    border-color: var(--border-dark);
+    background: var(--surface-soft);
+    overflow: visible;
+}
+
+.cotizacion-form .cotizacion-section {
+    position: relative;
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: var(--shadow-small);
+}
+
+.cotizacion-form .cotizacion-section--comercial {
+    border-left: 4px solid var(--accent);
+}
+
+.cotizacion-form .section-title {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cotizacion-form .section-title__number {
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+}
+
+.cotizacion-form .section-title h2 {
+    font-size: 0.98rem;
+}
+
+.cotizacion-form .section-title p {
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+.cotizacion-form .form-grid {
+    gap: 16px 18px;
+}
+
+.cotizacion-form .form-field {
+    gap: 7px;
+}
+
+.cotizacion-form .form-field label,
+.cotizacion-form .maestro-form__label {
+    color: var(--text);
+    font-size: 0.69rem;
+}
+
+.cotizacion-form .form-field input,
+.cotizacion-form .form-field select,
+.cotizacion-form .form-field textarea,
+.cotizacion-form .maestro-form__input {
+    min-height: 43px;
+    color: var(--text-dark);
+    background: var(--white);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.cotizacion-form .form-field input:focus,
+.cotizacion-form .form-field select:focus,
+.cotizacion-form .form-field textarea:focus,
+.cotizacion-form .maestro-form__input:focus {
+    outline: none;
+    border-color: var(--accent) !important;
+    background: var(--white);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.cotizacion-form .route-box {
+    border-radius: 13px;
+    background: var(--surface-soft);
+}
+
+.cotizacion-almacen-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+}
+
+.cotizacion-almacen-toolbar p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.67rem;
+    line-height: 1.45;
+}
+
+.cotizacion-nuevo-almacen {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 0 15px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    color: var(--accent-hover);
+    background: var(--white);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cotizacion-nuevo-almacen:hover,
+.cotizacion-nuevo-almacen:focus-visible {
+    color: var(--white);
+    background: var(--accent);
+    box-shadow: 0 6px 14px rgba(244, 115, 33, 0.2);
+    outline: none;
+}
+
+.cotizacion-form .route-point,
+.cotizacion-form .financial-card {
+    border-color: var(--border);
+    background: var(--white);
+}
+
+.cotizacion-form .financial-card {
+    box-shadow: var(--shadow-small);
+}
+
+.cotizacion-form .cotizacion-section--valores .result-metric,
+.cotizacion-form .cotizacion-section--valores .result-metric strong {
+    color: #000;
+}
+
+.cotizacion-solicitante-field {
+    position: relative;
+    z-index: 30;
+}
+
+.cotizacion-trabajador-picker {
+    position: relative;
+}
+
+.cotizacion-trabajador-picker__control {
+    position: relative;
+}
+
+.cotizacion-form .cotizacion-trabajador-picker__control input {
+    padding-right: 43px;
+}
+
+.cotizacion-trabajador-picker__toggle {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    display: grid;
+    width: 33px;
+    height: 33px;
+    padding: 0;
+    place-items: center;
+    border: 0;
+    border-radius: 7px;
+    color: var(--primary);
+    background: var(--surface-soft);
+    transform: translateY(-50%);
+    transition: color 0.18s ease, background 0.18s ease;
+}
+
+.cotizacion-trabajador-picker__toggle:hover,
+.cotizacion-trabajador-picker__toggle:focus-visible {
+    color: var(--white);
+    background: var(--accent);
+    outline: none;
+}
+
+.cotizacion-trabajador-picker__toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.cotizacion-trabajador-picker__options {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 7px);
+    right: 0;
+    left: 0;
+    max-height: 320px;
+    padding: 7px;
+    border: 1px solid var(--border-dark);
+    border-radius: 12px;
+    background: var(--white);
+    box-shadow: var(--shadow-large);
+    overflow-y: auto;
+}
+
+.cotizacion-trabajador-picker__options[hidden] {
+    display: none;
+}
+
+.cotizacion-trabajador-option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 11px;
+    padding: 10px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--text-dark);
+    background: transparent;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cotizacion-trabajador-option:hover,
+.cotizacion-trabajador-option--active {
+    color: var(--primary);
+    background: var(--accent-soft);
+}
+
+.cotizacion-trabajador-option + .cotizacion-trabajador-option {
+    margin-top: 3px;
+}
+
+.cotizacion-trabajador-option__avatar {
+    display: grid;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    font-size: 0.67rem;
+    font-weight: 850;
+}
+
+.cotizacion-trabajador-option__content {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.cotizacion-trabajador-option__content b {
+    overflow: hidden;
+    font-size: 0.71rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cotizacion-trabajador-option__content small {
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 0.61rem;
+}
+
+.cotizacion-trabajador-empty {
+    padding: 16px 12px;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+    text-align: center;
+}
+
+.cotizacion-field-help {
+    color: var(--text-muted);
+    font-size: 0.61rem;
+    line-height: 1.45;
+}
+
+.cotizacion-form .cotizacion-actions {
+    align-items: center;
+    gap: 10px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: var(--shadow-small);
+}
+
+.cotizacion-actions__copy {
+    margin-right: auto;
+    color: var(--text-muted);
+    font-size: 0.68rem;
+}
+
+.cotizacion-form .button-primary {
+    background: var(--accent);
+    box-shadow: 0 8px 18px rgba(244, 115, 33, 0.22);
+}
+
+.cotizacion-form .button-primary:hover {
+    background: var(--accent-hover);
+}
+
+.cotizacion-history {
+    margin-top: 24px;
+    border-top: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+}
+
+@media (max-width: 1150px) {
+    .cotizacion-hero {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .cotizacion-hero__badges {
+        justify-content: flex-start;
+        max-width: none;
+    }
+
+    .cotizacion-flujo {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 820px) {
+    .cotizacion-flujo {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .cotizacion-hero {
+        min-height: 0;
+        padding: 25px 20px;
+    }
+
+    .cotizacion-hero__heading {
+        align-items: flex-start;
+    }
+
+    .cotizacion-hero__icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+
+    .cotizacion-hero__icon svg {
+        width: 26px;
+        height: 26px;
+    }
+
+    .cotizacion-flujo {
+        grid-template-columns: 1fr;
+        padding: 10px;
+    }
+
+    .cotizacion-form {
+        gap: 14px;
+        padding: 14px;
+    }
+
+    .cotizacion-form .cotizacion-section {
+        padding: 16px;
+    }
+
+    .cotizacion-almacen-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .cotizacion-nuevo-almacen {
+        width: 100%;
+    }
+
+    .cotizacion-form .cotizacion-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .cotizacion-actions__copy {
+        margin: 0 0 4px;
+        text-align: center;
+    }
+}
+
+

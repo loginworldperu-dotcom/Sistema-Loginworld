@@ -1,0 +1,1076 @@
+/* //Esta parte fue modificada// */
+
+
+/* ========================================================= */
+/* 18. LISTADO DE ENTIDADES                                  */
+/* ========================================================= */
+
+
+/*
+-------------------------------------------------------------
+CONTENEDOR PRINCIPAL
+-------------------------------------------------------------
+
+Le damos a la tabla de Entidades el mismo lenguaje visual
+que usamos en el historial de Cotizaciones:
+
+- fondo blanco
+- bordes suaves
+- encabezado separado
+- sombra ligera
+- esquinas redondeadas
+-------------------------------------------------------------
+*/
+
+.maestro-listado {
+
+    width: 100%;
+
+    margin-top: 24px;
+
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 14px;
+
+    box-shadow:
+        0 4px 16px
+        rgba(15, 23, 42, 0.05);
+
+    overflow: hidden;
+
+}
+
+
+
+/* ========================================================= */
+/* ENCABEZADO DEL LISTADO                                    */
+/* ========================================================= */
+
+
+.maestro-listado__header {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding: 20px 22px;
+
+    background: #ffffff;
+
+    border-bottom: 1px solid #e2e8f0;
+
+}
+
+
+.maestro-listado__header .eyebrow {
+
+    display: block;
+
+    margin-bottom: 4px;
+
+    color: #f47321;
+
+    font-size: 0.66rem;
+
+    font-weight: 850;
+
+    letter-spacing: 0.13em;
+
+}
+
+
+.maestro-listado__title {
+
+    margin: 0;
+
+    color: #0f172a;
+
+    font-size: 1rem;
+
+    font-weight: 750;
+
+}
+
+
+
+/* ========================================================= */
+/* BOTÓN ACTUALIZAR                                          */
+/* ========================================================= */
+
+
+.maestro-listado__btn-refresh {
+
+    min-height: 40px;
+
+    padding: 0 18px;
+
+    border: 1px solid #dbe3ed;
+
+    border-radius: 9px;
+
+    background: #ffffff;
+
+    color: #0f172a;
+
+    font-size: 0.72rem;
+
+    font-weight: 750;
+
+    transition: all 0.18s ease;
+
+}
+
+
+.maestro-listado__btn-refresh:hover {
+
+    color: #f47321;
+
+    border-color: #f47321;
+
+    background: #fffaf6;
+
+}
+
+
+
+/* ========================================================= */
+/* CONTENEDOR DE TABLA                                       */
+/* ========================================================= */
+
+
+.maestro-listado__table-wrapper {
+
+    width: 100%;
+
+    overflow-x: auto;
+
+}
+
+
+
+/* ========================================================= */
+/* TABLA                                                     */
+/* ========================================================= */
+
+
+.maestro-listado__table {
+
+    width: 100%;
+
+    min-width: 850px;
+
+    border-collapse: collapse;
+
+    background: #ffffff;
+
+}
+
+
+
+/* ========================================================= */
+/* ENCABEZADOS                                               */
+/* ========================================================= */
+
+
+.maestro-listado__table thead {
+
+    background: #f8fafc;
+
+}
+
+
+.maestro-listado__table th {
+
+    padding: 13px 18px;
+
+    border-bottom: 1px solid #e2e8f0;
+
+    color: #64748b;
+
+    font-size: 0.65rem;
+
+    font-weight: 800;
+
+    letter-spacing: 0.055em;
+
+    text-align: left;
+
+    text-transform: uppercase;
+
+    white-space: nowrap;
+
+}
+
+
+
+/* ========================================================= */
+/* FILAS                                                     */
+/* ========================================================= */
+
+
+.maestro-listado__table td {
+
+    padding: 14px 18px;
+
+    border-bottom: 1px solid #edf1f5;
+
+    color: #334155;
+
+    font-size: 0.76rem;
+
+    vertical-align: middle;
+
+}
+
+
+.maestro-listado__row {
+
+    transition: background 0.15s ease;
+
+}
+
+
+.maestro-listado__row:hover {
+
+    background: #fafbfd;
+
+}
+
+
+.maestro-listado__table tbody tr:last-child td {
+
+    border-bottom: none;
+
+}
+
+
+
+/* ========================================================= */
+/* DOCUMENTO / RUC                                           */
+/* ========================================================= */
+
+
+.maestro-listado__table td:first-child strong {
+
+    color: #0f172a;
+
+    font-weight: 800;
+
+    letter-spacing: 0.01em;
+
+}
+
+
+
+/* ========================================================= */
+/* BADGES DE TIPO DE ENTIDAD                                 */
+/* ========================================================= */
+
+
+/*
+-------------------------------------------------------------
+CLIENTE
+-------------------------------------------------------------
+*/
+
+.maestro-listado__badge {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-height: 24px;
+
+    margin-right: 4px;
+
+    padding: 4px 9px;
+
+    border-radius: 999px;
+
+    font-size: 0.6rem;
+
+    font-weight: 800;
+
+    letter-spacing: 0.025em;
+
+}
+
+
+.maestro-listado__badge--cliente {
+
+    color: #166534;
+
+    background: #dcfce7;
+
+    border: 1px solid #bbf7d0;
+
+}
+
+
+
+/*
+-------------------------------------------------------------
+PROVEEDOR
+-------------------------------------------------------------
+*/
+
+.maestro-listado__badge--proveedor {
+
+    color: #1d4ed8;
+
+    background: #eff6ff;
+
+    border: 1px solid #dbeafe;
+
+}
+
+
+
+/* ========================================================= */
+/* BOTONES DE ACCIÓN                                         */
+/* ========================================================= */
+
+
+.maestro-listado__btn-action {
+
+    min-height: 32px;
+
+    padding: 0 12px;
+
+    border-radius: 7px;
+
+    font-size: 0.66rem;
+
+    font-weight: 750;
+
+    transition: all 0.18s ease;
+
+}
+
+
+
+/*
+-------------------------------------------------------------
+ELIMINAR
+-------------------------------------------------------------
+*/
+
+.maestro-listado__btn-action--delete {
+
+    color: #b42318;
+
+    background: #fff7f6;
+
+    border: 1px solid #ffd6d2;
+
+}
+
+
+.maestro-listado__btn-action--delete:hover {
+
+    color: #ffffff;
+
+    background: #dc4c4c;
+
+    border-color: #dc4c4c;
+
+}
+
+/* =========================================================
+   SERVICIO Y CARGA - ORGANIZACIÓN VISUAL
+   ========================================================= */
+
+/* //Esta parte fue modificada// */
+
+
+.service-load-main {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.service-load-main #cot_desc_carga {
+    min-height: 180px;
+}
+
+
+.service-conditional {
+    margin-top: 22px;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+}
+
+
+.conditional-title {
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+
+    font-size: 13px;
+    font-weight: 700;
+    color: #17233c;
+}
+
+
+/* Todos los campos internos ocupan correctamente su espacio */
+
+.service-conditional .form-field {
+    min-width: 0;
+}
+
+.carga-suelta-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 18px;
+}
+
+.carga-suelta-heading .conditional-title {
+    margin-bottom: 6px;
+}
+
+.carga-suelta-heading__copy {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.carga-suelta-add,
+.carga-suelta-item__remove,
+.carga-suelta-item__omit {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1e3a5f;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.carga-suelta-add {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    border-color: #1e5fa8;
+    color: #1e5fa8;
+}
+
+.carga-suelta-add:hover,
+.carga-suelta-item__omit:hover {
+    background: #eff6ff;
+    border-color: #3b82f6;
+}
+
+.carga-suelta-items {
+    display: grid;
+    gap: 16px;
+}
+
+.carga-suelta-item {
+    overflow: hidden;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.carga-suelta-item [hidden] {
+    display: none;
+}
+
+.carga-suelta-item__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.carga-suelta-item__header > div {
+    display: grid;
+    gap: 2px;
+}
+
+.carga-suelta-item__header strong {
+    color: #17233c;
+    font-size: 0.86rem;
+}
+
+.carga-suelta-item__header small,
+.carga-suelta-dimensiones__intro small {
+    color: #64748b;
+    line-height: 1.4;
+}
+
+.carga-suelta-item__remove,
+.carga-suelta-item__omit {
+    padding: 7px 10px;
+}
+
+.carga-suelta-item__remove {
+    color: #b42318;
+}
+
+.carga-suelta-item__remove:hover:not(:disabled) {
+    border-color: #fecaca;
+    background: #fff1f2;
+}
+
+.carga-suelta-item__remove:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.carga-suelta-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.carga-suelta-grid .form-field > span {
+    color: #475569;
+    font-size: 0.69rem;
+    font-weight: 750;
+}
+
+.carga-suelta-grid--datos {
+    grid-template-columns: repeat(6, minmax(110px, 1fr));
+    padding: 14px;
+}
+
+.carga-suelta-dimensiones {
+    padding: 14px;
+    border-top: 1px dashed #cbd5e1;
+    background: #f8fbff;
+}
+
+.carga-suelta-dimensiones__intro {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.carga-suelta-dimensiones__intro > div {
+    display: grid;
+    gap: 3px;
+}
+
+.carga-suelta-dimensiones__intro strong {
+    color: #1e3a5f;
+    font-size: 0.8rem;
+}
+
+.carga-suelta-grid--medidas {
+    grid-template-columns: repeat(6, minmax(110px, 1fr));
+}
+
+.carga-suelta-metrica {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 11px;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    background: #eff6ff;
+}
+
+.carga-suelta-metrica span {
+    color: #64748b;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.carga-suelta-metrica strong {
+    color: #1e3a5f;
+    font-size: 0.9rem;
+}
+
+.carga-suelta-metrica--total {
+    border-color: #bfdbfe;
+    background: #dbeafe;
+}
+
+.carga-suelta-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 16px;
+    padding: 15px 16px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+}
+
+.carga-suelta-summary > div {
+    display: grid;
+    gap: 3px;
+}
+
+.carga-suelta-summary__label {
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.carga-suelta-summary__value {
+    color: #123b68;
+    font-size: 1.25rem;
+}
+
+.carga-suelta-summary__help {
+    max-width: 470px;
+    margin: 0;
+    color: #475569;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    text-align: right;
+}
+
+
+/* Responsive */
+
+@media (max-width: 900px) {
+
+    .service-load-main {
+        grid-template-columns: 1fr;
+    }
+
+    .carga-suelta-grid--datos,
+    .carga-suelta-grid--medidas {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 620px) {
+    .carga-suelta-heading,
+    .carga-suelta-dimensiones__intro,
+    .carga-suelta-summary {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .carga-suelta-add {
+        width: 100%;
+    }
+
+    .carga-suelta-grid--datos,
+    .carga-suelta-grid--medidas {
+        grid-template-columns: 1fr;
+    }
+
+    .carga-suelta-summary__help {
+        text-align: left;
+    }
+}
+
+
+/* //Fin de parte modificada// */
+
+
+
+
+
+
+
+/* ========================================================= */
+/* ESTADO VACÍO / MENSAJES                                   */
+/* ========================================================= */
+
+
+.maestro-listado__table td[colspan] {
+
+    padding: 30px 20px;
+
+    color: #64748b;
+
+    text-align: center;
+
+}
+
+
+
+/* ========================================================= */
+/* RESPONSIVE                                                */
+/* ========================================================= */
+
+
+@media (max-width: 900px) {
+
+    .maestro-listado__header {
+
+        align-items: flex-start;
+
+        flex-direction: column;
+
+    }
+
+
+    .maestro-listado__btn-refresh {
+
+        width: 100%;
+
+    }
+
+}
+
+
+@media (max-width: 650px) {
+
+    .maestro-listado {
+
+        border-radius: 10px;
+
+    }
+
+
+    .maestro-listado__header {
+
+        padding: 17px;
+
+    }
+
+
+    .maestro-listado__table th,
+    .maestro-listado__table td {
+
+        padding: 12px 14px;
+
+    }
+
+}
+
+
+/* //Fin de parte modificada// */
+
+/* =========================================================
+   UNIDAD DE MEDIDA
+   ========================================================= */
+
+/* //Esta parte fue modificada// */
+
+.unidad-medida-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.unidad-medida-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 10px 14px;
+
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+
+    cursor: pointer;
+}
+
+.unidad-medida-option input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.unidad-medida-option span {
+    font-weight: 600;
+}
+
+.unidad-medida-option small {
+    font-weight: 400;
+}
+
+/* //Fin de parte modificada// */
+
+
+/* =========================================================
+   TRAYECTO DEL SERVICIO
+   ========================================================= */
+
+/* //Esta parte fue modificada// */
+
+
+.route-point__fields {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    gap: 14px;
+    align-items: end;
+}
+
+
+.route-return-box {
+    margin-top: 18px;
+    padding: 18px 22px;
+
+    background: #f8fafc;
+
+    border: 1px solid #dbe3ee;
+    border-radius: 14px;
+}
+
+
+.route-point__icon--return {
+    background: #17233c;
+}
+
+
+/* Responsive */
+
+@media (max-width: 900px) {
+
+    .route-box--service-flow {
+        grid-template-columns: 1fr;
+    }
+
+    .route-point__fields {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+
+/* //Fin de parte modificada// */
+
+
+/* Aqui empieza la modificación diseño Personal Contacto - LOGIN WORLD #001 */
+
+
+.contacto-item{
+
+    display:flex;
+    gap:8px;
+    align-items:center;
+    margin-bottom:10px;
+
+}
+
+
+.contacto-item .campo-contacto{
+
+    flex:1;
+
+}
+
+
+.contacto-item .input-lw{
+
+    width:100%;
+    height:38px;
+
+    border:1px solid #d9e1ec;
+
+    border-radius:8px;
+
+    padding:0 12px;
+
+    font-size:14px;
+
+    background:#fff;
+
+    color:#172033;
+
+}
+
+
+.contacto-item .input-lw:focus{
+
+    outline:none;
+
+    border-color:#ff7a00;
+
+}
+
+
+.btn-eliminar-contacto{
+
+    width:32px;
+
+    height:32px;
+
+    border-radius:6px;
+
+    border:1px solid #ff7a00;
+
+    background:white;
+
+    color:#ff7a00;
+
+    cursor:pointer;
+
+    font-size:18px;
+
+}
+
+
+.btn-eliminar-contacto:hover{
+
+    background:#ff7a00;
+
+    color:white;
+
+}
+
+
+/* Aqui acaba */
+
+
+/* ===============================
+   TABLA DE REGISTROS
+================================ */
+
+
+.tabla-header {
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 25px;
+
+}
+
+
+.tabla-header input {
+
+    flex: 1;
+
+}
+
+
+
+.tabla-contenedor {
+
+    width: 100%;
+    overflow-x: auto;
+
+}
+
+
+
+.tabla-registros {
+
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+
+}
+
+
+
+.tabla-registros thead {
+
+    background: #f4f6fa;
+
+}
+
+
+
+.tabla-registros th {
+
+    text-align: left;
+    padding: 15px;
+    color: #1a2a45;
+    font-size: 13px;
+    border-bottom: 1px solid #dfe5ef;
+
+}
+
+
+
+.tabla-registros td {
+
+    padding: 15px;
+    border-bottom: 1px solid #e5eaf2;
+    color: #344054;
+
+}
+
+
+.tabla-registro__detalle {
+    display: block;
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+
+.cotizacion-form input[readonly] {
+    background: #f8fafc;
+    color: #475569;
+    cursor: not-allowed;
+}
+
+
+
+.tabla-registros tbody tr:hover {
+
+    background: #fafafa;
+
+}
+
+
+
+.tabla-registros th:last-child,
+.tabla-registros td:last-child {
+
+    text-align: center;
+
+}
+
+
+/* esta parte es el css de iconos*/
+
+
+.acciones-tabla {
+    text-align: center;
+    white-space: nowrap;
+}
+
+
+.acciones-tabla .btn-editar {
+    margin-right: 8px;
+}
+
+
+.btn-icono {
+
+    border:none;
+    background:none;
+    cursor:pointer;
+    font-size:18px;
+
+}
+
+
+.btn-icono.eliminar {
+
+    color:#dc2626;
+
+}
+
+

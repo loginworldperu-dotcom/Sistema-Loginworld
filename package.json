@@ -1,18 +1,37 @@
 {
   "name": "sistema-loginworld",
   "version": "1.0.0",
+  "private": true,
   "description": "",
   "main": "server.js",
+  "engines": {
+    "node": ">=20.19 <25"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "test": "node --test",
+    "test:historial": "node scripts/probarHistorial.js",
+    "start": "node server.js",
+    "users:create": "node scripts/crearUsuariosIniciales.js",
+    "user:promote-developer": "node scripts/promoverDeveloperPrincipal.js",
+    "catalog:ubigeos": "node scripts/generarCatalogoUbigeos.js",
+    "generate:invoice-demo": "node scripts/generarFacturaDemo.js",
+    "generate:guide-demo": "node scripts/generarGuiaTransportistaDemo.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "adm-zip": "^0.6.1",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mongoose": "^9.6.1"
+    "mongoose": "^9.6.1",
+    "node-forge": "^1.4.0",
+    "pdfkit": "^0.20.2",
+    "qrcode": "^1.5.4",
+    "xml-crypto": "^6.3.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.3.0"
   }
 }

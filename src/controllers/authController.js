@@ -1,30 +1,163 @@
 const User = require("../models/userModel");
+const mongoose = require("mongoose");
+const {
+    passwordEstaProtegido,
+    protegerPasswordExistente,
+    verificarPassword
+} = require("../services/passwordService");
+const {
+    construirUsuarioPublico,
+    emitirToken
+} = require("../services/authService");
 
-// src/controllers/authController.js
+
+//Esta parte fue modificada//
+
+// =========================================================
+// CONTROLADOR DE AUTENTICACIÓN
+// =========================================================
+
 exports.login = async (req, res) => {
+
     try {
-        const { email, password } = req.body;
 
-        // 1. Buscamos al usuario en MongoDB
-        const user = await User.findOne({ email: email });
+        // =================================================
+        // 1. RECIBIMOS LOS DATOS DEL LOGIN
+        // =================================================
 
-        // 2. Si no existe o la contraseña no coincide
-        if (!user || user.pass !== password) {
-            return res.status(401).json({ mensaje: "Credenciales inválidas" });
+        const {
+            email,
+            password
+        } = req.body;
+
+
+        // =================================================
+        // 2. VALIDAMOS QUE SE HAYAN ENVIADO LOS CAMPOS
+        // =================================================
+
+        if (!email || !password) {
+
+            return res.status(400).json({
+
+                mensaje:
+                    "Debe ingresar correo y contraseña"
+
+            });
+
         }
 
-        // 3. SI TODO ESTÁ BIEN: Enviamos los datos para que main.js trabaje
-        // Es vital enviar el campo 'usuario' con su 'rol'
-        res.json({ 
-            mensaje: "Éxito", 
-            usuario: { 
-                email: user.email, 
-                rol: user.rol 
-            } 
+
+        // =================================================
+        // 3. BUSCAMOS AL USUARIO EN MONGODB
+        // =================================================
+
+        const user =
+            await User.findOne({
+                email: String(email).trim().toLowerCase()
+            }).select("+pass");
+
+
+        // =================================================
+        // 4. VALIDAMOS QUE EL USUARIO EXISTA
+        // =================================================
+
+        if (!user) {
+
+            return res.status(401).json({
+
+                mensaje:
+                    "Credenciales inválidas"
+
+            });
+
+        }
+
+
+        // =================================================
+        // 5. VALIDAMOS LA CONTRASEÑA
+        // =================================================
+
+        // Las cuentas nuevas usan scrypt. Una cuenta histórica que todavía
+        // tenga texto plano se migra automáticamente después de un login válido.
+
+        const passwordCorrecto =
+            await verificarPassword(
+                password,
+                user.pass
+            );
+
+
+        if (!passwordCorrecto || user.activo === false) {
+
+            return res.status(401).json({
+
+                mensaje:
+                    "Credenciales inválidas"
+
+            });
+
+        }
+
+
+        // =================================================
+        // 6. LOGIN CORRECTO
+        // =================================================
+
+        if (!passwordEstaProtegido(user.pass)) {
+            user.pass = await protegerPasswordExistente(password);
+        }
+
+        user.ultimo_acceso = new Date();
+        await user.save();
+
+        return res.status(200).json({
+
+            mensaje:
+                "Login correcto",
+
+            token:
+                emitirToken(user),
+
+            usuario:
+                construirUsuarioPublico(user)
+
         });
 
+
     } catch (error) {
-        console.log("❌ Error en Login:", error);
-        res.status(500).json({ mensaje: "Error interno del servidor" });
+
+        console.error(
+            "❌ Error en Login:",
+            error
+        );
+
+
+        const baseDatosNoDisponible =
+            mongoose.connection.readyState !== 1 ||
+            [
+                "MongooseServerSelectionError",
+                "MongoServerSelectionError",
+                "MongoNetworkError"
+            ].includes(error.name);
+
+
+        return res.status(baseDatosNoDisponible ? 503 : 500).json({
+
+            mensaje:
+                baseDatosNoDisponible
+                    ? "La base de datos no está disponible. Intente nuevamente en unos segundos."
+                    : "Error interno del servidor"
+
+        });
+
     }
+
 };
+
+exports.me = async (req, res) => {
+    return res.status(200).json({
+        usuario: req.usuarioPublico
+    });
+};
+
+//Fin de parte modificada//

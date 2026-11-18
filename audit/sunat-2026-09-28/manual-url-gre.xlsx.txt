@@ -1,0 +1,249 @@
+
+SHEET REST1
+ROW 2 A=FORMATO DE ESPECIFICACION DE SERVICIO REST | F=Obs
+ROW 4 B=Descripción del Recurso | C=Permite realizar el envío del comprobante
+ROW 6 B=Método HTTP | C=POST
+ROW 7 B=URI pública | C=https://api-cpe.sunat.gob.pe/v1/contribuyente/gem/comprobantes/{numRucEmisor}-{codCpe}-{numSerie}-{numCpe}
+ROW 10 B=REQUEST
+ROW 12 B=Request URI
+ROW 13 B=Parámetros de Entrada | C=Descripción | D=Formato | E=Tipo dato | F=Condición
+ROW 14 B=numRucEmisor | C=RUC del contribuyente Emisor | D=alfanumerico (11) | E=string | F=M
+ROW 15 B=codCpe | C=Solo se permite
+09: Guía de Remisión Remitente - Electrónica
+31: Guía de Remisión Transportista - Electrónica | D=alfanumerico (2) | E=string | F=M
+ROW 16 B=numSerie | C=Numero de serie de comprobante:
+Solo se permite:
+Si codCpe 09:
+T###
+Si codCpe 31:
+V### | D=alfanumerico (4) | E=string | F=M
+ROW 17 B=numCpe | C=Número de comprobante
+De 1 hasta 8 valores numéricos | D=numérico (1..8) | E=number | F=M
+ROW 19 B=Request Header
+ROW 20 B=Parámetros | C=Valor
+ROW 21 B=Authorization | C=Bearer + token(*)
+ROW 22 B=(*) El token debe ser obtenido a través de la invocación del servicio api-seguridad descrito en el "Manual de servicios web Plataforma Nueva GRE"
+ROW 24 B=Request Body
+ROW 25 B=Parámetros de Entrada | C=Descripcion | D=Formato | E=Tipo dato | F=Condición
+ROW 26 B=archivo | E=object | F=M
+ROW 27 B=archivo.nomArchivo | C=Nombre del archivo zip enviado.
+Estructura: RRRRRRRRRRR-TT-SSSS-NNNNNNNN.zip
+Donde: 
+RRRRRRRRRR: Número de RUC, de 11 valores numéricos
+TT: Tipo de comprobante, solo se permite 09 y 31
+SSSS: Serie del comprobante, solo se permite T### y V###
+NNNNNNNN: Número de comprobante, se permite de 1 hasta 8 valores numéricos | E=string | F=M
+ROW 28 B=archivo.arcGreZip | C=Base 64 del archivo zip enviado | E=string | F=M
+ROW 29 B=archivo.hashZip | C=Hash del archivo zip enviado
+Debe calcularse el hash del archivo zip haciendo uso del algoritmo SHA-256. | E=string | F=M
+ROW 31 B=Ejemplo Request
+ROW 32 B=JSON en el body
+ROW 33 B={
+    "archivo" : {
+        "nomArchivo" : "20480072872-31-VA28-407.zip",
+        "arcGreZip" : "UEsDBBQAAAAIAHd8i1QWA3AR2QwAAPVNAAAbAAAAMjA0ODAwNzI4NzItMzEtVkEyOC00MDcueG1s7RztcqM28Hc703dQ3T/tD59t",
+        "hashZip" : "bAAAAMjA0ODAwNzI4NzItMzEtVkEyOC00MDcueG1s7RztcqM28Hc703dQ3T/tD59t"
+    }
+}
+ROW 38 B=RESPONSE
+ROW 40 B=Response Header
+ROW 41 B=Parámetros | C=valor
+ROW 42 B=HTTP status | C=200
+ROW 43 B=Content-Type | C=application/json
+ROW 46 B=Response Body
+ROW 47 B=Parámetros de Salida | C=Descripcion | D=Formato | E=Tipo dato
+ROW 48 B=numTicket | C=Número de ticket (UUID) generado por el envío realizado.
+UUID se expresa mediante 32 dígitos hexadecimales divididos en cinco grupos separados por guiones de la forma 8-4-4-4-12. Ejemplo:
+550e8400-e29b-41d4-a716-446655440026 | D=alfanumerico | E=string
+ROW 49 B=fecRecepcion | C=Fecha de recepción de envío del comprobante.
+Formato: 'yyyy-mm-dd,'T','hh:ii:ss' | D=Date | E=string
+ROW 51 B=Ejemplo JSON Response Body
+ROW 52 B={
+    "numTicket": "7f7b00ab-4fee-4ae2-9e04-fbd16ca18677",
+    "fecRecepcion": "2022-04-11T15:37:41"
+}
+ROW 54 B=Formato de mensaje de ERROR 500
+ROW 56 B=Response Header
+ROW 57 B=Parámetros | C=valor
+ROW 58 B=HTTP status | C=Revisar la tabla de codigos de Error
+ROW 59 B=Content-Type | C=application/json
+ROW 61 B=Response Body
+ROW 62 B=Parámetros de Salida | C=Descripción | D=Formato | E=Tipo dato
+ROW 63 B=cod | C=codigo de error(Revisar la tabla de codigos de Error) | E=String
+ROW 64 B=msg | C=mensaje de error para el usuario | E=String
+ROW 65 B=exc | C=traza del error | E=String
+ROW 67 B=Ejemplo de Response
+ROW 68 B={
+  "cod":"500",
+  "msg":"Internal Server Error - Se presento una condicion inesperada que impidio completar el Request",
+  "exc":"java.lang.NullPointerException at ..." 
+ }
+ROW 71 B=Formato de mensaje de ERROR 422
+ROW 73 B=Response Header
+ROW 74 B=Parámetros | C=Valor
+ROW 75 B=HTTP status | C=Revisar la tabla de codigos de Error
+ROW 76 B=Content-Type | C=application/json
+ROW 78 B=Response Body
+ROW 79 B=Parámetros de Salida | C=Descripción | D=Formato | E=Tipo dato
+ROW 80 B=cod | C=Código de error(Revisar la tabla de codigos de Error) | E=number
+ROW 81 B=msg | C=Mensaje de error para el usuario | E=String
+ROW 82 B=errors | C=Array de errores y descripcion del error | E=String
+ROW 83 B=errors.cod | C=Código de error encontrado | E=number
+ROW 84 B=errors.msg | C=Descripción de error encontrado | E=string
+ROW 86 B=Ejemplo de Response
+ROW 87 B={
+  "cod": 422,
+  "msg": "Unprocessable Entity - Se presentaron errores de validación que impidieron completar el Request",
+  "errors": [
+  {
+  "cod": 501,
+  "msg": "El valor de codCpe no permitido o no válido"
+  }
+  ]
+ }
+ROW 92 B=Cuadro de mensajes de Error
+ROW 93 B=Campo | C=Validación | D=Ámbito | E=Código y descripción del mensaje de error | F=Condición
+ROW 94 B=codCpe | C=Solo se permite
+09: Guía de Remisión Remitente - Electrónica
+31: Guía de Remisión Transportista - Electrónica | D=Validaciones de forma | E=501 : El valor de codCpe no permitido o no válido | F=M
+ROW 95 B=numSerie | C=Numero de serie de comprobante:
+Solo se permite:
+Si codCpe 09:
+T###
+Si codCpe 31:
+V### | D=Validaciones de forma | E=502 : El valor de numSerie no permitido o no válido | F=M
+ROW 96 B=archivo.nomArchivo | C=El valor no enviado o es vacio | D=Validaciones de obligatoriedad | E=503 : El campo nomArchivo no enviado o es vacío | F=M
+ROW 97 B=archivo.nomArchivo | C=Debe tener el siguiente formato:
+{numRucEmisor}-{codCpe}-{numSerie}-{numCpe}.zip
+La extension ".zip" en minusculas, y
+Debe coincidir con los datos del comprobante que viene en la URL del servicio.
+ | D=Validaciones de forma | E=504 : El campo nomArchivo no cumple con el formato establecido o nombre incorrecto | F=M
+ROW 98 B=archivo.arcGreZip | C=El valor no enviado o es vacio | D=Validaciones de obligatoriedad | E=505 : El campo arcGreZip no enviado o es vacío | F=M
+ROW 99 B=archivo.hashZip | C=El valor no enviado o es vacio | D=Validaciones de obligatoriedad | E=506 : El campo hashZip no enviado o es vacío | F=M
+ROW 100 B=archivo.hashZip | C=El valor Hash no coincide con el archivo zip enviado | D=Validaciones de forma | E=507 : El valor Hash no coincide con el archivo zip enviado | F=M
+ROW 101 B=archivo.arcGreZip | C=El archivo ZIP esta vacío | D=Validaciones de forma | E=155 : El archivo ZIP esta vacio
+ROW 102 B=archivo.arcGreZip | C=El archivo ZIP esta corrupto | D=Validaciones de forma | E=156 : El archivo ZIP esta corrupto
+ROW 103 B=archivo.arcGreZip | C=El archivo ZIP no tiene archivos | D=Validaciones de forma | E=157 : El archivo ZIP no contiene comprobantes
+ROW 104 B=archivo.arcGreZip | C=El archivo ZIP tiene más de un archivo | D=Validaciones de forma | E=158 : El archivo ZIP contiene demasiados comprobantes para este tipo de envío
+ROW 105 B=archivo.arcGreZip | C=El nombre del archivo XML no tiene la estructura RRRRRRRRRRR-09-SSSS-NNNNNNNN.xml o RRRRRRRRRRR-31-SSSS-NNNNNNNN.XML
+(Donde: RRRRRRRRRR: RUC, SSSS: Serie, NNNNNNNN: Número) | D=Validaciones de forma | E=159 : El nombre del archivo XML es incorrecto
+ROW 106 B=archivo.arcGreZip | C=El archivo XML esta vacío | D=Validaciones de forma | E=160 : El archivo XML esta vacio
+ROW 107 B=archivo.arcGreZip | C=El nombre del archivo XML no coincide con el nombre del archivo ZIP | D=Validaciones de forma | E=161 : El nombre del archivo XML no coincide con el nombre del archivo ZIP
+
+SHEET REST2
+ROW 2 A=FORMATO DE ESPECIFICACION DE SERVICIO REST
+ROW 4 B=Descripción del Recurso | C=Permite realizar la consulta del envío realizado
+ROW 8 B=Operación | C=consultarTicket
+ROW 9 B=Método HTTP | C=GET
+ROW 10 B=URI pública | C=https://api-cpe.sunat.gob.pe/v1/contribuyente/gem/comprobantes/envios/{numTicket}
+ROW 12 B=REQUEST
+ROW 14 B=Request URI
+ROW 15 B=Parámetros de   Entrada | C=Descripción | D=Formato | E=Tipo dato | F=Condición
+ROW 16 B=numTicket | C=Número de ticket (UUID) generado por el envío realizado.
+UUID se expresa mediante 32 dígitos hexadecimales divididos en cinco grupos separados por guiones de la forma 8-4-4-4-12. Ejemplo:
+550e8400-e29b-41d4-a716-446655440026 | D=alfanumerico (32) | E=string | F=M
+ROW 18 B=Request Header
+ROW 19 B=Parámetros | C=Valor
+ROW 20 B=Authorization | C=Bearer + token(*)
+ROW 21 B=(*) El token debe ser obtenido a través de la invocación del servicio api-seguridad descrito en el "Manual de servicios web Plataforma Nueva GRE"
+ROW 23 B=Request Body
+ROW 24 B=Parámetros de Entrada | C=Descripcion | D=Formato | E=Tipo dato
+ROW 28 B=Ejemplo Request
+ROW 29 B=JSON en el body
+ROW 35 B=RESPONSE
+ROW 37 B=Response Header
+ROW 38 B=Parámetros | C=valor
+ROW 39 B=HTTP status | C=200
+ROW 40 B=Content-Type | C=application/json
+ROW 43 B=Response Body
+ROW 44 B=Parámetros de Salida | C=Descripcion | D=Formato | E=Tipo dato
+ROW 45 B=codRespuesta | C=Codigo de respuesta.
+98: en proceso, 99: envío con error, 0: envío OK | D=alfanumerico | E=string
+ROW 46 B=error | C=Solo se generará este nodo si codRespuesta es 99 | E=object
+ROW 47 B=error.numError | C=Número de error encontrado para el envío realizado | D=alfanumerico | E=string
+ROW 48 B=error.desError | C=Detalle del error encontrado para el envío realizado | D=alfanumerico | E=string
+ROW 49 B=arcCdr | C=Base64 del CDR generado (Constancia de Recepción)
+Solo se generará este campo si codRespuesta es 0 o 99 e indCdrGenerado es 1 | D=alfanumerico | E=string
+ROW 50 B=indCdrGenerado | C=Indicador de generación de CDR.
+1: Si genera CDR, 0: No genera CDR  | D=alfanumerico | E=string
+ROW 52 B=Ejemplo JSON Response Body
+ROW 53 B=response 1: Envío en proceso
+{
+  "codRespuesta": "98"
+}
+
+response 2: Envio ok 
+{
+  "codRespuesta": "0",
+  "arcCdr": "nhjn898bunun9niniini9",
+  "indCdrGenerado": "1"
+}
+
+response 3: Envío con Error, con generación de CDR
+{
+  "codRespuesta": "99",
+  "error": {
+    "numError":"2345",
+    "desError":"El RUC no valido"
+  },
+  "arcCdr": "nhjn898bunun9niniini9", 
+  "indCdrGenerado": "1"
+}
+
+response 4: Envío con Error, no genera CDR
+{
+  "codRespuesta": "99",
+  "error": {
+    "numError":"1345",
+    "desError":"El RUC no valido"
+  },
+  "indCdrGenerado": "0"
+}
+ROW 58 B=Formato de mensaje de ERROR 500
+ROW 60 B=Response Header
+ROW 61 B=Parámetros | C=valor
+ROW 62 B=HTTP status | C=Revisar la tabla de codigos de Error
+ROW 63 B=Content-Type | C=application/json
+ROW 65 B=Response Body
+ROW 66 B=Parámetros de Salida | C=Descripcion | D=Formato | E=Tipo dato
+ROW 67 B=cod | C=codigo de error(Revisar la tabla de codigos de Error) | E=String
+ROW 68 B=msg | C=mensaje de error para el usuario | E=String
+ROW 69 B=exc | C=traza del error | E=String
+ROW 71 B=Ejemplo de Response
+ROW 72 B={
+  "cod":"500",
+  "msg":"Internal Server Error - Se presento una condicion inesperada que impidio completar el Request",
+  "exc":"java.lang.NullPointerException at ..." 
+ }
+ROW 75 B=Formato de mensaje de ERROR 422
+ROW 76 G= 
+ROW 77 B=Response Header
+ROW 78 B=Parámetros | C=valor
+ROW 79 B=HTTP status | C=Revisar la tabla de codigos de Error
+ROW 80 B=Content-Type | C=application/json
+ROW 82 B=Response Body
+ROW 83 B=Parámetros de Salida | C=Descripcion | D=Formato | E=Tipo dato
+ROW 84 B=cod | C=codigo de error(Revisar la tabla de codigos de Error) | E=string
+ROW 85 B=msg | C=mensaje de error para el usuario | E=String
+ROW 86 B=exc | C=traza del error | E=String
+ROW 87 B=errors | C=array de errores y descripcion del error | E=String
+ROW 88 B=errors.cod | C=Código de error encontrado | E=number
+ROW 89 B=errors.msg | C=Descripción de error encontrado | E=string
+ROW 91 B=Ejemplo de Response
+ROW 92 B={
+  "cod": "422",
+  "msg": "Unprocessable Entity - Se presentaron errores de validación que impidieron completar el Request",
+  "exc": null,
+  "errors": [
+  {
+  "codError": "508",
+  "desError": "Número de ticket no válido o no cumple con el formato establecido"
+  }
+  ]
+ }
+ROW 95 B=Cuadro de mensajes de Error
+ROW 96 B=campo | C=Validación | D=Ámbito | E=codigo y descripcion del mensaje de error
+ROW 97 B=numTicket | C=Número de ticket (UUID) generado por el envío realizado.
+UUID se expresa mediante 32 dígitos hexadecimales divididos en cinco grupos separados por guiones de la forma 8-4-4-4-12. Ejemplo:
+550e8400-e29b-41d4-a716-446655440026 | D=Validaciones de forma | E=0508 : Número de ticket no válido o no cumple con el formato establecido
+ROW 98 B=numTicket | C=El número de ticket no existe o no fue enviado por el RUC que realizó el envío | D=Validaciones de negocio | E=0509 : Número de ticket no existe o no fue enviado por el RUC que realizó el envío

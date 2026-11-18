@@ -1,0 +1,39 @@
+[
+  {
+    "check": "Cambiar indicadores de traslado y pagador de flete modifica XML GRE",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "check": "Separación de nombres de conductor",
+    "firstName": "CARLOS PEREZ GOMEZ",
+    "familyName": "JUAN"
+  },
+  {
+    "check": "RUC con dígito verificador incorrecto rechazado por generador",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "check": "Fecha date-only de traslado",
+    "input": "2026-09-28",
+    "actual": "2026-09-27",
+    "expected": "2026-09-28"
+  },
+  {
+    "check": "Unidad desconocida",
+    "input": "CAJA GRANDE",
+    "actual": "NIU"
+  },
+  {
+    "check": "CDR ajena y sin firma se interpreta como aceptada sin correlación",
+    "actual": "ACEPTADA"
+  },
+  {
+    "check": "GRE usa destinos distintos para beta y producción",
+    "expected": true,
+    "actual": false,
+    "betaEndpoint": "https://api-cpe.sunat.gob.pe/v1/contribuyente/gem",
+    "productionEndpoint": "https://api-cpe.sunat.gob.pe/v1/contribuyente/gem"
+  }
+]

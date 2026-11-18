@@ -1,0 +1,169 @@
+const {
+  exigirConfiguracionNubefact,
+} = require("./nubefactConfigService");
+const {
+  mapearConsultaFacturaNubefact,
+  mapearConsultaGreTransportistaNubefact,
+  mapearFacturaNubefact,
+  mapearGreTransportistaNubefact,
+} = require("./nubefactMapperService");
+
+function texto(valor) {
+  return String(valor ?? "").trim();
+}
+
+function errorNubefact(mensaje, { status = 502, codigo = "NUBEFACT_ERROR", definitivo = false } = {}) {
+  const error = new Error(mensaje);
+  error.status = status;
+  error.codigo = codigo;
+  error.resultadoDefinitivo = definitivo;
+  return error;
+}
+
+function mensajesDeError(datos) {
+  const errores = datos?.errors ?? datos?.errores;
+  if (Array.isArray(errores)) {
+    return errores.map((item) => {
+      if (typeof item === "string") return item;
+      return texto(item?.mensaje || item?.message || item?.detail || JSON.stringify(item));
+    }).filter(Boolean).join("; ");
+  }
+  if (errores && typeof errores === "object") {
+    return Object.values(errores).flat().map(texto).filter(Boolean).join("; ");
+  }
+  return texto(errores || datos?.error || datos?.mensaje || datos?.message);
+}
+
+async function leerRespuesta(respuesta) {
+  const cuerpo = await respuesta.text();
+  if (!cuerpo) return {};
+  try {
+    return JSON.parse(cuerpo);
+  } catch {
+    throw errorNubefact("Nubefact devolvió una respuesta que no es JSON.", {
+      codigo: "NUBEFACT_RESPUESTA_INVALIDA",
+      definitivo: respuesta.status >= 400 && respuesta.status < 500,
+    });
+  }
+}
+
+async function solicitarNubefact(payload, opciones = {}) {
+  const config = opciones.config || exigirConfiguracionNubefact();
+  const fetchImpl = opciones.fetchImpl || global.fetch;
+  if (typeof fetchImpl !== "function") {
+    throw errorNubefact("El servidor no dispone de un cliente HTTP compatible.", {
+      codigo: "NUBEFACT_FETCH_NO_DISPONIBLE",
+    });
+  }
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), config.timeoutMs);
+  let respuesta;
+  try {
+    respuesta = await fetchImpl(config.ruta, {
+      method: "POST",
+      headers: {
+        Authorization: config.token,
+        "Content-Type": "application/json; charset=utf-8",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controlador.signal,
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw errorNubefact("La comunicación con Nubefact excedió el tiempo de espera.", {
+        codigo: "NUBEFACT_TIMEOUT",
+      });
+    }
+    throw errorNubefact(`No se pudo conectar con Nubefact: ${error.message}`, {
+      codigo: "NUBEFACT_CONEXION_FALLIDA",
+    });
+  } finally {
+    clearTimeout(temporizador);
+  }
+
+  const datos = await leerRespuesta(respuesta);
+  const detalle = mensajesDeError(datos);
+  if (!respuesta.ok || detalle) {
+    const esCliente = respuesta.status >= 400 && respuesta.status < 500;
+    throw errorNubefact(detalle || `Nubefact respondió HTTP ${respuesta.status}.`, {
+      status: esCliente ? 400 : 502,
+      codigo: texto(datos?.codigo || datos?.code) || `NUBEFACT_HTTP_${respuesta.status}`,
+      definitivo: esCliente,
+    });
+  }
+  return datos;
+}
+
+function observacionesRespuesta(datos) {
+  const notas = datos?.sunat_note;
+  if (Array.isArray(notas)) return notas.map(texto).filter(Boolean);
+  return texto(notas) ? [texto(notas)] : [];
+}
+
+function clasificarRespuestaNubefact(datos) {
+  const codigo = texto(datos?.sunat_responsecode);
+  const descripcion = texto(datos?.sunat_description || datos?.nota_importante);
+  const soapError = texto(datos?.sunat_soap_error);
+  const observaciones = observacionesRespuesta(datos);
+  let estado = "ENVIANDO";
+  if (soapError) estado = "ERROR";
+  else if (datos?.aceptada_por_sunat === true) {
+    estado = observaciones.length ? "OBSERVADA" : "ACEPTADA";
+  } else if (codigo && codigo !== "0") estado = "RECHAZADA";
+
+  return {
+    estado,
+    codigo: codigo || (soapError ? "SOAP_ERROR" : ""),
+    descripcion: soapError || descripcion || "Nubefact continúa procesando el documento.",
+    observaciones,
+    enlace: texto(datos?.enlace),
+    enlaces: {
+      pdf: texto(datos?.enlace_del_pdf),
+      xml: texto(datos?.enlace_del_xml),
+      cdr: texto(datos?.enlace_del_cdr),
+    },
+    archivos: {
+      pdfZipBase64: texto(datos?.pdf_zip_base64),
+      xmlZipBase64: texto(datos?.xml_zip_base64),
+      cdrZipBase64: texto(datos?.cdr_zip_base64),
+    },
+    cadenaQr: texto(datos?.cadena_para_codigo_qr),
+  };
+}
+
+async function ejecutarOperacion(payload, opciones = {}) {
+  const respuesta = await solicitarNubefact(payload, opciones);
+  return {
+    payload,
+    respuesta,
+    resultado: clasificarRespuestaNubefact(respuesta),
+  };
+}
+
+function emitirFacturaNubefact(factura, opciones = {}) {
+  const payload = mapearFacturaNubefact(factura, opciones.mapeo);
+  return ejecutarOperacion(payload, opciones);
+}
+
+function consultarFacturaNubefact(numero, opciones = {}) {
+  return ejecutarOperacion(mapearConsultaFacturaNubefact(numero), opciones);
+}
+
+function emitirGreTransportistaNubefact(guia, opciones = {}) {
+  const payload = mapearGreTransportistaNubefact(guia, opciones.mapeo);
+  return ejecutarOperacion(payload, opciones);
+}
+
+function consultarGreTransportistaNubefact(numero, opciones = {}) {
+  return ejecutarOperacion(mapearConsultaGreTransportistaNubefact(numero), opciones);
+}
+
+module.exports = {
+  clasificarRespuestaNubefact,
+  consultarFacturaNubefact,
+  consultarGreTransportistaNubefact,
+  emitirFacturaNubefact,
+  emitirGreTransportistaNubefact,
+  solicitarNubefact,
+};

@@ -1,0 +1,127 @@
+{
+  "method": "Comprobación local dirigida sobre fixtures sin firma; no es una respuesta emitida por SUNAT ni validación completa XSD/XSL. Las comprobaciones de detracción consideran la intención del fixture, aunque falte listID.",
+  "checks": [
+    {
+      "description": "Tipo de operación en InvoiceTypeCode/listID",
+      "xpath": "/inv:Invoice/cbc:InvoiceTypeCode/@listID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H435:M435",
+      "potential_sunat_code": "3205"
+    },
+    {
+      "description": "Identificación del emisor en PartyIdentification",
+      "xpath": "/inv:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID/@schemeID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H43:M43",
+      "potential_sunat_code": "1008"
+    },
+    {
+      "description": "Identificación del receptor en PartyIdentification",
+      "xpath": "/inv:Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID/@schemeID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H96:M96",
+      "potential_sunat_code": "2015"
+    },
+    {
+      "description": "Código local en dirección de PartyLegalEntity",
+      "xpath": "/inv:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cac:RegistrationAddress/cbc:AddressTypeCode",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H80:M80",
+      "potential_sunat_code": "3030"
+    },
+    {
+      "description": "Indicador PaymentTerms de detracción",
+      "xpath": "/inv:Invoice/cac:PaymentTerms/cbc:ID[text()=\"Detraccion\"]",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H539:M539",
+      "potential_sunat_code": "3127"
+    },
+    {
+      "description": "Código BBSS de detracción",
+      "xpath": "/inv:Invoice/cac:PaymentTerms[cbc:ID=\"Detraccion\"]/cbc:PaymentMeansID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H541:M545",
+      "potential_sunat_code": "3127"
+    },
+    {
+      "description": "Indicador PaymentMeans de detracción",
+      "xpath": "/inv:Invoice/cac:PaymentMeans/cbc:ID[text()=\"Detraccion\"]",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-cpe-2026-08-26.xlsx",
+      "cell": "Factura2_0!H549:M549",
+      "potential_sunat_code": "3034"
+    },
+    {
+      "description": "RUC emisor GRE coincide con RUC del nombre de envío",
+      "xpath": "/gre:DespatchAdvice/cac:DespatchSupplierParty/cac:Party/cac:PartyIdentification/cbc:ID",
+      "actual": [
+        "20100047218"
+      ],
+      "passed": false,
+      "source": "fuentes/reglas-gre-2026-09-25.xlsx",
+      "cell": "Guía-Transportista2_0!H31:L31",
+      "potential_sunat_code": "1034"
+    },
+    {
+      "description": "RUC emisor del documento relacionado",
+      "xpath": "/gre:DespatchAdvice/cac:AdditionalDocumentReference/cac:IssuerParty/cac:PartyIdentification/cbc:ID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-gre-2026-09-25.xlsx",
+      "cell": "Guía-Transportista2_0!H82:L82",
+      "potential_sunat_code": "3380"
+    },
+    {
+      "description": "Tipo de documento del emisor relacionado",
+      "xpath": "/gre:DespatchAdvice/cac:AdditionalDocumentReference/cac:IssuerParty/cac:PartyIdentification/cbc:ID/@schemeID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-gre-2026-09-25.xlsx",
+      "cell": "Guía-Transportista2_0!H86:L86",
+      "potential_sunat_code": "3382"
+    },
+    {
+      "description": "Documento del remitente en DespatchParty",
+      "xpath": "/gre:DespatchAdvice/cac:Shipment/cac:Delivery/cac:Despatch/cac:DespatchParty/cac:PartyIdentification/cbc:ID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-gre-2026-09-25.xlsx",
+      "cell": "Guía-Transportista2_0!H96:L96",
+      "potential_sunat_code": "3383"
+    },
+    {
+      "description": "Tipo de documento del remitente en DespatchParty",
+      "xpath": "/gre:DespatchAdvice/cac:Shipment/cac:Delivery/cac:Despatch/cac:DespatchParty/cac:PartyIdentification/cbc:ID/@schemeID",
+      "actual": [],
+      "passed": false,
+      "source": "fuentes/reglas-gre-2026-09-25.xlsx",
+      "cell": "Guía-Transportista2_0!H91:L91",
+      "potential_sunat_code": "2541"
+    },
+    {
+      "description": "Hora GRE hh:mm:ss",
+      "xpath": "/gre:DespatchAdvice/cbc:IssueTime",
+      "actual": [
+        "10:30:00-05:00"
+      ],
+      "passed": false,
+      "source": "fuentes/reglas-gre-2026-09-25.xlsx",
+      "cell": "Guía-Transportista2_0!F17:L18",
+      "potential_sunat_code": "3438"
+    }
+  ],
+  "failed": 13
+}
