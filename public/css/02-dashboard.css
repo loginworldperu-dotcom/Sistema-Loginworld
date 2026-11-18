@@ -363,225 +363,14 @@ Decoración tecnológica
 /* ========================================================= */
 
 
-.home-section-title {
-
-    display: flex;
-
-    justify-content: space-between;
-
-    align-items: flex-end;
-
-    margin-top: 34px;
-
-    margin-bottom: 14px;
-
-}
-
-
-.home-section-title span {
-
-    display: block;
-
-    margin-bottom: 3px;
-
-    color: #f47321;
-
-    font-size: 0.62rem;
-
-    font-weight: 850;
-
-    letter-spacing: 0.13em;
-
-}
-
-
-.home-section-title h2 {
-
-    color: #0f172a;
-
-    font-size: 1.15rem;
-
-}
-
-
 /* ========================================================= */
 /* MÓDULOS                                                   */
 /* ========================================================= */
 
 
-.home-modules {
-
-    display: grid;
-
-    grid-template-columns:
-        repeat(
-            4,
-            minmax(0, 1fr)
-        );
-
-    gap: 14px;
-
-}
-
-
-.home-module-card {
-
-    position: relative;
-
-    min-height: 145px;
-
-    display: flex;
-
-    flex-direction: column;
-
-    padding: 19px;
-
-    border:
-        1px solid #e2e8f0;
-
-    border-radius: 13px;
-
-    background: #ffffff;
-
-    cursor: pointer;
-
-    box-shadow:
-        0 5px 17px
-        rgba(
-            15,
-            23,
-            42,
-            0.035
-        );
-
-    transition:
-        all 0.2s ease;
-
-}
-
-
-.home-module-card:hover {
-
-    transform:
-        translateY(-3px);
-
-    border-color:
-        rgba(
-            244,
-            115,
-            33,
-            0.45
-        );
-
-    box-shadow:
-        0 12px 30px
-        rgba(
-            15,
-            23,
-            42,
-            0.08
-        );
-
-}
-
-
-.home-module-card__number {
-
-    width: 31px;
-
-    height: 31px;
-
-    display: grid;
-
-    place-items: center;
-
-    margin-bottom: 15px;
-
-    border-radius: 8px;
-
-    background: #0f172a;
-
-    color: #f47321;
-
-    font-size: 0.67rem;
-
-    font-weight: 900;
-
-}
-
-
-.home-module-card__content h3 {
-
-    color: #0f172a;
-
-    font-size: 0.9rem;
-
-    margin-bottom: 5px;
-
-}
-
-
-.home-module-card__content p {
-
-    max-width: 230px;
-
-    color: #64748b;
-
-    font-size: 0.7rem;
-
-    line-height: 1.5;
-
-}
-
-
-.home-module-card__arrow {
-
-    position: absolute;
-
-    right: 17px;
-
-    top: 17px;
-
-    color: #94a3b8;
-
-    font-size: 1rem;
-
-    transition: 0.2s ease;
-
-}
-
-
-.home-module-card:hover
-.home-module-card__arrow {
-
-    color: #f47321;
-
-    transform:
-        translateX(3px);
-
-}
-
-
 /* ========================================================= */
 /* RESPONSIVE                                                */
 /* ========================================================= */
-
-
-@media (
-    max-width: 1100px
-) {
-
-    .home-modules {
-
-        grid-template-columns:
-            repeat(
-                2,
-                minmax(0, 1fr)
-            );
-
-    }
-
-}
 
 
 @media (
@@ -599,14 +388,6 @@ Decoración tecnológica
     .home-welcome__visual {
 
         display: none;
-
-    }
-
-
-    .home-modules {
-
-        grid-template-columns:
-            1fr;
 
     }
 
@@ -913,49 +694,9 @@ Decoración tecnológica
     font-size: 0.7rem;
 }
 
-.home-section-title {
-    align-items: center;
-    margin-top: 38px;
-    margin-bottom: 16px;
-}
-
-.home-section-title h2 {
-    font-size: 1.28rem;
-    letter-spacing: -0.02em;
-}
-
 .home-section-title__actions {
     display: flex;
     gap: 9px;
-}
-
-.home-shortcut {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 38px;
-    padding: 0 13px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    color: var(--text);
-    background: var(--white);
-    font-size: 0.68rem;
-    font-weight: 750;
-    box-shadow: var(--shadow-small);
-    transition: 0.18s ease;
-}
-
-.home-shortcut span {
-    margin: 0;
-    color: var(--accent);
-    font-size: 0.85rem;
-    letter-spacing: 0;
-}
-
-.home-shortcut:hover {
-    border-color: rgba(244, 115, 33, 0.45);
-    color: var(--accent-hover);
-    transform: translateY(-1px);
 }
 
 .home-services {
@@ -1197,108 +938,6 @@ Decoración tecnológica
     color: #b42318 !important;
 }
 
-.home-modules {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 13px;
-}
-
-.home-module-card {
-    appearance: none;
-    position: relative;
-    min-height: 190px;
-    padding: 20px;
-    border-radius: 17px;
-    color: inherit;
-    text-align: left;
-    overflow: hidden;
-}
-
-.home-module-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 3px;
-    background: var(--border);
-    transition: 0.2s ease;
-}
-
-.home-module-card--ready::before {
-    background: linear-gradient(90deg, var(--accent), #f9a66f);
-}
-
-.home-module-card:focus-visible {
-    outline: 3px solid rgba(244, 115, 33, 0.2);
-    outline-offset: 2px;
-}
-
-.home-module-card:hover::before {
-    height: 4px;
-    background: var(--accent);
-}
-
-.home-module-card__number {
-    width: 36px;
-    height: 36px;
-    margin-bottom: 28px;
-    border-radius: 10px;
-}
-
-.home-module-card--pending .home-module-card__number {
-    color: #64748b;
-    background: #eef2f7;
-}
-
-.home-module-card__status {
-    position: absolute;
-    top: 22px;
-    right: 18px;
-    padding: 5px 8px;
-    border-radius: 999px;
-    color: #7a889b;
-    background: #f1f5f9;
-    font-size: 0.52rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.home-module-card__status--ready {
-    color: #08734a;
-    background: #e7f8f0;
-}
-
-.home-module-card__content h3 {
-    margin-bottom: 7px;
-    font-size: 0.94rem;
-}
-
-.home-module-card__content p {
-    padding-right: 8px;
-    font-size: 0.69rem;
-    line-height: 1.55;
-}
-
-.home-module-card__arrow {
-    top: auto;
-    right: 19px;
-    bottom: 17px;
-    display: grid;
-    width: 28px;
-    height: 28px;
-    place-items: center;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface-soft);
-}
-
-@media (max-width: 1300px) {
-    .home-modules {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
 @media (max-width: 1000px) {
     .home-welcome {
         grid-template-columns: minmax(0, 1fr) 290px;
@@ -1308,10 +947,6 @@ Decoración tecnológica
 
     .home-welcome__metrics {
         max-width: 520px;
-    }
-
-    .home-modules {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .home-services__metrics {
@@ -1340,19 +975,8 @@ Decoración tecnológica
         font-size: clamp(2rem, 10vw, 2.75rem);
     }
 
-    .home-section-title {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 13px;
-    }
-
     .home-section-title__actions {
         width: 100%;
-    }
-
-    .home-shortcut {
-        flex: 1;
-        justify-content: center;
     }
 
     .home-services__header {
@@ -1391,14 +1015,6 @@ Decoración tecnológica
 
     .home-welcome__metrics small {
         font-size: 0.55rem;
-    }
-
-    .home-modules {
-        grid-template-columns: 1fr;
-    }
-
-    .home-module-card {
-        min-height: 170px;
     }
 
     .home-services__header,
