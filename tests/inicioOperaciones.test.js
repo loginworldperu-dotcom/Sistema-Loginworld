@@ -93,6 +93,33 @@ test("los períodos del inicio filtran por día, semana y mes calendario", () =>
   assert.equal(contexto.coincidePeriodoServicioInicio("", "MES", referencia), false);
 });
 
+test("la agenda agrupa por fecha de inicio, de la más antigua a la más reciente", () => {
+  const contexto = cargarInicio();
+  const servicio = (os, fecha) => ({ cotizacion: { numero_orden_servicio: os }, fecha });
+  const grupos = contexto.agruparServiciosPorFechaInicio([
+    servicio("OS-3", { clave: "2026-11-19", orden: new Date(2026, 10, 19, 8).getTime() }),
+    servicio("OS-SIN", { clave: "", etiqueta: "Por definir" }),
+    servicio("OS-2", { clave: "2026-11-18", orden: new Date(2026, 10, 18, 15).getTime() }),
+    servicio("OS-1", { clave: "2026-11-18", orden: new Date(2026, 10, 18, 9).getTime() }),
+  ]);
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(
+      grupos.map((grupo) => [grupo.clave, grupo.servicios.map((s) => s.cotizacion.numero_orden_servicio)])
+    )),
+    [
+      ["2026-11-18", ["OS-1", "OS-2"]],
+      ["2026-11-19", ["OS-3"]],
+      ["", ["OS-SIN"]],
+    ]
+  );
+
+  const dia = contexto.etiquetaDiaAgendaInicio("2026-11-18");
+  assert.equal(dia.numero, "18");
+  assert.equal(dia.dia, "miércoles");
+  assert.equal(contexto.etiquetaDiaAgendaInicio("").dia, "Fecha por definir");
+});
+
 test("la programación semanal filtra de lunes a viernes", () => {
   const contexto = cargarInicio();
   const referencia = new Date(2026, 10, 18, 12);

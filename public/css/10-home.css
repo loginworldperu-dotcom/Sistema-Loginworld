@@ -262,6 +262,65 @@
     transition: background 0.16s ease;
 }
 
+/* Agenda agrupada por día: fila de cabecera "18 miércoles" */
+.home-services__table tbody tr.home-services__day th {
+    padding: 18px 26px 10px;
+    border-top: 1px solid #e1e7ef;
+    border-bottom: 2px solid var(--accent);
+    background: #fff8f3;
+    color: var(--primary);
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: normal;
+}
+
+.home-services__table tbody tr.home-services__day:first-child th {
+    border-top: 0;
+}
+
+.home-services__day-label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.home-services__day-label strong {
+    color: var(--accent);
+    font-size: 1.15rem;
+    font-weight: 850;
+    line-height: 1;
+}
+
+.home-services__day-label span {
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.home-services__day-label span::first-letter {
+    text-transform: uppercase;
+}
+
+.home-services__day-label small {
+    color: #7a8798;
+    font-size: 0.62rem;
+    font-weight: 650;
+}
+
+.home-services__day-label em {
+    margin-left: auto;
+    color: #64748b;
+    font-size: 0.6rem;
+    font-style: normal;
+    font-weight: 750;
+}
+
+.home-services__day--today .home-services__day-label em::before {
+    content: "Hoy · ";
+    color: var(--accent);
+}
+
 .home-section-title {
     margin-top: 40px;
     margin-bottom: 18px;
@@ -508,6 +567,25 @@
 
     .home-services__table td.home-services__empty::before {
         content: none;
+    }
+
+    .home-services__table tbody tr.home-services__day {
+        margin-top: 10px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .home-services__table tbody tr.home-services__day:first-child {
+        margin-top: 0;
+    }
+
+    .home-services__table tbody tr.home-services__day th {
+        display: block;
+        padding: 6px 2px 8px;
+        border-top: 0;
+        background: transparent;
     }
 
     .home-services__manage {

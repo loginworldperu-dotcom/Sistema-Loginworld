@@ -749,6 +749,7 @@ function datosFechaResumenServicio(cotizacion, operacion) {
     if (!Number.isNaN(fecha.getTime())) {
       return {
         clave: claveFechaLocal(fecha),
+        orden: fecha.getTime(),
         etiqueta: new Intl.DateTimeFormat("es-PE", {
           day: "2-digit",
           month: "short",
@@ -782,6 +783,10 @@ function datosFechaResumenServicio(cotizacion, operacion) {
     partes[2]
   );
   const hora = cotizacion?.ruta?.hora_inicio || "";
+  const [horas, minutos] = String(hora).split(":").map(Number);
+  if (Number.isFinite(horas)) {
+    fechaLocal.setHours(horas, Number.isFinite(minutos) ? minutos : 0);
+  }
   const fechaVisible = new Intl.DateTimeFormat("es-PE", {
     day: "2-digit",
     month: "short",
@@ -790,7 +795,56 @@ function datosFechaResumenServicio(cotizacion, operacion) {
 
   return {
     clave,
+    orden: fechaLocal.getTime(),
     etiqueta: hora ? `${fechaVisible} · ${hora}` : fechaVisible,
+  };
+}
+
+
+// Agrupa los servicios por día de inicio, del más antiguo al más reciente.
+// Los servicios sin fecha quedan en un grupo final con clave vacía.
+function agruparServiciosPorFechaInicio(servicios = []) {
+  const grupos = new Map();
+
+  servicios.forEach((servicio) => {
+    const clave = servicio?.fecha?.clave || "";
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push(servicio);
+  });
+
+  const ordenServicio = (servicio) =>
+    Number.isFinite(servicio?.fecha?.orden) ? servicio.fecha.orden : Infinity;
+
+  return [...grupos.entries()]
+    .sort(([a], [b]) => {
+      if (!a) return 1;
+      if (!b) return -1;
+      return a.localeCompare(b);
+    })
+    .map(([clave, lista]) => ({
+      clave,
+      servicios: lista.slice().sort((a, b) =>
+        ordenServicio(a) - ordenServicio(b) ||
+        String(a?.cotizacion?.numero_orden_servicio || "").localeCompare(
+          String(b?.cotizacion?.numero_orden_servicio || ""),
+          "es",
+          { numeric: true }
+        )
+      ),
+    }));
+}
+
+
+function etiquetaDiaAgendaInicio(clave) {
+  const fecha = fechaLocalDesdeClaveInicio(clave);
+  if (!fecha) {
+    return { numero: "", dia: "Fecha por definir", mes: "" };
+  }
+
+  return {
+    numero: String(fecha.getDate()),
+    dia: new Intl.DateTimeFormat("es-PE", { weekday: "long" }).format(fecha),
+    mes: new Intl.DateTimeFormat("es-PE", { month: "long", year: "numeric" }).format(fecha),
   };
 }
 
@@ -1332,7 +1386,28 @@ function renderTablaResumenServiciosInicio() {
     return;
   }
 
-  cuerpo.innerHTML = servicios.map((servicio) => {
+  cuerpo.innerHTML = agruparServiciosPorFechaInicio(servicios).map((grupo) => {
+    const dia = etiquetaDiaAgendaInicio(grupo.clave);
+    const cantidad = grupo.servicios.length;
+    const cabecera = `
+      <tr class="home-services__day${grupo.clave === claveFechaLocal(new Date()) ? " home-services__day--today" : ""}">
+        <th colspan="7" scope="rowgroup">
+          <div class="home-services__day-label">
+            ${dia.numero ? `<strong>${esc(dia.numero)}</strong>` : ""}
+            <span>${esc(dia.dia)}</span>
+            ${dia.mes ? `<small>${esc(dia.mes)}</small>` : ""}
+            <em>${cantidad} ${cantidad === 1 ? "servicio" : "servicios"}</em>
+          </div>
+        </th>
+      </tr>
+    `;
+
+    return cabecera + grupo.servicios.map(filaServicioResumenInicio).join("");
+  }).join("");
+}
+
+
+function filaServicioResumenInicio(servicio) {
     const cotizacion = servicio.cotizacion;
     const cliente = cotizacion.cliente || {};
     const tipoServicio =
@@ -1420,7 +1495,6 @@ function renderTablaResumenServiciosInicio() {
         </td>
       </tr>
     `;
-  }).join("");
 }
 
 
