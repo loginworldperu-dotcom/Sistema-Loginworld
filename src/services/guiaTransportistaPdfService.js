@@ -4,8 +4,6 @@ const PDFDocument = require("pdfkit");
 const QRCode = require("qrcode");
 const {
   cadenaQrFiscal,
-  canalFiscal,
-  codigoFiscal,
   esDocumentoFiscalProduccion,
 } = require("./facturaFiscalService");
 
@@ -15,7 +13,6 @@ const GRIS = "#5D6775";
 const BORDE = "#D6DCE5";
 const NARANJA = "#F36F21";
 const SUAVE = "#F5F7FA";
-const VERDE = "#15803D";
 
 function texto(valor, predeterminado = "-") {
   const limpio = String(valor ?? "").trim();
@@ -106,38 +103,6 @@ function contenidoQrGuia(grt) {
     .join("|") + "|";
 }
 
-function estadoRepresentacion(grt) {
-  const respondida = ["ACEPTADA", "OBSERVADA"].includes(grt.estado);
-  const canal = canalFiscal(grt);
-  const aceptadaSunat = esDocumentoFiscalProduccion(grt);
-  const aceptadaBeta = respondida && canal.modo && canal.modo !== "produccion";
-  if (aceptadaSunat) {
-    return {
-      aceptadaSunat,
-      aceptadaBeta,
-      leyenda: "GRE ELECTRÓNICA ACEPTADA POR SUNAT",
-      detalle: `Representación impresa aceptada por SUNAT mediante ${canal.proveedor === "nubefact" ? "Nubefact" : "conexión directa"}. Estado: ${grt.estado}. Código CDR: ${texto(codigoFiscal(grt), "0")}.`,
-      color: VERDE,
-    };
-  }
-  if (aceptadaBeta) {
-    return {
-      aceptadaSunat,
-      aceptadaBeta,
-      leyenda: canal.proveedor === "nubefact" ? "ACEPTADA EN DEMO NUBEFACT - SIN VALIDEZ TRIBUTARIA" : "ACEPTADA EN BETA - SIN VALIDEZ TRIBUTARIA",
-      detalle: `Respuesta recibida en ambiente ${canal.modo}. Esta guía no sustenta el traslado de bienes.`,
-      color: NARANJA,
-    };
-  }
-  return {
-    aceptadaSunat,
-    aceptadaBeta,
-    leyenda: "BORRADOR - SIN VALIDEZ TRIBUTARIA",
-    detalle: "Borrador pendiente de firma, envío y aceptación por SUNAT. No sustenta el traslado de bienes.",
-    color: NARANJA,
-  };
-}
-
 async function generarGuiaTransportistaPdf(guia, destino) {
   const grt = guia.transportista || {};
   const remitenteRegistrado = guia.remitente || {};
@@ -145,12 +110,12 @@ async function generarGuiaTransportistaPdf(guia, destino) {
   const traslado = grt.traslado || {};
   const vehiculo = grt.vehiculo || {};
   const conductor = grt.conductor || {};
-  const estado = estadoRepresentacion(grt);
+  const aceptadaSunat = esDocumentoFiscalProduccion(grt);
   const subcontratador = grt.subcontratador || remitenteRegistrado.subcontratador || {};
   const pagador = grt.pagador || remitenteRegistrado.pagador || {};
   const observaciones = [...new Set(texto(grt.observaciones || grt.observacion_adicional, "")
     .split(/\s*\|\s*/).map((valor) => valor.trim()).filter(Boolean))].join(" | ");
-  const qr = estado.aceptadaSunat
+  const qr = aceptadaSunat
     ? await QRCode.toBuffer(cadenaQrFiscal(grt) || contenidoQrGuia(grt), {
       type: "png",
       errorCorrectionLevel: "M",
@@ -165,9 +130,7 @@ async function generarGuiaTransportistaPdf(guia, destino) {
     info: {
       Title: `GRE Transportista ${grt.numero}`,
       Author: texto(grt.emisor?.razon_social, "LOGIN WORLD"),
-      Subject: estado.aceptadaSunat
-        ? "Representación impresa de GRE Transportista aceptada por SUNAT"
-        : "Representación impresa de GRE Transportista sin validez tributaria",
+      Subject: "Representación impresa de GRE Transportista",
     },
   });
 
@@ -176,24 +139,6 @@ async function generarGuiaTransportistaPdf(guia, destino) {
   const izquierda = 36;
   const ancho = doc.page.width - 72;
   const logoPath = path.join(__dirname, "../../public/img/logo-empresa.png");
-
-  if (!estado.aceptadaSunat) {
-    doc.save();
-    doc.rotate(-33, { origin: [doc.page.width / 2, 405] });
-    doc
-      .font("Helvetica-Bold")
-      .fontSize(34)
-      .fillColor("#E9EDF2")
-      .opacity(0.52)
-      .text(
-        estado.aceptadaBeta ? estado.leyenda : "BORRADOR - PENDIENTE DE SUNAT",
-        10,
-        386,
-        { width: doc.page.width - 20, align: "center" }
-      );
-    doc.restore();
-    doc.opacity(1);
-  }
 
   if (fs.existsSync(logoPath)) {
     doc.image(logoPath, izquierda, 28, { fit: [96, 42] });
@@ -214,14 +159,9 @@ async function generarGuiaTransportistaPdf(guia, destino) {
       ellipsis: true,
     });
 
-  caja(doc, 326, 30, 42, 42, { fondo: SUAVE, radio: 4 });
   if (qr) {
+    caja(doc, 326, 30, 42, 42, { fondo: SUAVE, radio: 4 });
     doc.image(qr, 329, 33, { fit: [36, 36] });
-  } else {
-    doc.font("Helvetica-Bold").fontSize(5.2).fillColor(GRIS)
-      .text("QR FISCAL", 328, 42, { width: 38, align: "center" });
-    doc.font("Helvetica-Bold").fontSize(4.9).fillColor(AZUL)
-      .text("PEND.", 328, 56, { width: 38, align: "center" });
   }
 
   const documentoX = 380;
@@ -234,12 +174,6 @@ async function generarGuiaTransportistaPdf(guia, destino) {
     .text("TRANSPORTISTA", documentoX + 10, 70, { width: 176, align: "center" });
   doc.font("Helvetica-Bold").fontSize(10.2).fillColor(AZUL)
     .text(texto(grt.numero), documentoX + 10, 88, { width: 176, align: "center" });
-  doc.font("Helvetica-Bold").fontSize(4.8).fillColor(AZUL_MEDIO)
-    .text("FORMATO DE REPRESENTACIÓN IMPRESA V2", documentoX + 10, 105, { width: 176, align: "center" });
-
-  doc.roundedRect(izquierda, 126, ancho, 17, 4).fill(estado.color);
-  doc.font("Helvetica-Bold").fontSize(6.8).fillColor("#FFFFFF")
-    .text(estado.leyenda, izquierda + 8, 131, { width: ancho - 16, align: "center" });
 
   caja(doc, izquierda, 151, ancho, 64, { fondo: "#FFFFFF" });
   tituloSeccion(doc, 1, "Identificación del traslado", 48, 160, ancho - 24);
@@ -309,10 +243,8 @@ async function generarGuiaTransportistaPdf(guia, destino) {
     valorAlto: 23,
   });
 
-  doc.font("Helvetica").fontSize(5.8).fillColor(GRIS)
-    .text(estado.detalle, izquierda, 738, { width: ancho, align: "center" });
   doc.font("Helvetica-Bold").fontSize(5.9).fillColor(AZUL_MEDIO)
-    .text("Documento generado por el sistema Login World · formato visual V2", izquierda, 752, {
+    .text("Documento generado por el sistema Login World", izquierda, 752, {
       width: ancho,
       align: "center",
     });
