@@ -120,12 +120,56 @@ test("la agenda agrupa por fecha de inicio, de la más antigua a la más recient
   assert.equal(contexto.etiquetaDiaAgendaInicio("").dia, "Fecha por definir");
 });
 
-test("la programación semanal filtra de lunes a viernes", () => {
-  const contexto = cargarInicio();
-  const referencia = new Date(2026, 10, 18, 12);
+test("el filtro de calendario muestra solo los servicios de la fecha elegida", () => {
+  const fuente = fs.readFileSync(
+    path.join(__dirname, "../public/js/03-home-dashboard.js"),
+    "utf8"
+  );
+  assert.match(fuente, /id="home-services-date-filter"\s+type="date"/);
+  assert.doesNotMatch(fuente, /Programación por días/);
 
-  assert.equal(contexto.coincideDiaProgramacionInicio("2026-11-16", 1, referencia), true);
-  assert.equal(contexto.coincideDiaProgramacionInicio("2026-11-17", 2, referencia), true);
-  assert.equal(contexto.coincideDiaProgramacionInicio("2026-11-18", 1, referencia), false);
-  assert.equal(contexto.coincideDiaProgramacionInicio("2026-11-23", 1, referencia), false);
+  const elementos = {
+    "home-services-body": { innerHTML: "" },
+    "home-services-status-filter": { value: "TODOS" },
+    "home-services-period-filter": { value: "TODOS" },
+    "home-services-client-filter": { value: "TODOS" },
+    "home-services-search": { value: "" },
+    "home-services-date-filter": {
+      value: "2026-11-18",
+      classList: { toggle() {} },
+    },
+    "home-services-results": { textContent: "" },
+  };
+  const contexto = vm.createContext({
+    document: {
+      getElementById: (id) => elementos[id] || null,
+      querySelectorAll: () => [],
+    },
+    normalizarTextoCotizacion: (texto) => String(texto).toLowerCase(),
+    esc: (texto) => String(texto ?? ""),
+  });
+  vm.runInContext(
+    `var resumenServiciosInicioCache = [];\n${fuente}`,
+    contexto
+  );
+  const servicio = (id, clave) => ({
+    categoria: "PROXIMO",
+    fecha: { clave, orden: 0, etiqueta: clave },
+    cotizacion: { _id: id, numero_orden_servicio: id, cliente: {} },
+  });
+  vm.runInContext(
+    "resumenServiciosInicioCache = servicios;",
+    Object.assign(contexto, {
+      servicios: [
+        servicio("LWD0001", "2026-11-18"),
+        servicio("LWD0002", "2026-11-19"),
+      ],
+    })
+  );
+
+  contexto.renderTablaResumenServiciosInicio();
+
+  assert.equal(elementos["home-services-results"].textContent, "1 de 2 servicios");
+  assert.match(elementos["home-services-body"].innerHTML, /LWD0001/);
+  assert.doesNotMatch(elementos["home-services-body"].innerHTML, /LWD0002/);
 });

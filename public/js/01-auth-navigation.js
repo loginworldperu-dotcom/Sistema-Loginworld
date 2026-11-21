@@ -327,6 +327,7 @@ function renderizarDashboard(usuario) {
               <button type="button" class="dashboard__nav-btn dashboard__nav-btn--child" data-modulo="cobros" onclick="mostrarModulo('cobros', this)">
                 <span>Cobros</span>
               </button>
+              <button type="button" class="dashboard__nav-btn dashboard__nav-btn--child" data-modulo="bot-cobranza" onclick="mostrarModulo('bot-cobranza', this)"><span>Bot de cobranza</span></button>
               <button type="button" class="dashboard__nav-btn dashboard__nav-btn--child" data-modulo="pagos-proveedores" onclick="mostrarModulo('pagos-proveedores', this)"><span>Pagos a proveedores</span></button>
             </div>
           </section>
@@ -542,20 +543,6 @@ function renderizarDashboard(usuario) {
     if (!tieneOpciones) grupo.remove();
   });
 
-  // INICIO PROVISIONAL: acceso aislado, retirarlo junto con /provisional.
-  if (usuario.rol === 'DEVELOPER') {
-    const nav = document.querySelector('.dashboard__nav-btn[data-modulo="mantenimiento"]');
-    api('/api/provisional/estado').then(() => {
-      if (!nav?.isConnected || document.querySelector('[data-acceso-provisional]')) return;
-      const acceso = document.createElement('button');
-      acceso.type = 'button'; acceso.className = 'dashboard__nav-btn';
-      acceso.dataset.accesoProvisional = 'true'; acceso.textContent = 'Eliminación provisional';
-      acceso.addEventListener('click', () => { location.href = '/provisional/'; });
-      nav.before(acceso);
-    }).catch(() => {});
-  }
-  // FIN PROVISIONAL
-
   if (typeof inicializarAlertasOperaciones === "function") {
     inicializarAlertasOperaciones();
   }
@@ -723,6 +710,120 @@ function cambiarTitulo(titulo) {
 }
 
 
+const ICONOS_ENCABEZADO_MODULO = {
+  inicio: '<path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10v10h13V10"></path><path d="M9.5 20v-6h5v6"></path>',
+  entidades: '<path d="M4 21V5a2 2 0 0 1 2-2h8v18"></path><path d="M14 9h4a2 2 0 0 1 2 2v10"></path><path d="M8 7h2M8 11h2M8 15h2M17 13h1M17 17h1M2 21h20"></path>',
+  servicios: '<path d="M3 7h11v10H3z"></path><path d="M14 10h4l3 3v4h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle>',
+  'tabla-registros': '<ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path>',
+  cotizaciones: '<path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 11h6M9 15h6"></path>',
+  operaciones: '<path d="M3 7h11v10H3z"></path><path d="M14 10h4l3 3v4h-7z"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle>',
+  'guias-remision': '<path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="m9 14 2 2 4-5"></path>',
+  preliquidacion: '<rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2"></path>',
+  finanzas: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6M9 16h3"></path>',
+  cobros: '<path d="M4 7h15a2 2 0 0 1 2 2v10H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13"></path><path d="M15 12h6v4h-6a2 2 0 0 1 0-4z"></path>',
+  'pagos-proveedores': '<path d="M12 3v18M17 7.5c0-1.9-2.2-3.5-5-3.5S7 5.6 7 7.5 9.2 11 12 11s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5"></path>',
+  'bot-cobranza': '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path>',
+  'resumen-financiero': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>',
+  bi: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"></path><path d="m4 6 6-3 6 4 5-5"></path>',
+  'reportes-credito': '<rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path>',
+  auditoria: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5M12 7v5l3 2"></path>',
+  mantenimiento: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path>',
+  usuarios: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6M22 11h-6"></path>',
+};
+
+const TITULOS_ENCABEZADO_MODULO = {
+  inicio: "Inicio",
+  entidades: "Registrar entidad",
+  servicios: "Servicios",
+  "tabla-registros": "Base de datos de registros",
+  cotizaciones: "Registro de cotización",
+  operaciones: "Tracking de la operación",
+  "guias-remision": "Guías de remisión",
+  preliquidacion: "Preliquidación",
+  finanzas: "Facturación",
+  cobros: "Cobros",
+  "pagos-proveedores": "Pagos a proveedores",
+  "bot-cobranza": "Bot de cobranza",
+  "resumen-financiero": "Resumen financiero",
+  bi: "BI",
+  "reportes-credito": "Reportes de venta a crédito",
+  auditoria: "Historial y auditoría",
+  mantenimiento: "Mantenimiento",
+  usuarios: "Usuarios",
+};
+
+const LISTADOS_HISTORICOS_MODULO = {
+  cotizaciones: ".cotizacion-history",
+  operaciones: ".operacion-listado",
+  "guias-remision": ".guia-listado",
+  preliquidacion: ".preliquidacion-listado",
+  finanzas: ".facturacion-listado",
+};
+
+function prepararListadoHistoricoMinimizado(area, modulo) {
+  const selector = LISTADOS_HISTORICOS_MODULO[modulo];
+  const listado = selector ? area.querySelector(selector) : null;
+  if (!listado || listado.matches("details.module-listado-colapsable")) return;
+
+  const encabezado = listado.querySelector(":scope > header");
+  const titulo = encabezado?.querySelector("h2, h3, .history-card__title, .maestro-listado__title")
+    ?.textContent.trim() || "Registros";
+  const detalles = document.createElement("details");
+  detalles.className = `${listado.className} module-listado-colapsable`;
+
+  const resumen = document.createElement("summary");
+  const nombre = document.createElement("span");
+  nombre.textContent = `Historial: ${titulo}`;
+  resumen.append(nombre);
+  detalles.append(resumen);
+
+  if (encabezado) {
+    const acciones = document.createElement("div");
+    acciones.className = "module-listado-colapsable__acciones";
+    encabezado.querySelectorAll("button").forEach((boton) => acciones.append(boton));
+    encabezado.remove();
+    if (acciones.childElementCount) detalles.append(acciones);
+  }
+
+  while (listado.firstChild) detalles.append(listado.firstChild);
+  listado.replaceWith(detalles);
+  detalles.parentElement?.prepend(detalles);
+  detalles.open = false;
+}
+
+function renderModuloConSeccionesAbiertas(area, renderizador, modulo = "") {
+  const resultado = renderizador();
+  prepararListadoHistoricoMinimizado(area, modulo);
+  area.querySelectorAll("details:not(.module-listado-colapsable)").forEach((seccion) => {
+    seccion.open = true;
+  });
+
+  const titulo = TITULOS_ENCABEZADO_MODULO[modulo] ||
+    document.getElementById("titulo-modulo")?.textContent.trim();
+  if (titulo) cambiarTitulo(titulo);
+
+  if (titulo && !area.querySelector(".module-title-simple")) {
+    const encabezado = document.createElement("header");
+    encabezado.className = "module-title-simple";
+
+    const grupo = document.createElement("div");
+    grupo.className = "module-title-simple__heading";
+
+    const icono = document.createElement("span");
+    icono.className = "module-title-simple__icon";
+    icono.setAttribute("aria-hidden", "true");
+    icono.innerHTML = `<svg viewBox="0 0 24 24">${ICONOS_ENCABEZADO_MODULO[modulo] || ICONOS_ENCABEZADO_MODULO.servicios}</svg>`;
+
+    const tituloVisible = document.createElement("h1");
+    tituloVisible.textContent = titulo;
+    grupo.append(icono, tituloVisible);
+    encabezado.append(grupo);
+    area.prepend(encabezado);
+  }
+
+  return resultado;
+}
+
 function mostrarModulo(nombre, boton = null) {
   const area = document.getElementById("area-trabajo");
 
@@ -745,56 +846,69 @@ function mostrarModulo(nombre, boton = null) {
           ?.match(/mostrarModulo\(['\"]([^'\"]+)/);
         if (coincidencia && !puedeVerModulo(coincidencia[1])) acceso.remove();
       });
-    return resultado;
+    return renderModuloConSeccionesAbiertas(area, () => resultado, nombre);
   }
 
   if (nombre === "entidades") {
-    return renderEntidades(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderEntidades(area), nombre);
   }
 
-  if (nombre === "servicios") return renderServicios(area);
+  if (nombre === "servicios") {
+    return renderModuloConSeccionesAbiertas(area, () => renderServicios(area), nombre);
+  }
 
   if (nombre === "tabla-registros") {
-    return renderTablaRegistros(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderTablaRegistros(area), nombre);
   }
 
   if (nombre === "cotizaciones") {
-    return renderCotizaciones(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderCotizaciones(area), nombre);
   }
 
   //Esta parte fue modificada//
   if (nombre === "operaciones") {
-    return renderOperaciones(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderOperaciones(area), nombre);
   }
   //Fin de parte modificada//
 
   if (nombre === "guias-remision") {
-    return renderGuiasRemision(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderGuiasRemision(area), nombre);
   }
 
   if (nombre === "preliquidacion") {
-    return renderPreliquidacion(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderPreliquidacion(area), nombre);
   }
 
   if (nombre === "finanzas") {
-    return renderFacturacion(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderFacturacion(area), nombre);
   }
-  if (nombre === "cobros") return renderCobros(area);
-  if (nombre === 'pagos-proveedores') return renderPagosProveedores(area);
-  if (nombre === 'resumen-financiero') return renderResumenFinanciero(area);
+  if (nombre === "cobros") {
+    return renderModuloConSeccionesAbiertas(area, () => renderCobros(area), nombre);
+  }
+  if (nombre === "bot-cobranza") {
+    return renderModuloConSeccionesAbiertas(area, () => renderBotCobranza(area), nombre);
+  }
+  if (nombre === 'pagos-proveedores') {
+    return renderModuloConSeccionesAbiertas(area, () => renderPagosProveedores(area), nombre);
+  }
+  if (nombre === 'resumen-financiero') {
+    return renderModuloConSeccionesAbiertas(area, () => renderResumenFinanciero(area), nombre);
+  }
 
   if (nombre === "bi") {
-    return renderBI(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderBI(area), nombre);
   }
 
   if (nombre === "reportes-credito") {
-    return renderReporteVentasCredito(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderReporteVentasCredito(area), nombre);
   }
 
-  if (nombre === "auditoria") return renderAuditoria(area);
+  if (nombre === "auditoria") {
+    return renderModuloConSeccionesAbiertas(area, () => renderAuditoria(area), nombre);
+  }
 
   if (["mantenimiento", "usuarios"].includes(nombre)) {
-    return renderMantenimiento(area);
+    return renderModuloConSeccionesAbiertas(area, () => renderMantenimiento(area), nombre);
   }
 }
 

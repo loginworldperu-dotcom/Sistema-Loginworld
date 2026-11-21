@@ -201,7 +201,6 @@ function renderDatosCotizadosOperacion() {
     <details class="operacion-bloque" open>
       <summary>
         <span>Datos heredados de cotización</span>
-        <small>Datos automáticos · Solo lectura</small>
       </summary>
       <div class="operacion-bloque__contenido">
         ${renderCamposConfiguradosOperacion(
@@ -218,7 +217,6 @@ function renderTrazabilidadOperacion() {
     <details class="operacion-bloque" open>
       <summary>
         <span>Trazabilidad del servicio</span>
-        <small>Recojo, carga, descarga y devolución</small>
       </summary>
       <div class="operacion-bloque__contenido">
         <input type="hidden" id="op_trazabilidad_etapa_activa" value="VACIO_RECOJO">
@@ -320,7 +318,6 @@ function renderDocumentosOperacion() {
     <details class="operacion-bloque" open>
       <summary>
         <span>Control operativo y documentación</span>
-        <small>Documentos del servicio</small>
       </summary>
       <div class="operacion-bloque__contenido">
         ${renderCamposConfiguradosOperacion(
@@ -337,7 +334,6 @@ function renderFacturacionOperacion() {
     <details class="operacion-bloque" open>
       <summary>
         <span>Facturación y cierre</span>
-        <small>Reservado para la fase de Facturación</small>
       </summary>
       <div class="operacion-bloque__contenido">
         ${renderCamposConfiguradosOperacion(

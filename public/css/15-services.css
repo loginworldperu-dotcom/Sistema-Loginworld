@@ -9,8 +9,8 @@
 .servicios-vistas button[aria-pressed="true"] { background: #eaf2fc; color: #1e4e85; border-color: #c7daef; }
 .servicios-busqueda { margin-top: 20px; }
 .servicios-busqueda label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
-.servicios-busqueda > div { display: flex; gap: 10px; }
-.servicios-busqueda input { border: 1px solid #ccd8e5; border-radius: 8px; padding: 10px 12px; width: 100%; min-width: 0; background: #fff; }
+.servicios-busqueda > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.servicios-busqueda input { flex: 1 1 260px; border: 1px solid #ccd8e5; border-radius: 8px; padding: 10px 12px; width: 100%; min-width: 0; background: #fff; }
 .servicios-tabla-wrap { overflow-x: auto; }
 .servicios-tabla { width: 100%; min-width: 550px; border-collapse: collapse; text-align: left; font-size: 14px; }
 .servicios-tabla th { background: #f1f5fa; color: #53677e; font-size: 12px; }

@@ -2,6 +2,8 @@
 // FASE 2B - GUIAS DE REMISION
 // ================================================================
 
+let sincronizacionGuiasEnCurso = false;
+
 function fechaHoraInput(valor = null) {
   const fecha = valor ? new Date(valor) : new Date();
   if (Number.isNaN(fecha.getTime())) return "";
@@ -32,7 +34,6 @@ function selectorUbigeoGuia(tipo, etiqueta) {
     <div class="guia-ubigeo-box">
       <div>
         <strong>${esc(etiqueta)}</strong>
-        <small>Seleccione la ubicación y el código se completará automáticamente. También puede editar el código.</small>
       </div>
       <div class="guia-ubigeo-grid">
         <div class="maestro-form__field-group">
@@ -74,18 +75,15 @@ function renderGuiasRemision(area) {
 
   area.innerHTML = `
     <section class="module-page guia-page">
-      <header class="module-title-simple">
-        <h1>Guías de remisión</h1>
-      </header>
 
-      <div id="gre_sunat_estado_config" class="guia-alerta" role="status">
+      <div id="gre_sunat_estado_config" class="guia-alerta" role="status" hidden>
         <strong>Integración SUNAT</strong>
         <span>
           Verificando la configuración del canal SUNAT...
         </span>
       </div>
 
-      <div id="gre_nubefact_estado_config" class="guia-alerta guia-alerta--nubefact" role="status">
+      <div id="gre_nubefact_estado_config" class="guia-alerta guia-alerta--nubefact" role="status" hidden>
         <strong>Integración Nubefact</strong>
         <span>Verificando ruta y token...</span>
       </div>
@@ -103,9 +101,6 @@ function renderGuiasRemision(area) {
             >
               <option value="">Cargando operaciones...</option>
             </select>
-            <small class="guia-field-help">
-              Los datos comerciales provienen de la cotización y los datos de transporte de la operación.
-            </small>
           </div>
         </div>
 
@@ -131,22 +126,16 @@ function renderGuiasRemision(area) {
             <span class="guia-form__step">PASO 1</span>
             <div>
               <h2>Registrar GRE Remitente</h2>
-              <p>Documento externo emitido por el cliente.</p>
             </div>
           </header>
 
           <div class="guia-form__body">
-            <div class="guia-form__intro">
-              <strong>Información de la guía del cliente</strong>
-              <span>Los campos marcados con * son obligatorios para registrar el documento.</span>
-            </div>
 
             <section class="guia-seccion">
               <header class="guia-seccion__header">
                 <span>01</span>
                 <div>
                   <h3>Identificación del documento</h3>
-                  <p>Número, motivo y fecha declarados en la GRE Remitente.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido">
@@ -186,7 +175,6 @@ function renderGuiasRemision(area) {
                 <span>02</span>
                 <div>
                   <h3>Ruta y ubicaciones</h3>
-                  <p>Direcciones completas y ubigeos de partida y llegada.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido guia-ruta">
@@ -209,13 +197,9 @@ function renderGuiasRemision(area) {
                 <span>03</span>
                 <div>
                   <h3>Destinatario</h3>
-                  <p>Identificación de quien recibe los bienes trasladados.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido guia-destinatario-box">
-                <p class="guia-field-help">
-                  Se completan con los datos del cliente y puede corregirlos antes de guardar la guía.
-                </p>
                 <div class="guia-form-grid guia-form-grid--2">
                   <div class="maestro-form__field-group">
                     <label class="maestro-form__label" for="gre_rem_destinatario_ruc">RUC del destinatario *</label>
@@ -238,7 +222,6 @@ function renderGuiasRemision(area) {
                 <span>04</span>
                 <div>
                   <h3>Documento relacionado y carga</h3>
-                  <p>Referencia comercial y bienes transportados, cuando se conozcan.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido">
@@ -311,7 +294,6 @@ function renderGuiasRemision(area) {
             <span class="guia-form__step">PASO 2</span>
             <div>
               <h2>Emitir GRE Transportista</h2>
-              <p>Documento UBL 2.1 emitido por LoginWorld.</p>
             </div>
           </header>
 
@@ -320,17 +302,11 @@ function renderGuiasRemision(area) {
               Registre primero la GRE Remitente.
             </div>
 
-            <div class="guia-form__intro guia-form__intro--transportista">
-              <strong>Información del traslado</strong>
-              <span>Revise los datos heredados de la operación antes de emitir.</span>
-            </div>
-
             <section class="guia-seccion">
               <header class="guia-seccion__header">
                 <span>01</span>
                 <div>
                   <h3>Inicio y unidad de transporte</h3>
-                  <p>Fecha de salida, vehículo asignado y conductor responsable.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido">
@@ -359,7 +335,6 @@ function renderGuiasRemision(area) {
                 <span>02</span>
                 <div>
                   <h3>Condiciones del traslado</h3>
-                  <p>Marque únicamente las condiciones que correspondan al servicio.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido">
@@ -369,7 +344,6 @@ function renderGuiasRemision(area) {
                   <label><input id="gre_tra_retorno_envases" type="checkbox"> Retorno con envases vacíos</label>
                   <label><input id="gre_tra_subcontratado" type="checkbox"> Transporte subcontratado</label>
                 </div>
-                <small class="guia-field-help">Nubefact admite un solo indicador SUNAT por guía. No combine retornos entre sí ni con un pagador distinto del remitente. El transbordo programado requiere el canal SUNAT directo.</small>
               </div>
             </section>
 
@@ -378,7 +352,6 @@ function renderGuiasRemision(area) {
                 <span>03</span>
                 <div>
                   <h3>Pagador y observaciones</h3>
-                  <p>Responsable del flete e indicaciones adicionales del transportista.</p>
                 </div>
               </header>
               <div class="guia-seccion__contenido">
@@ -425,8 +398,8 @@ function renderGuiasRemision(area) {
             <span class="eyebrow">CONTROL DOCUMENTARIO</span>
             <h3 class="maestro-listado__title">Guías vinculadas a operaciones</h3>
           </div>
-          <button type="button" class="maestro-listado__btn-refresh" onclick="cargarDatosGuias()">
-            Actualizar
+          <button id="btn-sincronizar-estados-guias" type="button" class="maestro-listado__btn-refresh" onclick="sincronizarEstadosGuias()">
+            Sincronizar estados
           </button>
         </header>
 
@@ -457,7 +430,7 @@ function renderGuiasRemision(area) {
   cargarEstadoConfiguracionNubefact("gre_nubefact_estado_config")
     .then(() => renderTablaGuias());
   cargarCatalogoUbigeos();
-  cargarDatosGuias();
+  sincronizarEstadosGuias();
 }
 
 function normalizarTextoUbigeo(valor) {
@@ -685,9 +658,7 @@ function renderSelectorGuias() {
       const orden = cotizacion.numero_orden_servicio || operacion.datos_cotizados?.numero_orden_servicio || "Sin orden";
       const cliente = cotizacion.cliente?.razon_social || operacion.datos_cotizados?.cliente_nombre || "Cliente no identificado";
       const estado = guia?.transportista?.numero
-        ? guia.transportista.sunat?.modo === "beta"
-          ? "GRE PREPARADA · BETA"
-          : "GRT EMITIDA"
+        ? textoEstadoGuiaNubefact(guia.transportista)
         : guia?.remitente?.numero
           ? "GRR REGISTRADA"
           : "PENDIENTE";
@@ -937,6 +908,8 @@ function editarGuiaRemision(id) {
 
 function textoEstadoGuiaNubefact(grt) {
   const modo = grt?.nubefact?.modo || grt?.sunat?.modo;
+  if (grt?.estado === "ANULADA") return "ANULADA POR SUNAT";
+  if (grt?.estado === "CANCELADA") return "CANCELADA EN SUNAT";
   if (["ACEPTADA", "OBSERVADA"].includes(grt?.estado) && modo !== "produccion") {
     return `${grt.estado === "OBSERVADA" ? "ACEPTADA CON OBSERVACIONES" : "ACEPTADA"} EN ${String(modo || "PRUEBAS").toUpperCase()} · SIN VALIDEZ`;
   }
@@ -960,10 +933,15 @@ function renderTablaGuias() {
     const enviadaDirecta = Boolean(grt.sunat?.enviado_en);
     const puedeEnviar = Boolean(configuracionNubefactCache?.lista) &&
       ["BORRADOR", "ERROR"].includes(grt.estado) && !enviadaDirecta;
-    const puedeEditar = !["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(grt.estado) &&
+    const puedeEditar = !["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(grt.estado) &&
       !enviadaDirecta && !enviadaNubefact;
     const puedeConsultar = enviadaNubefact && ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(grt.estado);
-    const tieneArtefactos = enviadaNubefact && ["ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(grt.estado);
+    const tieneArtefactos = enviadaNubefact && ["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(grt.estado);
+    const claseEstado = ["ANULADA", "CANCELADA"].includes(grt.estado)
+      ? "guia-estado--anulada"
+      : ["ACEPTADA", "OBSERVADA"].includes(grt.estado) && (grt.sunat?.modo === "produccion" || grt.nubefact?.modo === "produccion")
+        ? "guia-estado--emitida"
+        : "";
     return `
       <tr>
         <td><strong>${esc(guia.numero_orden_servicio || cotizacion.numero_orden_servicio || "---")}</strong></td>
@@ -972,7 +950,7 @@ function renderTablaGuias() {
         <td>${grt.numero ? `<span class="guia-numero guia-numero--transportista">${esc(grt.numero)}</span>` : "Pendiente"}</td>
         <td>${esc(grt.numero ? grt.vehiculo?.placa_principal || "---" : operacion.unidad?.placa || "---")}</td>
         <td>${esc(grt.numero ? grt.conductor?.nombre || "---" : operacion.conductor?.nombre || "---")}</td>
-        <td><span class="guia-estado ${["ACEPTADA", "OBSERVADA"].includes(grt.estado) && (grt.sunat?.modo === "produccion" || grt.nubefact?.modo === "produccion") ? "guia-estado--emitida" : ""}">${grt.numero ? esc(textoEstadoGuiaNubefact(grt)) : "GRR registrada"}${enviadaNubefact ? `<small>Nubefact ${esc(nubefact.modo || "")}</small>` : ""}</span></td>
+        <td><span class="guia-estado ${claseEstado}">${grt.numero ? esc(textoEstadoGuiaNubefact(grt)) : "GRR registrada"}${enviadaNubefact ? `<small>Nubefact ${esc(nubefact.modo || "")}</small>` : ""}</span></td>
         <td>
           <div class="guia-pdf-actions">
             ${puedeEditar ? `<button class="maestro-listado__btn-action" type="button" onclick="editarGuiaRemision('${esc(guia._id)}')">Editar</button>` : ""}
@@ -986,7 +964,7 @@ function renderTablaGuias() {
               ${grt.estado === "ENVIANDO" && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="consultarGuiaSunat('${esc(guia._id)}')">Consultar SUNAT</button>` : ""}
               ${puedeConsultar ? `<button class="maestro-listado__btn-action nubefact-action" type="button" onclick="consultarGuiaNubefact('${esc(guia._id)}')">Actualizar Nubefact</button>` : ""}
               ${tieneArtefactos ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','pdf')">PDF Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','xml')">XML Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','cdr')">CDR Nubefact</button>` : ""}
-              ${["ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(grt.estado) && grt.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/sunat/cdr', true)">CDR</button>` : ""}
+              ${["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(grt.estado) && grt.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/sunat/cdr', true)">CDR</button>` : ""}
             ` : ""}
           </div>
         </td>
@@ -1013,6 +991,43 @@ async function cargarDatosGuias() {
   } catch (error) {
     const cuerpo = document.getElementById("tabla-guias-body");
     if (cuerpo) cuerpo.innerHTML = `<tr><td colspan="8" class="guia-tabla-error">${esc(error.message)}</td></tr>`;
+  }
+}
+
+async function sincronizarEstadosGuias() {
+  if (sincronizacionGuiasEnCurso) return;
+  sincronizacionGuiasEnCurso = true;
+  const boton = document.getElementById("btn-sincronizar-estados-guias");
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Sincronizando...";
+  }
+
+  try {
+    await cargarDatosGuias();
+    const ids = [...new Set(operacionesGuiasCache
+      .filter(({ guia }) => {
+        const transportista = guia?.transportista;
+        return transportista?.nubefact?.enviado_en &&
+          transportista.nubefact.modo === "produccion" &&
+          ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(transportista.estado);
+      })
+      .map(({ guia }) => String(guia._id))
+    )];
+
+    for (let indice = 0; indice < ids.length; indice += 4) {
+      await Promise.allSettled(ids.slice(indice, indice + 4).map((id) =>
+        api(`/api/guias-remision/${id}/nubefact/estado`)
+      ));
+    }
+    if (ids.length) await cargarDatosGuias();
+  } finally {
+    sincronizacionGuiasEnCurso = false;
+    const botonActual = document.getElementById("btn-sincronizar-estados-guias");
+    if (botonActual) {
+      botonActual.disabled = false;
+      botonActual.textContent = "Sincronizar estados";
+    }
   }
 }
 

@@ -32,6 +32,7 @@
     <link rel="stylesheet" href="/css/17-financial-summary.css">
     <link rel="stylesheet" href="/css/18-user-management.css">
     <link rel="stylesheet" href="/css/19-alerts.css">
+    <link rel="stylesheet" href="/css/20-collection-bot.css">
 
 </head>
 
@@ -155,20 +156,6 @@
         <section class="module-page cotizacion-page">
 
 
-            <header class="module-header cotizacion-hero">
-                <div class="cotizacion-hero__heading">
-                    <div class="cotizacion-hero__icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" role="img">
-                            <path d="M6 3h9l3 3v15H6z"></path>
-                            <path d="M15 3v4h4"></path>
-                            <path d="M9 11h6M9 15h6"></path>
-                        </svg>
-                    </div>
-                    <h1>Registro de cotización</h1>
-                </div>
-            </header>
-
-
 
             <!-- ================================================= -->
             <!-- FORMULARIO -->
@@ -201,10 +188,6 @@
                                 Datos comerciales
                             </h2>
 
-                            <p>
-                                Cliente, proveedor y persona solicitante.
-                            </p>
-
                         </div>
 
                     </summary>
@@ -226,9 +209,6 @@
                                 placeholder="Se asignará automáticamente al guardar"
                                 readonly
                             >
-                            <small>
-                                Correlativo automático: LWD0001, LWD0002, LWD0003…
-                            </small>
                         </div>
 
 
@@ -321,7 +301,6 @@
                                 <option value="CREDITO">Crédito</option>
                                 <option value="CONTADO">Contado</option>
                             </select>
-                            <small>Opcional al cotizar. Debe completarse antes de iniciar Operaciones.</small>
                         </div>
                         <div class="form-field">
                             <label for="cot_pagador_flete">
@@ -398,10 +377,6 @@
                                 ></div>
 
                             </div>
-
-                            <small class="cotizacion-field-help">
-                                Solo se mostrarán las personas registradas para la razón social seleccionada.
-                            </small>
 
                             <button
                                 type="button"
@@ -483,10 +458,6 @@
     readonly
   >
 
-  <small>
-    Se genera automáticamente al crear la cotización.
-  </small>
-
 </div>
 
 
@@ -504,11 +475,6 @@
     id="cot_fecha_limite_confirmacion"
     class="maestro-form__input"
   >
-
-  <small>
-    Fecha acordada con el cliente para confirmar
-    o cancelar la cotización.
-  </small>
 
 </div>
 
@@ -547,10 +513,6 @@
             <h2>
                 Servicio y carga
             </h2>
-
-            <p>
-                Información preliminar del servicio solicitado.
-            </p>
 
         </div>
 
@@ -694,10 +656,6 @@
                 <div class="conditional-title">
                     Detalle de carga suelta
                 </div>
-                <p class="carga-suelta-heading__copy">
-                    Agregue una fila por cada grupo de bultos con iguales características.
-                    Las dimensiones y el cálculo de volumen son opcionales.
-                </p>
             </div>
 
             <button
@@ -846,11 +804,6 @@
                                 Valores preliminares
                             </h2>
 
-                            <p>
-                                Comparación entre el valor de venta,
-                                costo del proveedor y margen estimado.
-                            </p>
-
                         </div>
 
                     </summary>
@@ -878,10 +831,6 @@
                                     <h3>
                                         Cliente
                                     </h3>
-
-                                    <small>
-                                        Valor de venta
-                                    </small>
 
                                 </div>
 
@@ -940,11 +889,6 @@
                                     readonly
                                 >
 
-                                <small class="field-help">
-                                    Cálculo automático del 4% cuando el total con IGV
-        es mayor o igual a S/ 400.
-                                </small>
-
                             </div>
 
 
@@ -980,10 +924,6 @@
                                     <h3>
                                         Proveedor
                                     </h3>
-
-                                    <small>
-                                        Costo del servicio
-                                    </small>
 
                                 </div>
 
@@ -1063,10 +1003,6 @@
                                         Resultado preliminar
                                     </h3>
 
-                                    <small>
-                                        Margen estimado
-                                    </small>
-
                                 </div>
 
                             </header>
@@ -1137,6 +1073,47 @@
 
 
 
+                <!-- TRAYECTO DEL SERVICIO -->
+
+                <details class="cotizacion-section cotizacion-section--trayecto" open>
+                    <summary class="section-title">
+                        <span class="section-title__number">04</span>
+                        <div>
+                            <h2>Trayecto del servicio</h2>
+                        </div>
+                    </summary>
+
+                    <div class="cotizacion-section__contenido">
+                        <p class="field-help">Opcional en Cotizaciones. Si queda pendiente, se puede completar en Operaciones.</p>
+                        <div class="form-grid form-grid--3">
+                            <div class="form-field">
+                                <label for="cot_inicio">Punto de partida</label>
+                                <select id="cot_almacen_inicio" onchange="seleccionarAlmacenCotizacion('inicio')">
+                                    <option value="">Almacén guardado (opcional)</option>
+                                </select>
+                                <input id="cot_inicio" type="text" list="cot_puntos_partida" placeholder="Escriba o seleccione un punto">
+                                <datalist id="cot_puntos_partida"></datalist>
+                            </div>
+                            <div class="form-field">
+                                <label for="cot_final">Punto de llegada</label>
+                                <select id="cot_almacen_final" onchange="seleccionarAlmacenCotizacion('final')">
+                                    <option value="">Almacén guardado (opcional)</option>
+                                </select>
+                                <input id="cot_final" type="text" list="cot_puntos_partida" placeholder="Escriba o seleccione un punto">
+                            </div>
+                            <div class="form-field">
+                                <label for="cot_devolucion">Punto de devolución</label>
+                                <select id="cot_almacen_devolucion" onchange="seleccionarAlmacenCotizacion('devolucion')">
+                                    <option value="">Almacén guardado (opcional)</option>
+                                </select>
+                                <input id="cot_devolucion" type="text" list="cot_puntos_partida" placeholder="Opcional">
+                            </div>
+                        </div>
+                        <button id="btn-nuevo-almacen-cotizacion" class="registro-rapido-inline" type="button" onclick="abrirRegistroRapido('COTIZACION', 'ALMACEN')">+ Nuevo almacén</button>
+                    </div>
+                </details>
+
+
                 <!-- ================================================= -->
                 <!-- BLOQUE 5 -->
                 <!-- ESTADO -->
@@ -1157,10 +1134,6 @@
                             <h2>
                                 Estado y observaciones
                             </h2>
-
-                            <p>
-                                Situación comercial actual de la cotización.
-                            </p>
 
                         </div>
 
@@ -1413,6 +1386,7 @@
     <script src="/js/23-financial-summary.js"></script>
     <script src="/js/24-user-management.js"></script>
     <script src="/js/25-operations-alerts.js"></script>
+    <script src="/js/26-collection-bot.js"></script>
 
 
 </body>

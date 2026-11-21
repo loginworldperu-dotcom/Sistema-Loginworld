@@ -369,7 +369,6 @@ function crearFilaCargaSuelta(datos = {}) {
     <header class="carga-suelta-item__header">
       <div>
         <strong data-numero-fila>Bulto</strong>
-        <small>Las dimensiones son opcionales.</small>
       </div>
       <button type="button" class="carga-suelta-item__remove" data-accion="eliminar-carga">
         Eliminar

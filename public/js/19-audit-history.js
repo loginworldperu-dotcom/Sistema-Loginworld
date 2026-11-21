@@ -9,14 +9,8 @@ function renderAuditoria(area) {
   archivoCursores = [];
   area.innerHTML = `
     <section class="historial-page">
-      <header class="historial-header">
-        <span class="credito-eyebrow">CONTROL INTERNO</span>
-        <h1>Historial y auditoría</h1>
-        <p>Consulta quién cambió los registros y recupera cotizaciones archivadas.</p>
-      </header>
       <section class="historial-panel" aria-labelledby="historial-eventos-titulo">
         <h2 id="historial-eventos-titulo">Cambios registrados</h2>
-        <p>Incluye cotizaciones, operaciones, guías, preliquidaciones, facturas y cobros desde la implementación de este historial.</p>
         <form id="auditoria-filtros" class="historial-filtros" onsubmit="event.preventDefault(); auditoriaCursores = []; cargarAuditoria()">
           <label>Módulo<select id="auditoria-modulo">
             <option value="">Todos</option><option value="COTIZACIONES">Cotizaciones</option>
@@ -39,7 +33,6 @@ function renderAuditoria(area) {
       </section>
       <section class="historial-panel" aria-labelledby="historial-archivos-titulo">
         <h2 id="historial-archivos-titulo">Cotizaciones archivadas</h2>
-        <p>Conservan sus datos. Al restaurarlas vuelven al historial activo de cotizaciones.</p>
         <div class="historial-tabla"><table>
           <thead><tr><th>Cotización</th><th>Cliente</th><th>Fecha de archivo (Lima)</th><th>Motivo</th><th>Acción</th></tr></thead>
           <tbody id="archivo-tabla"></tbody>

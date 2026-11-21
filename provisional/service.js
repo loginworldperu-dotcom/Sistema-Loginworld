@@ -1,6 +1,7 @@
 // Excepción temporal y aislada. Los módulos habituales mantienen sus protecciones.
 const mongoose = require('mongoose');
 const { createHash } = require('node:crypto');
+const Correlativo = require('../src/models/correlativoModel');
 const modelos = {
   cotizaciones: require('../src/models/cotizacionModel'),
   operaciones: require('../src/models/operacionModel'),
@@ -19,6 +20,9 @@ const variantes = valores => [...new Set(valores.map(id).filter(Boolean))].flatM
 const ids = filas => filas.map(d=>d._id);
 const proyeccion = { archivo_sustento:0, 'sunat.archivo_xml_base64':0, 'sunat.cdr_zip_base64':0, 'transportista.sunat.archivo_xml_base64':0, 'transportista.sunat.cdr_zip_base64':0 };
 const finalizada = op => ['FINALIZADA','FINALIZADO','CERRADA','CERRADO','CANCELADA','COMPLETADA','COMPLETADO','TERMINADA','TERMINADO'].includes(String(op.estado || '').toUpperCase());
+const PATRON_ORDEN = /^LWD\d+$/;
+const CLAVE_ORDEN = 'orden_servicio';
+const CONFIRMACION_REINICIO = 'REINICIAR LWD0001';
 async function leer(nombre, filtro, session, projection = proyeccion) {
   return modelos[nombre].collection.find(filtro,{ session, projection }).sort({_id:1}).toArray();
 }
@@ -128,4 +132,47 @@ async function listar({q='',estado='',pagina=1}={}) {
     return {servicios:filtradas.slice((pagina-1)*20,pagina*20),total:filtradas.length,pagina,paginas:Math.max(1,Math.ceil(filtradas.length/20))};
   },{readConcern:{level:'snapshot'}});
 }
-module.exports={listar,consultar,eliminar};
+
+async function estadoCorrelativo(session = null) {
+  const opciones = session ? { session } : {};
+  const filtros = {
+    cotizaciones: { numero_orden_servicio:PATRON_ORDEN },
+    operaciones: { 'datos_cotizados.numero_orden_servicio':PATRON_ORDEN },
+    guias: { $or:[{ numero_orden_servicio:PATRON_ORDEN },{ 'transportista.numero_orden_servicio':PATRON_ORDEN }] },
+    preliquidaciones: { 'datos_base.numero_orden_servicio':PATRON_ORDEN },
+    facturas: { 'referencias.numero_orden_servicio':PATRON_ORDEN },
+    cuentas: { orden:PATRON_ORDEN },
+  };
+  const entradas = [];
+  for (const [nombre,filtro] of Object.entries(filtros)) {
+    entradas.push([nombre,await modelos[nombre].collection.countDocuments(filtro,opciones)]);
+  }
+  const porColeccion = Object.fromEntries(entradas);
+  const referencias = Object.values(porColeccion).reduce((total,cantidad)=>total+cantidad,0);
+  const contador = await Correlativo.collection.findOne({_id:CLAVE_ORDEN},opciones);
+  return {
+    contador_actual:Number(contador?.valor || 0),
+    referencias,
+    por_coleccion:porColeccion,
+    reiniciable:referencias===0,
+    siguiente:referencias===0?'LWD0001':null,
+    confirmacion:CONFIRMACION_REINICIO,
+  };
+}
+
+async function reiniciarCorrelativo(confirmacion) {
+  if (confirmacion!==CONFIRMACION_REINICIO) throw fallo(400,`Escriba ${CONFIRMACION_REINICIO} exactamente como se muestra.`);
+  return mongoose.connection.transaction(async session=>{
+    const estado = await estadoCorrelativo(session);
+    if (!estado.reiniciable) throw fallo(409,`No se puede reiniciar: todavía existen ${estado.referencias} referencias con código LWD. Elimine primero todos los expedientes relacionados.`);
+    const ahora = new Date();
+    await Correlativo.collection.updateOne(
+      {_id:CLAVE_ORDEN},
+      {$set:{valor:0,updatedAt:ahora},$setOnInsert:{createdAt:ahora}},
+      {upsert:true,session}
+    );
+    return {mensaje:'Serie reiniciada. La próxima orden de servicio será LWD0001.',contador_actual:0,siguiente:'LWD0001'};
+  },{readConcern:{level:'snapshot'},writeConcern:{w:'majority'}});
+}
+
+module.exports={listar,consultar,eliminar,estadoCorrelativo,reiniciarCorrelativo};

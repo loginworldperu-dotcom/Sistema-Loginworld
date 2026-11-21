@@ -101,21 +101,64 @@ function observacionesRespuesta(datos) {
   return texto(notas) ? [texto(notas)] : [];
 }
 
+function estadoTributarioExterno(datos) {
+  const estadoComprobanteSunat = texto(
+    datos?.estadoCp ?? datos?.estado_cp ?? datos?.estado_del_comprobante
+  ).trim();
+  const valor = [
+    datos?.estado,
+    datos?.status,
+    datos?.estado_sunat,
+    datos?.sunat_status,
+    datos?.situacion,
+    datos?.condicion,
+  ].map(texto).filter(Boolean).join(" ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+  const activo = (campo) => [true, 1, "1", "TRUE", "SI", "SÍ"].includes(
+    typeof campo === "string" ? campo.trim().toUpperCase() : campo
+  );
+
+  if (estadoComprobanteSunat === "2") return "ANULADA";
+
+  if (
+    activo(datos?.cancelada) ||
+    activo(datos?.cancelado) ||
+    activo(datos?.cancelada_por_sunat) ||
+    activo(datos?.cancelado_por_sunat) ||
+    /\bCANCELAD[AO]\b/.test(valor)
+  ) return "CANCELADA";
+
+  if (
+    activo(datos?.anulada) ||
+    activo(datos?.anulado) ||
+    activo(datos?.anulada_por_sunat) ||
+    activo(datos?.anulado_por_sunat) ||
+    /\bANULAD[AO]\b|\bDAD[AO] DE BAJA\b|\bDE BAJA\b/.test(valor)
+  ) return "ANULADA";
+
+  return "";
+}
+
 function clasificarRespuestaNubefact(datos) {
   const codigo = texto(datos?.sunat_responsecode);
   const descripcion = texto(datos?.sunat_description || datos?.nota_importante);
   const soapError = texto(datos?.sunat_soap_error);
   const observaciones = observacionesRespuesta(datos);
-  let estado = "ENVIANDO";
-  if (soapError) estado = "ERROR";
-  else if (datos?.aceptada_por_sunat === true) {
+  const estadoFinal = estadoTributarioExterno(datos);
+  let estado = estadoFinal || "ENVIANDO";
+  if (!estadoFinal && soapError) estado = "ERROR";
+  else if (!estadoFinal && datos?.aceptada_por_sunat === true) {
     estado = observaciones.length ? "OBSERVADA" : "ACEPTADA";
-  } else if (codigo && codigo !== "0") estado = "RECHAZADA";
+  } else if (!estadoFinal && codigo && codigo !== "0") estado = "RECHAZADA";
 
   return {
     estado,
     codigo: codigo || (soapError ? "SOAP_ERROR" : ""),
-    descripcion: soapError || descripcion || "Nubefact continúa procesando el documento.",
+    descripcion: soapError || descripcion || (estadoFinal
+      ? `Estado confirmado por SUNAT: ${estadoFinal}.`
+      : "Nubefact continúa procesando el documento."),
     observaciones,
     enlace: texto(datos?.enlace),
     enlaces: {

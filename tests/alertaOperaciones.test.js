@@ -158,7 +158,7 @@ test("la interfaz incorpora contador, panel y acceso accionable desde Tracking",
   assert.doesNotMatch(operaciones, /id="alertas-operaciones-modulo"/);
   assert.match(operaciones, /TRACKING DE LA OPERACIÓN/);
   assert.doesNotMatch(operaciones, /operacion-flujo/);
-  assert.match(html, /<h1>Registro de cotización<\/h1>/);
+  assert.doesNotMatch(html, /<h1>Registro de cotización<\/h1>/);
   assert.doesNotMatch(html, /cotizacion-flujo/);
   assert.match(alertas, /\/api\/alertas/);
   assert.match(alertas, /mostrarModulo\("operaciones"\)/);

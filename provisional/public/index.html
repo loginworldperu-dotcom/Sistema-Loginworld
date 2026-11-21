@@ -6,6 +6,10 @@
   <main>
     <section class="cabecera"><span class="etiqueta">HERRAMIENTA PROVISIONAL</span><h1>Eliminación de servicios</h1><p>Consulta servicios disponibles y finalizados, incluidos antiguos, archivados y en papelera.</p></section>
     <aside class="aviso"><strong>Eliminación definitiva del expediente local</strong><p>Incluye cotización, operación y tracking, guías, preliquidación, facturas, cuentas, cobros, pagos, sustentos e historial vinculado. No se puede recuperar desde el sistema. No anula documentos enviados a SUNAT ni elimina copias de seguridad o archivos descargados.</p></aside>
+    <section class="panel panel-serie" aria-labelledby="titulo-serie">
+      <div><span class="etiqueta">SERIE LOCAL</span><h2 id="titulo-serie">Numeración de órdenes de servicio</h2><p id="serie-estado" role="status" aria-live="polite">Consultando el correlativo LWD...</p></div>
+      <button type="button" class="peligro" id="reiniciar-serie" disabled>Reiniciar desde LWD0001</button>
+    </section>
     <section class="panel">
       <form id="filtros"><label>Buscar servicio<input id="buscar" type="search" maxlength="100" placeholder="Orden, cotización, cliente o factura"></label><label>Mostrar<select id="estado"><option value="">Todos los servicios</option><option value="DISPONIBLES">Disponibles / en curso</option><option value="FINALIZADOS">Finalizados</option><option value="ARCHIVADOS">Archivados</option><option value="PAPELERA">En papelera</option><option value="HISTORICOS">Históricos sin orden o cotización</option></select></label><button type="submit" id="actualizar">Consultar</button></form>
       <p id="mensaje" role="status" aria-live="polite">Verificando acceso...</p>
@@ -13,6 +17,13 @@
       <footer class="paginacion"><span id="total"></span><div><button type="button" id="anterior" disabled>Anterior</button><button type="button" id="siguiente" disabled>Siguiente</button></div></footer>
     </section>
   </main>
+  <dialog id="confirmar-serie" aria-labelledby="titulo-confirmar-serie"><form id="form-confirmar-serie">
+    <span class="etiqueta">ACCIÓN LOCAL IRREVERSIBLE</span><h2 id="titulo-confirmar-serie">Reiniciar serie LWD</h2>
+    <div class="aviso"><strong>La base local está compartida con el sistema en línea</strong><p>No continúes mientras otros usuarios estén registrando servicios. El reinicio solo se permite cuando no queda ninguna referencia LWD.</p></div>
+    <label for="texto-confirmacion-serie">Para confirmar, escribe <strong id="frase-serie">REINICIAR LWD0001</strong></label><input id="texto-confirmacion-serie" autocomplete="off" spellcheck="false">
+    <p id="error-confirmar-serie" role="alert"></p>
+    <div class="acciones"><button type="button" id="cerrar-serie">Cancelar</button><button type="submit" class="peligro" id="confirmar-reinicio" disabled>Reiniciar serie</button></div>
+  </form></dialog>
   <dialog id="confirmar" aria-labelledby="titulo-confirmar"><form id="form-confirmar">
     <span class="etiqueta">REVISIÓN ANTES DE BORRAR</span><h2 id="titulo-confirmar" tabindex="-1">Eliminar servicio</h2><p id="referencia"></p>
     <div class="aviso"><strong>Estos registros se eliminarán permanentemente</strong><p>No habrá papelera ni restauración. Se incluyen movimientos financieros, sustentos e historial del servicio.</p></div>

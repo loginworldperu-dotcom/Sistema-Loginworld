@@ -558,6 +558,27 @@ textarea.campo-obligatorio-invalido {
   box-shadow: 0 20px 45px rgba(18, 57, 95, 0.18);
 }
 
+.credito-hero--acciones {
+  justify-content: flex-end;
+  margin-bottom: 16px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.credito-hero--acciones .credito-btn {
+  border-color: #12506e;
+  background: #12506e;
+  color: #fff;
+}
+
+.credito-hero--acciones .credito-btn--secondary {
+  border-color: #d5dde7;
+  background: #fff;
+  color: #12506e;
+}
+
 .credito-hero__heading {
   display: flex;
   align-items: center;

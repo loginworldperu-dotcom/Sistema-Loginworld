@@ -7,6 +7,7 @@ const cobroController = require("../controllers/cobroController");
 const pagoProveedorController = require("../controllers/pagoProveedorController");
 const resumenFinancieroController = require('../controllers/resumenFinancieroController');
 const alertaController = require("../controllers/alertaController");
+const botCobranzaController = require("../controllers/botCobranzaController");
 
 const authController = require("../controllers/authController");
 const usuarioController = require("../controllers/usuarioController");
@@ -97,6 +98,14 @@ router.get("/facturas/:id/cobros", autorizar(PERMISOS.COBROS_VER), cobroControll
 router.post("/facturas/:id/cobros", autorizar(PERMISOS.COBROS_GESTIONAR), cobroController.registrar);
 router.post("/cobros/:id/revertir", autorizar(PERMISOS.COBROS_REVERTIR), cobroController.revertir);
 router.get("/cobros/:id/sustento", autorizar(PERMISOS.COBROS_VER), cobroController.sustento);
+// Bot de cobranza: recordatorios por correo a clientes con saldo pendiente.
+router.get("/bot-cobranza/configuracion", autorizar(PERMISOS.BOT_COBRANZA_VER), botCobranzaController.obtenerConfig);
+router.put("/bot-cobranza/configuracion", autorizar(PERMISOS.BOT_COBRANZA_GESTIONAR), botCobranzaController.guardarConfig);
+router.get("/bot-cobranza/pendientes", autorizar(PERMISOS.BOT_COBRANZA_VER), botCobranzaController.pendientes);
+router.post("/bot-cobranza/vista-previa", autorizar(PERMISOS.BOT_COBRANZA_VER), botCobranzaController.vistaPrevia);
+router.post("/bot-cobranza/prueba", autorizar(PERMISOS.BOT_COBRANZA_GESTIONAR), botCobranzaController.prueba);
+router.post("/bot-cobranza/enviar", autorizar(PERMISOS.BOT_COBRANZA_GESTIONAR), botCobranzaController.enviar);
+router.get("/bot-cobranza/historial", autorizar(PERMISOS.BOT_COBRANZA_VER), botCobranzaController.historial);
 router.get("/servicios", autorizar(PERMISOS.SERVICIOS_VER), servicioController.listar);
 router.get("/servicios/:id", autorizar(PERMISOS.SERVICIOS_VER), servicioController.obtener);
 router.post("/servicios/:id/archivar", autorizar(PERMISOS.COTIZACIONES_ELIMINAR), servicioController.archivar);
@@ -175,7 +184,7 @@ router.get(
 // MAESTROS - PUNTOS DE PARTIDA
 // =========================================================
 
-router.get("/almacenes", autorizar(PERMISOS.ENTIDADES_VER, PERMISOS.COTIZACIONES_VER), almacenController.listar);
+router.get("/almacenes", autorizar(PERMISOS.ENTIDADES_VER, PERMISOS.COTIZACIONES_VER, PERMISOS.OPERACIONES_VER), almacenController.listar);
 router.post("/almacenes", autorizar(PERMISOS.ENTIDADES_CREAR), almacenController.crear);
 router.put("/almacenes/:id", autorizar(PERMISOS.ENTIDADES_CREAR), almacenController.actualizar);
 router.delete("/almacenes/:id", autorizar(PERMISOS.ENTIDADES_ELIMINAR), almacenController.eliminar);
@@ -188,7 +197,7 @@ router.post(
 
 router.get(
   "/puntos-partida",
-  autorizar(PERMISOS.ENTIDADES_VER, PERMISOS.COTIZACIONES_VER),
+  autorizar(PERMISOS.ENTIDADES_VER, PERMISOS.COTIZACIONES_VER, PERMISOS.OPERACIONES_VER),
   puntoPartidaController.listar
 );
 

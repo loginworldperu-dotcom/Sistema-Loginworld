@@ -10,14 +10,9 @@ function renderGestionUsuarios(area) {
   usuarioEditandoId = null;
   area.innerHTML = `
     <section class="usuarios-panel">
-      <header class="usuarios-header">
-        <div><span class="usuarios-eyebrow">MANTENIMIENTO</span><h1>Gestión de usuarios</h1>
-          <p>Crea cuentas y administra sus datos, rol y acceso al sistema.</p></div>
-        <span class="usuarios-admin-tag">${usuarioActual?.rol === "DEVELOPER" ? "Developer" : "Administrador"}</span>
-      </header>
       <div class="usuarios-grid">
         <section class="usuarios-card" aria-labelledby="usuarios-form-titulo">
-          <div class="usuarios-card-heading"><h2 id="usuarios-form-titulo">Nuevo usuario</h2><p id="usuarios-form-ayuda">Completa los datos para crear una cuenta.</p></div>
+          <div class="usuarios-card-heading"><h2 id="usuarios-form-titulo">Nuevo usuario</h2><p id="usuarios-form-ayuda"></p></div>
           <form id="usuarios-form">
             <label>Nombre completo<input name="nombre" type="text" maxlength="120" required autocomplete="name"></label>
             <label>Correo electrónico<input name="email" type="email" maxlength="254" required autocomplete="email"></label>
@@ -34,7 +29,7 @@ function renderGestionUsuarios(area) {
           </form>
         </section>
         <section class="usuarios-card usuarios-listado" aria-labelledby="usuarios-listado-titulo">
-          <div class="usuarios-card-heading"><h2 id="usuarios-listado-titulo">Usuarios registrados</h2><p>Los cambios se guardan en la base de datos.</p></div>
+          <div class="usuarios-card-heading"><h2 id="usuarios-listado-titulo">Usuarios registrados</h2></div>
           <label class="usuarios-buscar">Buscar por nombre o correo<input id="usuarios-busqueda" type="search" placeholder="Buscar usuario"></label>
           <p class="usuarios-aviso" id="usuarios-lista-aviso" role="status" aria-live="polite">Cargando usuarios…</p>
           <div class="usuarios-tabla-wrap"><table class="usuarios-tabla"><thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
@@ -93,7 +88,7 @@ function prepararFormularioUsuario(usuario = null) {
   form.elements.password.required = !usuario;
   document.getElementById("usuarios-estado-fila").hidden = !usuario;
   document.getElementById("usuarios-form-titulo").textContent = usuario ? "Editar usuario" : "Nuevo usuario";
-  document.getElementById("usuarios-form-ayuda").textContent = usuario ? `Actualizando ${usuario.email}` : "Completa los datos para crear una cuenta.";
+  document.getElementById("usuarios-form-ayuda").textContent = usuario ? `Actualizando ${usuario.email}` : "";
   document.getElementById("usuarios-password-ayuda").textContent = usuario ? "(dejar en blanco para conservarla)" : "(mínimo 8 caracteres)";
   document.getElementById("usuarios-guardar").textContent = usuario ? "Guardar cambios" : "Crear usuario";
   document.getElementById("usuarios-cancelar").hidden = !usuario;

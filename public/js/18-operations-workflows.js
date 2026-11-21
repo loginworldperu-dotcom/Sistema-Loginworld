@@ -114,7 +114,11 @@ async function editarOperacion(id) {
 
     ["inicio", "final", "devolucion"].forEach((punto) => {
       const campo = document.getElementById(`op_trayecto_${punto}`);
-      if (campo) campo.value = operacion.trayecto?.[`punto_${punto}`] || "";
+      if (campo) {
+        campo.value = operacion.trayecto?.[`punto_${punto}`] ||
+          cotizacionVinculada.ruta?.[`punto_${punto}`] ||
+          "";
+      }
     });
 
 

@@ -530,6 +530,10 @@ async function editarCotizacion(id) {
     ).value =
       cotizacion.numero_orden_servicio || "";
 
+    document.getElementById("cot_inicio").value = cotizacion.ruta?.punto_inicio || "";
+    document.getElementById("cot_final").value = cotizacion.ruta?.punto_final || "";
+    document.getElementById("cot_devolucion").value = cotizacion.ruta?.punto_devolucion || "";
+
     const condicionPago = condicionPagoRegistrada(cotizacion);
     cargarPagoProveedorCotizacion(cotizacion);
     const selectorCondicionPago =

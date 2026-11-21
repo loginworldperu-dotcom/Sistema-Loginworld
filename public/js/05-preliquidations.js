@@ -16,20 +16,15 @@ function renderPreliquidacion(area) {
   area.innerHTML = `
     <section class="module-page preliquidacion-page">
 
-      <header class="module-title-simple">
-        <h1>Preliquidación</h1>
-      </header>
-
       <form
         id="form-preliquidacion"
         class="maestro-form preliquidacion-form"
         onsubmit="guardarPreliquidacion(event)"
       >
-        <p id="pre_revision_info" class="pre-revision-info">Guarda un borrador y envíalo a revisión desde el menú … . ${["DEVELOPER", "ADMIN"].includes(usuarioActual?.rol) ? "Con este nivel de acceso también puedes aprobar tus propias preliquidaciones." : "Otra persona con permiso deberá aprobarlo."}</p>
+        <p id="pre_revision_info" class="pre-revision-info"></p>
         <details class="operacion-bloque" open>
           <summary>
             <span>Operación vinculada</span>
-            <small>Seleccione una operación finalizada</small>
           </summary>
 
           <div class="operacion-bloque__contenido">
@@ -46,9 +41,6 @@ function renderPreliquidacion(area) {
                 >
                   <option value="">Cargando operaciones finalizadas...</option>
                 </select>
-                <small class="preliquidacion-field-help">
-                  Solo se muestran operaciones finalizadas que aún no fueron preliquidadas.
-                </small>
               </div>
 
               <div class="maestro-form__field-group">
@@ -56,7 +48,6 @@ function renderPreliquidacion(area) {
                   Estado de revisión
                 </label>
                 <input id="pre_estado" class="maestro-form__input" value="Borrador" readonly>
-                <small class="preliquidacion-field-help">El estado cambia mediante las acciones de revisión.</small>
               </div>
             </div>
 
@@ -79,7 +70,6 @@ function renderPreliquidacion(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Ajustes económicos</span>
-            <small>Adicionales, descuentos y penalidades</small>
           </summary>
 
           <div class="operacion-bloque__contenido">
@@ -115,7 +105,6 @@ function renderPreliquidacion(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Resultado económico</span>
-            <small>Totales sin IGV para la revisión operativa</small>
           </summary>
 
           <div class="operacion-bloque__contenido">
@@ -135,13 +124,11 @@ function renderPreliquidacion(area) {
               <article class="preliquidacion-resumen__card preliquidacion-resumen__card--final">
                 <span>Venta final</span>
                 <strong id="pre_venta_final">S/ 0.00</strong>
-                <small>Total facturable antes de impuestos</small>
               </article>
 
               <article class="preliquidacion-resumen__card preliquidacion-resumen__card--final">
                 <span>Costo final</span>
                 <strong id="pre_costo_final">S/ 0.00</strong>
-                <small>Total por pagar antes de impuestos</small>
               </article>
 
               <article class="preliquidacion-resumen__card preliquidacion-resumen__card--margen">
@@ -168,7 +155,6 @@ function renderPreliquidacion(area) {
         <footer class="preliquidacion-form__actions">
           <div>
             <strong id="pre_form_titulo">Nueva preliquidación</strong>
-            <small>Los importes serán recalculados por el servidor antes de guardarse.</small>
           </div>
 
           <button

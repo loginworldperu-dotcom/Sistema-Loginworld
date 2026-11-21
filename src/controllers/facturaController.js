@@ -394,7 +394,7 @@ exports.actualizar = async (req, res) => {
     if (!factura) {
       return res.status(404).json({ mensaje: "La factura simulada no existe." });
     }
-    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(factura.estado) || factura.sunat?.enviado_en) {
+    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado) || factura.sunat?.enviado_en) {
       return res.status(409).json({
         mensaje: "La factura ya fue enviada a SUNAT y no puede modificarse.",
       });
@@ -527,8 +527,8 @@ exports.enviarSunat = async (req, res) => {
         mensaje: "La factura ya fue enviada mediante Nubefact. No se puede reenviar el mismo número por la conexión directa a SUNAT.",
       });
     }
-    if (["ACEPTADA", "OBSERVADA"].includes(factura.estado)) {
-      return res.status(409).json({ mensaje: "La factura ya fue aceptada por SUNAT." });
+    if (["ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(factura.estado)) {
+      return res.status(409).json({ mensaje: "La factura ya tiene un estado final en SUNAT y no puede reenviarse." });
     }
     if (factura.estado === "ENVIANDO") {
       return res.status(409).json({ mensaje: "La factura ya tiene un envío en curso." });
@@ -667,8 +667,8 @@ exports.enviarNubefact = async (req, res) => {
         mensaje: "La factura ya tiene un envío por la conexión directa a SUNAT. No se puede cambiar de proveedor para el mismo número.",
       });
     }
-    if (["ACEPTADA", "OBSERVADA"].includes(factura.estado)) {
-      return res.status(409).json({ mensaje: "La factura ya fue aceptada." });
+    if (["ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(factura.estado)) {
+      return res.status(409).json({ mensaje: "La factura ya tiene un estado final en SUNAT y no puede reenviarse." });
     }
     if (factura.estado === "RECHAZADA") {
       return res.status(409).json({

@@ -317,7 +317,7 @@ exports.registrarRemitente = async (req, res) => {
     }
 
     const existente = await GuiaRemision.findOne({ operacion: operacion._id });
-    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(existente?.transportista?.estado) || existente?.transportista?.sunat?.enviado_en) {
+    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(existente?.transportista?.estado) || existente?.transportista?.sunat?.enviado_en) {
       return res.status(409).json({ mensaje: "La GRE Transportista está enviada o aceptada; su información vinculada no se puede modificar." });
     }
 
@@ -451,7 +451,7 @@ exports.emitirTransportista = async (req, res) => {
     const yaEmitida = Boolean(guia.transportista?.numero);
     const fueRechazada = guia.transportista?.estado === "RECHAZADA";
 
-    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(guia.transportista?.estado)) {
+    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(guia.transportista?.estado)) {
       return res.status(409).json({
         mensaje: "La GRE Transportista ya fue enviada a SUNAT y no puede modificarse.",
       });
@@ -641,8 +641,8 @@ exports.enviarSunat = async (req, res) => {
         mensaje: "La GRE ya fue enviada mediante Nubefact. No se puede reenviar el mismo número por la conexión directa a SUNAT.",
       });
     }
-    if (["ACEPTADA", "OBSERVADA"].includes(guia.transportista.estado)) {
-      return res.status(409).json({ mensaje: "La GRE ya fue aceptada por SUNAT." });
+    if (["ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(guia.transportista.estado)) {
+      return res.status(409).json({ mensaje: "La GRE ya tiene un estado final en SUNAT y no puede reenviarse." });
     }
     if (["ENVIANDO", "INCIERTO"].includes(guia.transportista.estado)) {
       return res.status(409).json({ mensaje: "El envío de esta GRE está en curso o su resultado es incierto. Consulte el ticket o concilie el resultado antes de reintentar." });
@@ -743,8 +743,8 @@ exports.enviarNubefact = async (req, res) => {
         mensaje: "La GRE ya tiene un envío por la conexión directa a SUNAT. No se puede cambiar de proveedor para el mismo número.",
       });
     }
-    if (["ACEPTADA", "OBSERVADA"].includes(guia.transportista.estado)) {
-      return res.status(409).json({ mensaje: "La GRE ya fue aceptada." });
+    if (["ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(guia.transportista.estado)) {
+      return res.status(409).json({ mensaje: "La GRE ya tiene un estado final en SUNAT y no puede reenviarse." });
     }
     if (guia.transportista.estado === "RECHAZADA") {
       return res.status(409).json({

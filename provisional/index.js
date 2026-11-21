@@ -48,6 +48,13 @@ module.exports=function instalarProvisional(app,{reloj=Date.now}={}) {
   });
   router.delete('/contexto',(req,res)=>{sesiones.delete(req.contextoProvisional);res.json({cerrado:true});});
   function ejecutar(fn){return async(req,res)=>{try{await fn(req,res);}catch(e){res.status(e.status || 500).json({mensaje:e.status?e.message:'No fue posible confirmar el resultado. Actualice la tabla antes de reintentar.'});}};}
+  router.get('/correlativo',ejecutar(async(_req,res)=>res.json(await servicio.estadoCorrelativo())));
+  router.post('/correlativo/reiniciar',ejecutar(async(req,res)=>{
+    if(borrando || solicitudes)return res.status(409).json({mensaje:'Hay consultas o cambios en curso. Intente nuevamente.'});
+    borrando=true;
+    try {res.json(await servicio.reiniciarCorrelativo(req.body?.confirmacion));}
+    finally {borrando=false;}
+  }));
   router.get('/servicios',ejecutar(async(req,res)=>res.json(await servicio.listar({q:req.query.q || '',estado:req.query.estado || '',pagina:Number(req.query.pagina || 1)}))));
   router.post('/servicios/:origen/:id/revisar',ejecutar(async(req,res)=>{
     const datos=await servicio.consultar(req.params.origen,req.params.id);

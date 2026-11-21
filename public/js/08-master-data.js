@@ -94,22 +94,6 @@ function renderEntidades(area) {
 
   area.innerHTML = `
 
-    <div class="page-header">
-
-      <div>
-
-        <span class="eyebrow">
-          MAESTROS / CATÁLOGOS
-        </span>
-
-        <h1>
-          Registros generales
-        </h1>
-
-      </div>
-
-    </div>
-
 
 
     <div class="maestro-form">
@@ -550,9 +534,6 @@ function renderEntidades(area) {
               >
                 <option value="">Cargando clientes...</option>
               </select>
-              <small>
-                La persona quedará vinculada a este cliente.
-              </small>
             </div>
 
             <div class="maestro-form__field-group">
@@ -675,9 +656,6 @@ function renderFormularioPuntoPartida() {
             placeholder="Ej. Almacén Callao - Av. Néstor Gambetta 123"
             required
           >
-          <small>
-            Este punto aparecerá como opción en el trayecto de las cotizaciones.
-          </small>
         </div>
 
         <div class="maestro-form__actions">
@@ -722,7 +700,6 @@ function renderFormulariosTransporte() {
                 <select id="con_proveedor" class="maestro-form__input" required>
                   <option value="">Cargando proveedores...</option>
                 </select>
-                <small>El conductor quedará vinculado únicamente a este proveedor.</small>
               </div>
               <div class="maestro-form__field-group">
                 <label class="maestro-form__label" for="con_nombre">Nombre completo</label>
@@ -775,7 +752,6 @@ function renderFormulariosTransporte() {
                 <select id="uni_proveedor" class="maestro-form__input" required>
                   <option value="">Cargando proveedores...</option>
                 </select>
-                <small>La unidad quedará vinculada únicamente a este proveedor.</small>
               </div>
               <div class="maestro-form__field-group">
                 <label class="maestro-form__label" for="uni_placa">Placa del tracto</label>
@@ -872,12 +848,7 @@ function renderTablasTransporte() {
 function renderMisClientes(area) {
   cambiarTitulo("Mis clientes");
   area.innerHTML = `
-    <div class="page-header">
-      <div>
-        <span class="eyebrow">GESTIÓN COMERCIAL</span>
-        <h1>Mis clientes</h1>
-        <p>Solo se muestran los clientes registrados por tu usuario.</p>
-      </div>
+    <div class="page-header page-header--acciones">
       <button
         type="button"
         class="maestro-form__btn-submit"
@@ -919,23 +890,6 @@ function renderTablaRegistros(area) {
 
 
     area.innerHTML = `
-
-
-        <div class="page-header">
-
-    <div>
-
-        <span class="eyebrow">
-            MAESTROS / CATÁLOGOS
-        </span>
-
-        <h1>
-            BASE DE DATOS DE REGISTROS
-        </h1>
-
-    </div>
-
-</div>
 
 
 <div class="maestro-form">

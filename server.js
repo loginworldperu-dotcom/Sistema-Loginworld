@@ -9,6 +9,7 @@ const REINTENTO_CONEXION_MS = 5000;
 async function iniciarServidor() {
     try {
         await app.conectarBaseDatos();
+        require("./src/services/botCobranzaService").iniciarProgramador();
 
         app.listen(PORT, "0.0.0.0", () => {
             console.log(`🚀 Sistema en http://localhost:${PORT}/login`);

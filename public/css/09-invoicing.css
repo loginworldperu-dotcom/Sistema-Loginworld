@@ -690,3 +690,7 @@
     }
 }
 
+
+.facturacion-alerta[hidden] {
+    display: none;
+}

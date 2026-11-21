@@ -505,9 +505,11 @@ tipo_carga_otro:
     -------------------------------------------------------------
     */
 
-   //Esta parte fue modificada//
-
-// El trayecto se captura y conserva únicamente en la operación.
+    ruta: {
+      punto_inicio: document.getElementById("cot_inicio")?.value.trim() || "",
+      punto_final: document.getElementById("cot_final")?.value.trim() || "",
+      punto_devolucion: document.getElementById("cot_devolucion")?.value.trim() || "",
+    },
 
 
 

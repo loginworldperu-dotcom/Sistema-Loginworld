@@ -22,11 +22,6 @@ function renderServicios(area) {
   serviciosCache = new Map();
   area.innerHTML = `
     <section class="servicios-page">
-      <header class="servicios-header">
-        <div><span class="credito-eyebrow">GESTIÓN DE SERVICIOS</span><h1>Servicios</h1>
-        <p>Un expediente por cotización, desde la solicitud hasta sus documentos.</p></div>
-        <button type="button" class="button-refresh" onclick="cargarServicios(serviciosPagina)">Actualizar</button>
-      </header>
       <section class="servicios-panel">
         <div class="servicios-vistas" role="group" aria-label="Vista de servicios">
           <button type="button" data-vista="activos" aria-pressed="true" onclick="cambiarVistaServicios('activos')">Activos</button>
@@ -36,9 +31,9 @@ function renderServicios(area) {
         <form class="servicios-busqueda" onsubmit="event.preventDefault(); cargarServicios(1)">
           <label for="servicios-buscar">Buscar servicio</label>
           <div><input id="servicios-buscar" type="search" maxlength="100" placeholder="Orden, cliente, BL, BK, guía o factura del cliente">
-          <button type="submit" class="button-refresh">Buscar</button></div>
+          <button type="submit" class="button-refresh">Buscar</button>
+          <button type="button" class="button-refresh" onclick="cargarServicios(serviciosPagina)">Actualizar</button></div>
         </form>
-        <p id="servicios-ayuda" class="servicios-ayuda">Las acciones disponibles están en el menú … de cada fila.</p>
         <div class="servicios-tabla-wrap"><table class="servicios-tabla">
           <thead><tr><th>Servicio / cotización</th><th>Cliente</th><th>Avance</th><th>Documentos</th><th class="servicios-acciones-col">Acciones</th></tr></thead>
           <tbody id="servicios-tabla-body"></tbody>
@@ -122,10 +117,6 @@ async function cargarServicios(pagina = 1) {
   tabla.innerHTML = '<tr><td colspan="5" class="servicios-vacio">Cargando servicios...</td></tr>';
   document.getElementById("servicios-anterior").disabled = true;
   document.getElementById("servicios-siguiente").disabled = true;
-  document.getElementById("servicios-ayuda").textContent = serviciosVista === "papelera"
-    ? "Las cotizaciones eliminadas se conservan aquí y se pueden restaurar desde … ."
-    : serviciosVista === "archivados" ? "Los expedientes archivados conservan sus operaciones y documentos. Puedes restaurarlos desde … ."
-      : "Las acciones disponibles están en el menú … de cada fila.";
   try {
     const params = new URLSearchParams({ vista: serviciosVista, pagina: String(pagina), q: document.getElementById("servicios-buscar").value.trim() });
     const respuesta = await api(`/api/servicios?${params}`);

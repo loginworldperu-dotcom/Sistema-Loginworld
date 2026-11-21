@@ -534,6 +534,11 @@
     background: var(--accent-soft);
 }
 
+.guia-estado--anulada {
+    color: #a03333;
+    background: var(--red-soft);
+}
+
 .guia-estado {
     color: #08734a;
     background: var(--green-soft);
@@ -638,3 +643,7 @@
 }
 
 
+
+.guia-alerta[hidden] {
+    display: none;
+}

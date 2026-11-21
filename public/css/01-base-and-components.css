@@ -732,24 +732,106 @@ Y dejamos preparadas las clases nuevas que iremos usando.
 }
 
 .module-title-simple {
+    display: flex;
+    align-items: center;
+    min-height: 128px;
     margin: 0 0 20px;
-    padding: 0 0 12px;
-    border-bottom: 2px solid var(--accent);
+    padding: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    background: var(--primary);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
 }
 
 .module-title-simple--inset {
-    margin: 0 26px;
-    padding-top: 24px;
+    margin: 0 26px 20px;
 }
 
-.module-title-simple h1,
-.module-title-simple h2 {
+.module-title-simple__heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.module-title-simple__icon {
+    display: grid;
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--white);
+}
+
+.module-title-simple__icon svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.module-title-simple h1 {
     margin: 0;
-    color: var(--primary);
-    font-size: clamp(1.25rem, 2vw, 1.65rem);
+    color: var(--white);
+    font-size: clamp(1.45rem, 2.3vw, 2rem);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.15;
     letter-spacing: 0;
+}
+
+.module-listado-colapsable {
+    margin-top: 0 !important;
+    margin-bottom: 20px;
+}
+
+.module-listado-colapsable > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 16px 20px;
+    color: var(--primary);
+    background: var(--white);
+    cursor: pointer;
+    list-style: none;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.module-listado-colapsable > summary::-webkit-details-marker {
+    display: none;
+}
+
+.module-listado-colapsable > summary::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(45deg);
+    transition: transform 160ms ease;
+}
+
+.module-listado-colapsable[open] > summary {
+    border-bottom: 1px solid var(--border);
+}
+
+.module-listado-colapsable[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+.module-listado-colapsable__acciones {
+    display: flex;
+    justify-content: flex-end;
+    padding: 16px 20px 0;
 }
 
 

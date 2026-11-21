@@ -7,190 +7,12 @@ function renderMantenimiento(area) {
 
 function renderInicio(area) {
 
-  cambiarTitulo(
-    "Panel de control"
-  );
-
-
-  const fechaInicio =
-    new Intl.DateTimeFormat(
-      "es-PE",
-      {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }
-    ).format(new Date());
-
-  const fechaInicioVisible =
-    fechaInicio.charAt(0).toUpperCase() +
-    fechaInicio.slice(1);
-
-  const horaInicio = new Date().getHours();
-  const saludoInicio = horaInicio < 12
-    ? "Buenos días"
-    : horaInicio < 19
-      ? "Buenas tardes"
-      : "Buenas noches";
-  const nombreInicio = esc(
-    usuarioActual?.nombre ||
-    usuarioActual?.email?.split("@")[0] ||
-    "equipo"
-  );
-  const vistaInicioOperativa = ["OPERACIONES", "JEFE_OPERACIONES"].includes(
-    String(usuarioActual?.rol || "").toUpperCase()
-  );
+  cambiarTitulo("Inicio");
 
 
   area.innerHTML = `
 
     <section class="home-dashboard">
-
-
-      <!-- ================================================= -->
-      <!-- BIENVENIDA -->
-      <!-- ================================================= -->
-
-      <div class="home-welcome">
-
-
-        <div class="home-welcome__content">
-
-          <div class="home-welcome__meta">
-
-            <span class="home-welcome__eyebrow">
-              <i aria-hidden="true"></i>
-              LOGIN WORLD · CONTROL LOGÍSTICO
-            </span>
-
-            <time datetime="${new Date().toISOString().slice(0, 10)}">
-              ${esc(fechaInicioVisible)}
-            </time>
-
-          </div>
-
-
-          <h1>
-            ${saludoInicio},
-            <span>${nombreInicio}.</span>
-          </h1>
-
-
-          <p>
-            Todo el flujo de tu operación, ordenado en un solo lugar.
-            Revisa las prioridades del día o continúa exactamente donde lo dejaste.
-          </p>
-
-
-          <div class="home-welcome__actions">
-
-
-            <button
-              type="button"
-              class="home-btn home-btn--primary"
-              onclick="mostrarModulo('cotizaciones')"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14M5 12h14"></path>
-              </svg>
-              Nueva cotización
-            </button>
-
-
-            <button
-              type="button"
-              class="home-btn home-btn--secondary"
-              onclick="mostrarModulo('operaciones')"
-            >
-              Ir a operaciones
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 18 6-6-6-6"></path>
-              </svg>
-            </button>
-
-
-            <button
-              type="button"
-              class="home-btn home-btn--ghost"
-              onclick="mostrarModulo('entidades')"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 6h16M4 12h16M4 18h10"></path>
-              </svg>
-              Registros
-            </button>
-
-
-          </div>
-
-
-          <div class="home-welcome__metrics" aria-label="Resumen del sistema">
-
-            <span>
-              <strong>05</strong>
-              <small>Etapas conectadas</small>
-            </span>
-
-            <span>
-              <strong>06</strong>
-              <small>Módulos disponibles</small>
-            </span>
-
-            <span>
-              <strong>24/7</strong>
-              <small>Visibilidad operativa</small>
-            </span>
-
-          </div>
-
-
-        </div>
-
-
-
-        <div class="home-welcome__visual">
-
-
-          <span class="home-visual-chip home-visual-chip--top">
-            <i aria-hidden="true"></i>
-            Flujo conectado
-          </span>
-
-
-          <div class="home-command-card">
-
-            <div class="home-command-card__top">
-              <span>CADENA OPERATIVA</span>
-              <i aria-hidden="true"></i>
-            </div>
-
-            <img
-              src="/img/logo-empresa.png"
-              alt="LoginWorld"
-              class="home-command-card__logo"
-            >
-
-            <div class="home-command-card__route" aria-hidden="true">
-              <span class="is-active"><b>01</b><small>Cotizar</small></span>
-              <i></i>
-              <span class="is-active"><b>02</b><small>Operar</small></span>
-              <i></i>
-              <span class="is-active"><b>03</b><small>Cerrar</small></span>
-            </div>
-
-          </div>
-
-
-          <span class="home-visual-chip home-visual-chip--bottom">
-            <b>●</b>
-            Sistema operativo
-          </span>
-
-
-        </div>
-
-
-      </div>
 
 
 
@@ -210,10 +32,6 @@ function renderInicio(area) {
             <h2 id="home-services-title">
               Servicios que requieren atención
             </h2>
-
-            <p>
-              Consulta el estado real de cada servicio y cambia de vista usando las tarjetas.
-            </p>
           </div>
 
 
@@ -254,7 +72,6 @@ function renderInicio(area) {
           >
             <span>Servicios por atender</span>
             <strong id="home-services-attention">—</strong>
-            <small>Requieren completar una acción</small>
           </button>
 
           <button
@@ -266,7 +83,6 @@ function renderInicio(area) {
           >
             <span>Servicios para hoy</span>
             <strong id="home-services-today">—</strong>
-            <small>Programados para el día</small>
           </button>
 
           <button
@@ -278,7 +94,6 @@ function renderInicio(area) {
           >
             <span>Próximos servicios</span>
             <strong id="home-services-next">—</strong>
-            <small>Programados después de hoy</small>
           </button>
 
           <button
@@ -290,9 +105,6 @@ function renderInicio(area) {
           >
             <span>Servicios concluidos</span>
             <strong id="home-services-completed">—</strong>
-            <small>${vistaInicioOperativa
-              ? "Completaron la fase de operaciones"
-              : "Completaron todas las fases"}</small>
           </button>
 
           <button
@@ -304,35 +116,9 @@ function renderInicio(area) {
           >
             <span>Todos los servicios</span>
             <strong id="home-services-all">—</strong>
-            <small>Vista completa del historial</small>
           </button>
 
         </div>
-
-
-        <section class="home-week" id="home-week" data-day="" aria-labelledby="home-week-title">
-          <header>
-            <div>
-              <span>Agenda operativa</span>
-              <h3 id="home-week-title">Programación por días</h3>
-            </div>
-            <small>Semana actual · lunes a viernes</small>
-          </header>
-          <div class="home-week__days" role="group" aria-label="Filtrar por día de la semana">
-            ${[
-              [1, "Lunes"],
-              [2, "Martes"],
-              [3, "Miércoles"],
-              [4, "Jueves"],
-              [5, "Viernes"],
-            ].map(([dia, etiqueta]) => `
-              <button type="button" data-week-day="${dia}" aria-pressed="false" onclick="aplicarDiaProgramacionInicio(${dia})">
-                <span>${etiqueta}</span>
-                <strong id="home-week-day-${dia}">0</strong>
-              </button>
-            `).join("")}
-          </div>
-        </section>
 
 
         <div class="home-services__toolbar">
@@ -351,11 +137,20 @@ function renderInicio(area) {
           </label>
 
           <div class="home-services__filters" aria-label="Filtros de servicios">
+            <label class="home-services__filter" for="home-services-date-filter">
+              <span>Fecha</span>
+              <input
+                id="home-services-date-filter"
+                type="date"
+                onchange="aplicarFechaServiciosInicio()"
+              >
+            </label>
+
             <label class="home-services__filter" for="home-services-period-filter">
               <span>Período</span>
               <select
                 id="home-services-period-filter"
-                onchange="limpiarDiaProgramacionInicio(); renderTablaResumenServiciosInicio()"
+                onchange="limpiarFechaServiciosInicio(); renderTablaResumenServiciosInicio()"
               >
                 <option value="TODOS">Cualquier fecha</option>
                 <option value="DIA">Hoy</option>
@@ -851,8 +646,6 @@ function actualizarMetricasResumenServiciosInicio() {
     const elemento = document.getElementById(id);
     if (elemento) elemento.textContent = String(valor);
   });
-
-  actualizarProgramacionSemanalInicio();
 }
 
 
@@ -899,40 +692,17 @@ function fechaLocalDesdeClaveInicio(claveFecha) {
 }
 
 
-function coincideDiaProgramacionInicio(claveFecha, dia, referencia = new Date()) {
-  if (!dia) return true;
-  const fecha = fechaLocalDesdeClaveInicio(claveFecha);
-  return Boolean(
-    fecha &&
-    fecha.getDay() === Number(dia) &&
-    coincidePeriodoServicioInicio(claveFecha, "SEMANA", referencia)
-  );
-}
-
-
-function actualizarProgramacionSemanalInicio() {
-  for (let dia = 1; dia <= 5; dia += 1) {
-    const cantidad = resumenServiciosInicioCache.filter((servicio) =>
-      coincideDiaProgramacionInicio(servicio.fecha.clave, dia)
-    ).length;
-    const contador = document.getElementById(`home-week-day-${dia}`);
-    if (contador) contador.textContent = String(cantidad);
-  }
-}
-
-
-function aplicarDiaProgramacionInicio(dia) {
-  const semana = document.getElementById("home-week");
+function aplicarFechaServiciosInicio() {
+  const fecha = document.getElementById("home-services-date-filter");
   const periodo = document.getElementById("home-services-period-filter");
-  if (semana) semana.dataset.day = String(dia);
-  if (periodo) periodo.value = "SEMANA";
+  if (fecha?.value && periodo) periodo.value = "TODOS";
   renderTablaResumenServiciosInicio();
 }
 
 
-function limpiarDiaProgramacionInicio() {
-  const semana = document.getElementById("home-week");
-  if (semana) semana.dataset.day = "";
+function limpiarFechaServiciosInicio() {
+  const fecha = document.getElementById("home-services-date-filter");
+  if (fecha) fecha.value = "";
 }
 
 
@@ -987,7 +757,7 @@ function limpiarFiltrosServiciosInicio() {
   if (periodo) periodo.value = "TODOS";
   if (cliente) cliente.value = "TODOS";
   if (estado) estado.value = "TODOS";
-  limpiarDiaProgramacionInicio();
+  limpiarFechaServiciosInicio();
   renderTablaResumenServiciosInicio();
 }
 
@@ -1000,7 +770,8 @@ function renderTablaResumenServiciosInicio() {
     ?.value || "TODOS";
   const clienteSeleccionado = document.getElementById("home-services-client-filter")
     ?.value || "TODOS";
-  const diaProgramacion = document.getElementById("home-week")?.dataset.day || "";
+  const fechaSeleccionada = document.getElementById("home-services-date-filter")
+    ?.value || "";
   const busqueda = normalizarTextoCotizacion(
     document.getElementById("home-services-search")?.value || ""
   );
@@ -1024,7 +795,7 @@ function renderTablaResumenServiciosInicio() {
       if (!coincidePeriodoServicioInicio(servicio.fecha.clave, periodo)) {
         return false;
       }
-      if (!coincideDiaProgramacionInicio(servicio.fecha.clave, diaProgramacion)) {
+      if (fechaSeleccionada && servicio.fecha.clave !== fechaSeleccionada) {
         return false;
       }
       if (
@@ -1059,11 +830,8 @@ function renderTablaResumenServiciosInicio() {
   }
 
 
-  document.querySelectorAll("[data-week-day]").forEach((boton) => {
-    const activo = boton.dataset.weekDay === String(diaProgramacion);
-    boton.classList.toggle("is-active", activo);
-    boton.setAttribute("aria-pressed", String(activo));
-  });
+  document.getElementById("home-services-date-filter")
+    ?.classList.toggle("is-active", Boolean(fechaSeleccionada));
 
   if (!servicios.length) {
     const mensajesVacios = {

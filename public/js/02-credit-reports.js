@@ -7,9 +7,6 @@ function renderReporteVentasCredito(area, opciones = {}) {
 
   area.innerHTML = `
     <section class="credito-page">
-      <header class="module-title-simple">
-        <h1>${modoReporteCobros ? "Cobros de clientes" : "Cuentas por cobrar"}</h1>
-      </header>
 
       <div class="credito-kpis" aria-label="Resumen de cartera">
         <article class="credito-kpi credito-kpi--principal">
@@ -20,12 +17,10 @@ function renderReporteVentasCredito(area, opciones = {}) {
         <article class="credito-kpi credito-kpi--vigente">
           <span>Cartera vigente</span>
           <strong id="credito_kpi_vigente">S/ 0.00</strong>
-          <small>Incluye próximos vencimientos</small>
         </article>
         <article class="credito-kpi credito-kpi--proxima">
           <span>Vence en 7 días</span>
           <strong id="credito_kpi_por_vencer">S/ 0.00</strong>
-          <small>Prioridad de seguimiento</small>
         </article>
         <article class="credito-kpi credito-kpi--vencida">
           <span>Cartera vencida</span>
@@ -38,7 +33,7 @@ function renderReporteVentasCredito(area, opciones = {}) {
         <header class="credito-cartera__header">
           <div>
             <span class="credito-eyebrow">DETALLE DE CARTERA</span>
-            <h2>${modoReporteCobros ? "Facturas y saldos" : "Servicios vendidos a crédito"}</h2>
+            ${modoReporteCobros ? "<h2>Facturas y saldos</h2>" : ""}
           </div>
           <span id="credito_resultados" class="credito-resultados">Cargando...</span>
         </header>
@@ -94,10 +89,6 @@ function renderReporteVentasCredito(area, opciones = {}) {
           </tbody>
         </table>
         </div>
-
-        <p class="credito-nota">
-          El saldo descuenta los pagos del cliente y los depósitos de detracción registrados. Anular un registro corrige el saldo y conserva su historial.
-        </p>
       </section>
       ${tienePermiso("COBROS_VER") ? detalleCobrosHtml() : ""}
     </section>

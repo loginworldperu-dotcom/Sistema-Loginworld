@@ -673,6 +673,7 @@ svg {
     }
 
     .module-header,
+    .module-title-simple,
     .cotizacion-hero,
     .operacion-form__header,
     .preliquidacion-hero {
@@ -750,10 +751,32 @@ svg {
     }
 
     .home-welcome,
+    .module-title-simple,
     .cotizacion-hero,
     .operacion-form__header,
     .preliquidacion-hero {
         border-radius: 16px;
+    }
+
+    .module-title-simple {
+        min-height: 104px;
+        padding-top: 24px;
+        padding-bottom: 24px;
+    }
+
+    .module-title-simple__icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+    }
+
+    .module-title-simple__icon svg {
+        width: 23px;
+        height: 23px;
+    }
+
+    .module-title-simple h1 {
+        font-size: 1.25rem;
     }
 }
 

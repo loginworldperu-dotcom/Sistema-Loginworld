@@ -197,7 +197,6 @@ function renderAlertasOperaciones() {
           <div>
             <span class="eyebrow">NUEVAS COTIZACIONES ACEPTADAS</span>
             <h3>Servicios listos para iniciar</h3>
-            <p>Revise la cotización y continúe con el registro operativo.</p>
           </div>
           <span class="alertas-operaciones-modulo__total">
             ${alertasOperacionesCache.length}

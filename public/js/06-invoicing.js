@@ -34,18 +34,15 @@ function renderFacturacion(area) {
 
   area.innerHTML = `
     <section class="module-page facturacion-page">
-      <header class="module-title-simple">
-        <h1>Facturación</h1>
-      </header>
 
-      <div id="fac_sunat_estado_config" class="facturacion-alerta" role="status">
+      <div id="fac_sunat_estado_config" class="facturacion-alerta" role="status" hidden>
         <strong>Integración SUNAT</strong>
         <span>
           Verificando certificado y credenciales de emisión...
         </span>
       </div>
 
-      <div id="fac_nubefact_estado_config" class="facturacion-alerta facturacion-alerta--nubefact" role="status">
+      <div id="fac_nubefact_estado_config" class="facturacion-alerta facturacion-alerta--nubefact" role="status" hidden>
         <strong>Integración Nubefact</strong>
         <span>Verificando ruta y token...</span>
       </div>
@@ -58,7 +55,6 @@ function renderFacturacion(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Servicio aprobado</span>
-            <small>Una preliquidación por factura</small>
           </summary>
 
           <div class="operacion-bloque__contenido">
@@ -75,9 +71,6 @@ function renderFacturacion(area) {
                 >
                   <option value="">Cargando servicios aprobados...</option>
                 </select>
-                <small class="facturacion-field-help">
-                  Solo se muestran preliquidaciones aprobadas que todavía no fueron facturadas.
-                </small>
               </div>
 
               <div class="maestro-form__field-group">
@@ -112,7 +105,6 @@ function renderFacturacion(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Importes y detracción</span>
-            <small>Cálculo previo a la generación del PDF</small>
           </summary>
 
           <div class="operacion-bloque__contenido">
@@ -120,17 +112,14 @@ function renderFacturacion(area) {
               <article class="facturacion-calculo-card">
                 <span>Valor de venta</span>
                 <strong id="fac_subtotal" data-valor="0">S/ 0.00</strong>
-                <small>Venta final aprobada</small>
               </article>
               <article class="facturacion-calculo-card">
                 <span>IGV 18%</span>
                 <strong id="fac_igv" data-valor="0">S/ 0.00</strong>
-                <small>Calculado por el servidor</small>
               </article>
               <article class="facturacion-calculo-card facturacion-calculo-card--total">
                 <span>Importe total</span>
                 <strong id="fac_total" data-valor="0">S/ 0.00</strong>
-                <small>Total del comprobante</small>
               </article>
               <article class="facturacion-calculo-card facturacion-calculo-card--detraccion">
                 <span>Detracción estimada</span>
@@ -148,7 +137,6 @@ function renderFacturacion(area) {
                 >
                 <span>
                   <strong>Aplicar detracción</strong>
-                  <small>Código 027 · Transporte de carga</small>
                 </span>
               </label>
 
@@ -165,9 +153,6 @@ function renderFacturacion(area) {
                   value="0"
                   readonly
                 >
-                <small class="facturacion-field-help">
-                  Se toma el mayor de los valores 02 y 03. Verifique los importes de ruta y vehículo con la tabla MTC vigente.
-                </small>
               </div>
 
               <div class="maestro-form__field-group">
@@ -198,7 +183,6 @@ function renderFacturacion(area) {
                   value="4"
                   readonly
                 >
-                <small class="facturacion-field-help">Tasa SUNAT fija para el código 027.</small>
               </div>
             </div>
 
@@ -422,6 +406,8 @@ function textoEstadoFactura(factura) {
     ACEPTADA: "Aceptada por SUNAT",
     OBSERVADA: "Aceptada con observación",
     RECHAZADA: "Rechazada por SUNAT",
+    ANULADA: "Anulada por SUNAT",
+    CANCELADA: "Cancelada en SUNAT",
     ERROR: "Error de envío",
   }[estado] || estado || "---";
 }
@@ -454,10 +440,10 @@ function renderTablaFacturas() {
     const enviadaDirecta = Boolean(factura.sunat?.enviado_en);
     const puedeEnviar = Boolean(configuracionNubefactCache?.lista) &&
       ["BORRADOR", "ERROR"].includes(factura.estado) && !enviadaDirecta;
-    const puedeEditar = !["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(factura.estado) &&
+    const puedeEditar = !["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado) &&
       !enviadaDirecta && !enviadaNubefact;
     const puedeConsultar = enviadaNubefact && ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(factura.estado);
-    const tieneArtefactos = enviadaNubefact && ["ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(factura.estado);
+    const tieneArtefactos = enviadaNubefact && ["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado);
     return `
     <tr>
       <td><strong>${esc(factura.numero || "---")}</strong></td>
@@ -498,7 +484,7 @@ function renderTablaFacturas() {
           ${["BORRADOR", "ERROR"].includes(factura.estado) && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="enviarFacturaSunat('${esc(factura._id)}')">SUNAT directo</button>` : ""}
           ${puedeConsultar ? `<button class="maestro-listado__btn-action nubefact-action" type="button" onclick="consultarFacturaNubefact('${esc(factura._id)}')">Actualizar Nubefact</button>` : ""}
           ${tieneArtefactos ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoFacturaNubefact('${esc(factura._id)}','pdf')">PDF Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoFacturaNubefact('${esc(factura._id)}','xml')">XML Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoFacturaNubefact('${esc(factura._id)}','cdr')">CDR Nubefact</button>` : ""}
-          ${["ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(factura.estado) && factura.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/facturas/${esc(factura._id)}/sunat/cdr', true)">CDR</button>` : ""}
+          ${["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado) && factura.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/facturas/${esc(factura._id)}/sunat/cdr', true)">CDR</button>` : ""}
         </div>
       </td>
     </tr>

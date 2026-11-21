@@ -723,6 +723,7 @@ async function cargarDatosCotizacion() {
       ? puntosPartida
       : [];
     almacenesCache = Array.isArray(almacenes) ? almacenes : [];
+    renderCatalogosTrayectoCotizacion();
 
 
 
@@ -845,6 +846,34 @@ async function cargarDatosCotizacion() {
 
   }
 
+}
+
+function renderCatalogosTrayectoCotizacion() {
+  const datalist = document.getElementById("cot_puntos_partida");
+  if (datalist) {
+    datalist.innerHTML = puntosPartidaCache
+      .map((punto) => `<option value="${esc(punto.punto_partida || "")}"></option>`)
+      .join("");
+  }
+
+  const opcionesAlmacen = `
+    <option value="">Almacén guardado (opcional)</option>
+    ${almacenesCache.map((almacen) => `
+      <option value="${esc(almacen._id)}">${esc(almacen.nombre)} · ${esc(almacen.ubicacion)}</option>
+    `).join("")}
+  `;
+
+  ["inicio", "final", "devolucion"].forEach((punto) => {
+    const selector = document.getElementById(`cot_almacen_${punto}`);
+    if (selector) selector.innerHTML = opcionesAlmacen;
+  });
+}
+
+function seleccionarAlmacenCotizacion(punto) {
+  const almacenId = document.getElementById(`cot_almacen_${punto}`)?.value;
+  const almacen = almacenesCache.find((item) => String(item._id) === String(almacenId));
+  const campo = document.getElementById(`cot_${punto}`);
+  if (campo && almacen) campo.value = almacen.ubicacion || almacen.nombre || "";
 }
 
 

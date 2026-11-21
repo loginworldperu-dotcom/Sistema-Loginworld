@@ -27,9 +27,6 @@ function renderBI(area) {
 
   area.innerHTML = `
     <section class="module-page bi-page">
-      <header class="module-title-simple">
-        <h1>BI y reportes</h1>
-      </header>
 
       <section class="bi-toolbar" aria-label="Filtros del reporte">
         <div class="bi-toolbar__intro">
@@ -103,7 +100,6 @@ function renderBI(area) {
             <div>
               <span class="bi-eyebrow">EVOLUCIÓN</span>
               <h2>Facturación y utilidad mensual</h2>
-              <p>Montos expresados sin IGV para una comparación homogénea.</p>
             </div>
             <div class="bi-legend" aria-label="Leyenda">
               <span><i class="bi-legend__facturado"></i>Facturado</span>
@@ -118,7 +114,6 @@ function renderBI(area) {
             <div>
               <span class="bi-eyebrow">CONVERSIÓN</span>
               <h2>Embudo operativo</h2>
-              <p>Avance de las cotizaciones creadas en el período.</p>
             </div>
           </header>
           <div id="bi_embudo" class="bi-funnel"></div>
@@ -146,7 +141,6 @@ function renderBI(area) {
             <div>
               <span class="bi-eyebrow">ATENCIÓN REQUERIDA</span>
               <h2>Alertas de gestión</h2>
-              <p>Puntos del proceso que necesitan seguimiento.</p>
             </div>
           </header>
           <div id="bi_alertas" class="bi-alerts"></div>
@@ -159,7 +153,6 @@ function renderBI(area) {
             <div>
               <span class="bi-eyebrow">COMERCIAL</span>
               <h2>Principales clientes</h2>
-              <p>Ranking por venta reconocida dentro del período.</p>
             </div>
           </header>
           <div id="bi_top_clientes" class="bi-ranking"></div>
@@ -170,7 +163,6 @@ function renderBI(area) {
             <div>
               <span class="bi-eyebrow">OPERACIÓN</span>
               <h2>Rutas con mayor valor</h2>
-              <p>Trayectos ordenados por volumen económico.</p>
             </div>
           </header>
           <div id="bi_top_rutas" class="bi-ranking"></div>
@@ -182,7 +174,6 @@ function renderBI(area) {
           <div>
             <span class="bi-eyebrow">TRAZABILIDAD</span>
             <h2>Detalle por servicio</h2>
-            <p>Consulta el estado y la rentabilidad de cada orden.</p>
           </div>
           <div class="bi-detail-filters">
             <label>
@@ -230,7 +221,6 @@ function renderBI(area) {
         </div>
         <footer class="bi-detail-footer">
           <span id="bi_detalle_total">0 servicios</span>
-          <small>Los importes financieros se presentan sin IGV.</small>
         </footer>
       </section>
     </section>

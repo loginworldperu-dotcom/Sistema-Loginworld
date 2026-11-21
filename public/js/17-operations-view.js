@@ -1,14 +1,10 @@
 function renderOperaciones(area) {
 
-  cambiarTitulo("TRACKING DE LA OPERACIÓN");
+  cambiarTitulo("Tracking de la operación");
 
   area.innerHTML = `
 
     <section class="maestro-form operacion-form-shell">
-
-      <header class="module-title-simple module-title-simple--inset">
-        <h2>TRACKING DE LA OPERACIÓN</h2>
-      </header>
 
       <section
         id="op_cotizaciones_pendientes"
@@ -30,13 +26,10 @@ function renderOperaciones(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Información principal</span>
-            <small>Orden de servicio, cotización y fechas</small>
           </summary>
           <div class="operacion-bloque__contenido">
 
         <div class="maestro-form__grid operacion-principal-grid">
-
-          <div class="maestro-form__column">
 
             <div class="maestro-form__field-group">
 
@@ -79,51 +72,6 @@ function renderOperaciones(area) {
             <div class="maestro-form__field-group">
 
               <label class="maestro-form__label">
-                Proveedor asignado
-              </label>
-
-              <select
-                id="op_proveedor"
-                class="maestro-form__select"
-                required
-                disabled
-              >
-
-                <option value="">
-                  Seleccione un proveedor
-                </option>
-
-              </select>
-
-              <small>El proveedor se registra y corrige desde Cotizaciones.</small>
-
-            </div>
-
-
-            <div class="maestro-form__field-group">
-
-              <label class="maestro-form__label" for="op_subproveedor_busqueda">
-                Subproveedor
-              </label>
-
-              <input
-                type="search"
-                id="op_subproveedor_busqueda"
-                class="maestro-form__input"
-                list="op_subproveedores_lista"
-                placeholder="Escriba el nombre o RUC"
-                oninput="seleccionarSubproveedorOperacion()"
-              >
-              <input type="hidden" id="op_sub_proveedor_ruc">
-              <datalist id="op_subproveedores_lista"></datalist>
-              <small>Seleccione de la lista o escriba las primeras palabras.</small>
-
-            </div>
-
-
-            <div class="maestro-form__field-group">
-
-              <label class="maestro-form__label">
                 Estado
               </label>
 
@@ -148,66 +96,97 @@ function renderOperaciones(area) {
 
             </div>
 
-          </div>
-
-
-          <div class="maestro-form__column">
 
             <div class="maestro-form__field-group">
 
               <label class="maestro-form__label">
-                Fecha y hora de inicio del servicio
+                Proveedor asignado
               </label>
 
-              <input
-                type="datetime-local"
-                id="op_inicio"
-                class="maestro-form__input"
-                aria-describedby="op_inicio_ayuda"
+              <select
+                id="op_proveedor"
+                class="maestro-form__select"
                 required
+                disabled
               >
 
-              <small id="op_inicio_ayuda">
-                Define la programación del servicio desde Operaciones.
-              </small>
+                <option value="">
+                  Seleccione un proveedor
+                </option>
+
+              </select>
 
             </div>
 
-            <div class="maestro-form__field-group">
-              <label class="maestro-form__label" for="op_trayecto_inicio">Punto de partida</label>
-              <input type="text" id="op_trayecto_inicio" class="maestro-form__input" placeholder="Origen del servicio">
-            </div>
 
-            <div class="maestro-form__field-group">
-              <label class="maestro-form__label" for="op_trayecto_final">Punto de llegada</label>
-              <input type="text" id="op_trayecto_final" class="maestro-form__input" placeholder="Destino del servicio">
-            </div>
+            <div class="maestro-form__field-group operacion-principal-grid__subproveedor">
 
-            <div class="maestro-form__field-group">
-              <label class="maestro-form__label" for="op_trayecto_devolucion">Punto de devolución</label>
-              <input type="text" id="op_trayecto_devolucion" class="maestro-form__input" placeholder="Opcional">
-            </div>
-
-
-            <div class="maestro-form__field-group">
-
-              <label class="maestro-form__label">
-                Fecha y hora de término del servicio
+              <label class="maestro-form__label" for="op_subproveedor_busqueda">
+                Subproveedor
               </label>
 
               <input
-                type="datetime-local"
-                id="op_fin"
+                type="search"
+                id="op_subproveedor_busqueda"
                 class="maestro-form__input"
+                list="op_subproveedores_lista"
+                placeholder="Escriba el nombre o RUC"
+                oninput="seleccionarSubproveedorOperacion()"
               >
+              <input type="hidden" id="op_sub_proveedor_ruc">
+              <datalist id="op_subproveedores_lista"></datalist>
 
             </div>
 
-
-          </div>
 
         </div>
 
+        <div class="operacion-fechas-grid">
+          <div class="maestro-form__field-group">
+            <label class="maestro-form__label" for="op_inicio">Fecha y hora de inicio del servicio</label>
+            <input type="datetime-local" id="op_inicio" class="maestro-form__input" required>
+          </div>
+          <div class="maestro-form__field-group">
+            <label class="maestro-form__label" for="op_fin">Fecha y hora de término del servicio</label>
+            <input type="datetime-local" id="op_fin" class="maestro-form__input">
+          </div>
+        </div>
+
+          </div>
+        </details>
+
+
+        <details class="operacion-bloque" open>
+          <summary>
+            <span>Trayecto del servicio</span>
+          </summary>
+          <div class="operacion-bloque__contenido">
+            <p class="field-help">El trayecto de Cotizaciones se carga automáticamente. Si quedó pendiente, complétalo aquí.</p>
+            <div class="form-grid form-grid--3">
+              <div class="form-field">
+                <label for="op_trayecto_inicio">Punto de partida</label>
+                <select id="op_almacen_inicio" onchange="seleccionarAlmacenOperacion('inicio')">
+                  <option value="">Almacén guardado (opcional)</option>
+                </select>
+                <input id="op_trayecto_inicio" type="text" list="op_puntos_partida" placeholder="Escriba o seleccione un punto">
+                <datalist id="op_puntos_partida"></datalist>
+              </div>
+              <div class="form-field">
+                <label for="op_trayecto_final">Punto de llegada</label>
+                <select id="op_almacen_final" onchange="seleccionarAlmacenOperacion('final')">
+                  <option value="">Almacén guardado (opcional)</option>
+                </select>
+                <input id="op_trayecto_final" type="text" list="op_puntos_partida" placeholder="Escriba o seleccione un punto">
+              </div>
+              <div class="form-field">
+                <label for="op_trayecto_devolucion">Punto de devolución</label>
+                <select id="op_almacen_devolucion" onchange="seleccionarAlmacenOperacion('devolucion')">
+                  <option value="">Almacén guardado (opcional)</option>
+                </select>
+                <input id="op_trayecto_devolucion" type="text" list="op_puntos_partida" placeholder="Opcional">
+              </div>
+            </div>
+            <button id="btn-nuevo-almacen-operacion" class="registro-rapido-inline" type="button" onclick="abrirRegistroRapido('OPERACION', 'ALMACEN')">+ Nuevo almacén</button>
           </div>
         </details>
 
@@ -222,7 +201,6 @@ function renderOperaciones(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Datos del conductor</span>
-            <small>Contacto, documento y licencia</small>
           </summary>
           <div class="operacion-bloque__contenido">
 
@@ -239,7 +217,6 @@ function renderOperaciones(area) {
               oninput="seleccionarConductorOperacion()"
             >
             <datalist id="op_conductores_lista"></datalist>
-            <small>Solo se muestran conductores vinculados al proveedor o subproveedor seleccionado.</small>
             <button type="button" class="registro-rapido-inline" onclick="abrirRegistroRapido('operaciones', 'CONDUCTOR')">+ AGREGAR CONDUCTOR</button>
           </div>
 
@@ -324,7 +301,6 @@ function renderOperaciones(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Datos de la unidad</span>
-            <small>Tracto, carreta y monitoreo GPS</small>
           </summary>
           <div class="operacion-bloque__contenido">
 
@@ -341,7 +317,6 @@ function renderOperaciones(area) {
               oninput="seleccionarUnidadOperacion()"
             >
             <datalist id="op_unidades_lista"></datalist>
-            <small>Solo se muestran unidades vinculadas al proveedor o subproveedor seleccionado.</small>
             <button
               type="button"
               class="registro-rapido-inline"
@@ -508,7 +483,6 @@ function renderOperaciones(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Registro de horas extras</span>
-            <small>Tiempo adicional empleado en el servicio</small>
           </summary>
           <div class="operacion-bloque__contenido">
 
@@ -527,8 +501,6 @@ function renderOperaciones(area) {
                 step="0.5"
               >
 
-              <small>Puede registrar fracciones de media hora.</small>
-
             </div>
 
           </div>
@@ -542,7 +514,6 @@ function renderOperaciones(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Incidencias</span>
-            <small>Eventos, demoras o situaciones imprevistas</small>
           </summary>
           <div class="operacion-bloque__contenido">
 
@@ -569,7 +540,6 @@ function renderOperaciones(area) {
         <details class="operacion-bloque" open>
           <summary>
             <span>Notas operativas</span>
-            <small>Observaciones adicionales de la ruta</small>
           </summary>
           <div class="operacion-bloque__contenido">
 
@@ -720,6 +690,11 @@ function renderOperaciones(area) {
       guardarOperacion
     );
 
+  const btnNuevoAlmacen = document.getElementById("btn-nuevo-almacen-operacion");
+  if (btnNuevoAlmacen && !tienePermiso("ENTIDADES_CREAR")) {
+    btnNuevoAlmacen.remove();
+  }
+
   agregarIncidenciaOperacion();
 
 
@@ -747,7 +722,9 @@ async function cargarDatosInicialesOperacion() {
       operaciones,
       subproveedores,
       conductores,
-      unidades
+      unidades,
+      puntosPartida,
+      almacenes
     ] = await Promise.all([
       api("/api/operaciones/cotizaciones-disponibles"),
       api("/api/entidades?tipo=PROVEEDOR"),
@@ -755,6 +732,8 @@ async function cargarDatosInicialesOperacion() {
       api("/api/entidades?tipo=SUBPROVEEDOR"),
       api("/api/conductores"),
       api("/api/unidades"),
+      api("/api/puntos-partida"),
+      api("/api/almacenes"),
     ]);
 
 
@@ -771,7 +750,10 @@ async function cargarDatosInicialesOperacion() {
       .filter((conductor) => conductor.activo !== false);
     unidadesCache = (Array.isArray(unidades) ? unidades : [])
       .filter((unidad) => unidad.activo !== false);
+    puntosPartidaCache = Array.isArray(puntosPartida) ? puntosPartida : [];
+    almacenesCache = Array.isArray(almacenes) ? almacenes : [];
     renderCatalogosOperacion();
+    renderCatalogosTrayectoOperacion();
 
 
     // Cotizaciones que ya tienen una operación.
@@ -984,6 +966,36 @@ function renderCatalogosOperacion() {
   }
 }
 
+function renderCatalogosTrayectoOperacion() {
+  const datalist = document.getElementById("op_puntos_partida");
+  if (datalist) {
+    datalist.innerHTML = puntosPartidaCache
+      .map((punto) => `<option value="${esc(punto.punto_partida || "")}"></option>`)
+      .join("");
+  }
+
+  const opcionesAlmacen = `
+    <option value="">Almacén guardado (opcional)</option>
+    ${almacenesCache.map((almacen) => `
+      <option value="${esc(almacen._id)}">${esc(almacen.nombre)} · ${esc(almacen.ubicacion)}</option>
+    `).join("")}
+  `;
+
+  ["inicio", "final", "devolucion"].forEach((punto) => {
+    const selector = document.getElementById(`op_almacen_${punto}`);
+    if (selector) selector.innerHTML = opcionesAlmacen;
+  });
+}
+
+function seleccionarAlmacenOperacion(punto) {
+  const almacenId = document.getElementById(`op_almacen_${punto}`)?.value;
+  const almacen = almacenesCache.find(
+    (item) => String(item._id) === String(almacenId)
+  );
+  const campo = document.getElementById(`op_trayecto_${punto}`);
+  if (campo && almacen) campo.value = almacen.ubicacion || almacen.nombre || "";
+}
+
 function proveedorIdDeMaestro(maestro) {
   return String(maestro?.proveedor?._id || maestro?.proveedor || "");
 }
@@ -1174,7 +1186,7 @@ function precargarProveedorOperacion() {
 
   ["inicio", "final", "devolucion"].forEach((punto) => {
     const campo = document.getElementById(`op_trayecto_${punto}`);
-    if (campo) campo.value = "";
+    if (campo) campo.value = cotizacion.ruta?.[`punto_${punto}`] || "";
   });
 
 

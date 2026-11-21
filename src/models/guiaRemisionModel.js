@@ -112,6 +112,8 @@ const transportistaSchema = new mongoose.Schema(
         "ACEPTADA",
         "OBSERVADA",
         "RECHAZADA",
+        "ANULADA",
+        "CANCELADA",
         "ERROR",
       ],
       default: "BORRADOR",

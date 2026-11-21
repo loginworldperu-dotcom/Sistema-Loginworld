@@ -61,6 +61,7 @@ const PERMISO_MODULO = Object.freeze({
   finanzas: "FACTURACION_VER",
   cobros: "COBROS_VER",
   'pagos-proveedores': 'PAGOS_PROVEEDORES_VER',
+  'bot-cobranza': 'BOT_COBRANZA_VER',
   bi: "BI_VER",
   'resumen-financiero':'RESUMEN_FINANCIERO_VER',
   "reportes-credito": "FACTURACION_VER",
@@ -218,7 +219,6 @@ function mostrarAlertaValidacion(mensaje, campo) {
     <div>
       <strong>Falta completar información</strong>
       <p></p>
-      <small>Te llevamos al campo que necesita atención.</small>
     </div>
     <button type="button" aria-label="Cerrar alerta">×</button>
   `;
@@ -370,11 +370,11 @@ async function cargarEstadoConfiguracionSunat(canal, elementoId) {
       if (titulo) titulo.textContent = "Preparar GRE Transportista";
       if (descripcion) descripcion.textContent = "Prepare la guía y luego envíela mediante Nubefact o el canal SUNAT directo cuando esté habilitado.";
       if (botonPreparar) botonPreparar.textContent = "PREPARAR GRE TRANSPORTISTA";
-      contenedor.innerHTML = "<strong>Canal SUNAT directo desactivado en beta</strong><span>Use el ambiente configurado de Nubefact. El canal directo se conserva como alternativa.</span>";
+      contenedor.innerHTML = "<strong>Canal SUNAT directo desactivado en beta</strong>";
       return;
     }
     contenedor.innerHTML = datos?.lista
-      ? `<strong>Configuración SUNAT ${esc(etiquetaModo)} completa</strong><span>Campos configurados; falta comprobarlos con una respuesta oficial. ${canal === "factura" && estado.modo === "beta" ? "Beta revisa estructura XML, no consistencia de datos, y su respuesta no da validez tributaria." : `Serie ${esc(estado.series?.[canal === "gre" ? "gre_transportista" : "factura"] || "")}.`}</span>`
+      ? `<strong>Configuración SUNAT ${esc(etiquetaModo)} completa</strong>${canal === "factura" && estado.modo === "beta" ? "" : `<span>Serie ${esc(estado.series?.[canal === "gre" ? "gre_transportista" : "factura"] || "")}</span>`}`
       : `<strong>SUNAT pendiente de vinculación</strong><span>Complete en el servidor: ${esc((datos?.faltantes || []).join(", "))}.</span>`;
   } catch (error) {
     contenedor.innerHTML = `<strong>No se pudo verificar SUNAT</strong><span>${esc(error.message)}</span>`;
@@ -389,12 +389,14 @@ async function cargarEstadoConfiguracionNubefact(elementoId) {
     configuracionNubefactCache = estado;
     const modo = estado.modo === "produccion" ? "PRODUCCIÓN" : "DEMO";
     contenedor.classList.toggle("integracion-lista", Boolean(estado.lista));
+    contenedor.hidden = Boolean(estado.lista);
     contenedor.innerHTML = estado.lista
-      ? `<strong>Nubefact ${esc(modo)} conectado</strong><span>Ruta HTTPS y token configurados. Series: factura ${esc(estado.series?.factura || "-")}, GRE ${esc(estado.series?.gre_transportista || "-")}. Los envíos requieren confirmación manual. ${estado.modo === "demo" ? "Los documentos de Demo no tienen validez tributaria." : "Los documentos aceptados serán considerados fiscales."}</span>`
+      ? `<strong>Nubefact ${esc(modo)} conectado</strong><span>Factura ${esc(estado.series?.factura || "-")} · GRE ${esc(estado.series?.gre_transportista || "-")}</span>`
       : `<strong>Nubefact pendiente de configuración</strong><span>Revise en el servidor: ${esc((estado.faltantes || []).join(", "))}.</span>`;
     return estado;
   } catch (error) {
     configuracionNubefactCache = null;
+    contenedor.hidden = false;
     contenedor.innerHTML = `<strong>No se pudo verificar Nubefact</strong><span>${esc(error.message)}</span>`;
     return null;
   }
@@ -811,7 +813,6 @@ async function abrirRegistroRapido(contexto, tipoInicial = "CLIENTE") {
               UNIDAD: "unidad",
               ALMACEN: "almacén",
             }[tipoInicial] || "registro")}</h2>
-            <p>Los datos guardados quedarán disponibles inmediatamente.</p>
           </div>
           <button type="button" class="registro-rapido-cerrar" onclick="cerrarRegistroRapido()" aria-label="Cerrar">
             ×
@@ -928,6 +929,12 @@ function integrarRegistroRapido(tipo, resultado) {
     almacenesCache.sort((a, b) =>
       String(a.nombre || "").localeCompare(String(b.nombre || ""), "es")
     );
+    if (typeof renderCatalogosTrayectoCotizacion === "function") {
+      renderCatalogosTrayectoCotizacion();
+    }
+    if (typeof renderCatalogosTrayectoOperacion === "function") {
+      renderCatalogosTrayectoOperacion();
+    }
   }
 
   if (tipo === "CONDUCTOR" && resultado.conductor) {

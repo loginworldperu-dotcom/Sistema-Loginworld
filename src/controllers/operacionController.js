@@ -19,6 +19,20 @@ function mezclarSubdocumento(actual, cambios) {
   };
 }
 
+function trayectoOperacion(cotizacion, actual = {}, cambios = {}) {
+  const rutaCotizacion = subdocumentoPlano(cotizacion?.ruta);
+  const trayectoActual = subdocumentoPlano(actual);
+  const trayectoSolicitado = subdocumentoPlano(cambios);
+  const puntos = ["punto_inicio", "punto_final", "punto_devolucion"];
+
+  return Object.fromEntries(puntos.map((punto) => [
+    punto,
+    String(Object.prototype.hasOwnProperty.call(trayectoSolicitado, punto)
+      ? trayectoSolicitado[punto] || ""
+      : trayectoActual[punto] || rutaCotizacion[punto] || "").trim(),
+  ]));
+}
+
 function numeroNoNegativo(valor) {
   const numero = Number(valor || 0);
   return Number.isFinite(numero) ? Math.max(0, numero) : 0;
@@ -379,7 +393,7 @@ exports.crearOperacion = async (req, res) => {
         gps_monitoreo: Boolean(unidad?.gps_monitoreo),
       },
 
-      trayecto: trayecto || {},
+      trayecto: trayectoOperacion(cotizacionEncontrada, {}, trayecto),
 
       fechas: {
         inicio: fechasOperacion.inicio,
@@ -743,12 +757,11 @@ if (unidad) {
     }
 
 
-    if (trayecto) {
-      operacion.trayecto = mezclarSubdocumento(
-        operacion.trayecto,
-        trayecto
-      );
-    }
+    operacion.trayecto = trayectoOperacion(
+      cotizacionEncontrada,
+      operacion.trayecto,
+      trayecto
+    );
 
 
     operacion.fechas.inicio = fechasCompletas.inicio;

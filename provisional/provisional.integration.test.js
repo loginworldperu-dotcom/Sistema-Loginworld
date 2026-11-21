@@ -10,8 +10,8 @@ test('eliminación provisional aislada en base temporal',{skip:!process.env.LOGI
   const fixtures=[];
   const modelos={cotizaciones:require('../src/models/cotizacionModel'),operaciones:require('../src/models/operacionModel'),guias:require('../src/models/guiaRemisionModel'),preliquidaciones:require('../src/models/preliquidacionModel'),facturas:require('../src/models/facturaModel'),cuentas:require('../src/models/cuentaProveedorModel'),cobros:require('../src/models/cobroModel'),pagos:require('../src/models/pagoProveedorModel'),auditoria:require('../src/models/auditoriaModel')};
   const modulos={cotizaciones:'COTIZACIONES',operaciones:'OPERACIONES',guias:'GUIAS',preliquidaciones:'PRELIQUIDACIONES',facturas:'FACTURAS',cuentas:'CUENTAS_PROVEEDORES',cobros:'COBROS',pagos:'PAGOS_PROVEEDORES'};
-  const User=require('../src/models/userModel'),Entidad=require('../src/models/entidadModel');
-  await Promise.all([...Object.values(modelos),User,Entidad].map(m=>m.init()));
+  const User=require('../src/models/userModel'),Entidad=require('../src/models/entidadModel'),Correlativo=require('../src/models/correlativoModel');
+  await Promise.all([...Object.values(modelos),User,Entidad,Correlativo].map(m=>m.init()));
   const admin=await User.create({email:'provisional-developer@test.invalid',pass:'Temporal-local',rol:'DEVELOPER'});
   const otroAdmin=await User.create({email:'provisional-developer2@test.invalid',pass:'Temporal-local',rol:'DEVELOPER'});
   const otros=[];for(const rol of ['ADMIN','VENDEDOR','OPERACIONES','JEFE_OPERACIONES'])otros.push(await User.create({email:`provisional-${rol}@test.invalid`,pass:'Temporal-local',rol}));
@@ -34,6 +34,7 @@ test('eliminación provisional aislada en base temporal',{skip:!process.env.LOGI
       await modelos.cobros.collection.deleteMany({factura:{$in:[f.registros.facturas,String(f.registros.facturas)]}});
       await modelos.auditoria.collection.deleteMany({_id:{$in:f.eventos.map(e=>e._id)}});
     }
+    await Correlativo.collection.deleteOne({_id:'orden_servicio'});
     await mongoose.disconnect();
   });
   const base=`http://127.0.0.1:${servidor.address().port}`;
@@ -76,7 +77,22 @@ test('eliminación provisional aislada en base temporal',{skip:!process.env.LOGI
     for(const [nombre,_id] of Object.entries(f.registros))assert.equal(Boolean(await modelos[nombre].collection.findOne({_id})),esperado,nombre);
     for(const e of f.eventos)assert.equal(Boolean(await modelos.auditoria.collection.findOne({_id:e._id})),esperado,'auditoria');
   }
+  await t.test('reinicia la serie en cero solo cuando no quedan referencias LWD',async()=>{
+    const ctx=await abrir();
+    await Correlativo.collection.updateOne({_id:'orden_servicio'},{$set:{valor:87}},{upsert:true});
+    let estado=await pedir('/provisional/correlativo',{contexto:ctx});
+    assert.equal(estado.status,200);assert.equal(estado.body.contador_actual,87);assert.equal(estado.body.reiniciable,true);
+    assert.equal((await pedir('/provisional/correlativo/reiniciar',{contexto:ctx,method:'POST',body:{confirmacion:'REINICIAR'}})).status,400);
+    const reinicio=await pedir('/provisional/correlativo/reiniciar',{contexto:ctx,method:'POST',body:{confirmacion:'REINICIAR LWD0001'}});
+    assert.equal(reinicio.status,200);assert.equal(reinicio.body.siguiente,'LWD0001');assert.equal((await Correlativo.findById('orden_servicio')).valor,0);
+  });
   const ajeno=await fixture();
+  await t.test('bloquea el reinicio mientras existe cualquier orden LWD',async()=>{
+    const ctx=await abrir();const estado=await pedir('/provisional/correlativo',{contexto:ctx});
+    assert.equal(estado.status,200);assert.equal(estado.body.reiniciable,false);assert.ok(estado.body.referencias>0);
+    const reinicio=await pedir('/provisional/correlativo/reiniciar',{contexto:ctx,method:'POST',body:{confirmacion:'REINICIAR LWD0001'}});
+    assert.equal(reinicio.status,409);assert.match(reinicio.body.mensaje,/todavía existen/);
+  });
   await t.test('exige DEVELOPER, contexto propio y revisión del servicio',async()=>{
     assert.equal((await pedir('/provisional/estado',{usuario:null})).status,401);
     for(const usuario of otros){assert.equal((await pedir('/provisional/estado',{usuario})).status,403);assert.equal((await pedir('/provisional/contexto',{usuario,method:'POST',body:{}})).status,403);}
