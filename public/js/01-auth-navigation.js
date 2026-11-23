@@ -5,8 +5,19 @@
 async function ejecutarLogin(event) {
   event.preventDefault();
 
-  const formData = new FormData(event.target);
+  const formulario = event.target;
+  const formData = new FormData(formulario);
   const datos = Object.fromEntries(formData);
+  const avisoError = document.getElementById("login-error");
+  const boton = formulario.querySelector(".login-button");
+  const textoBoton = boton?.textContent;
+
+  if (avisoError) avisoError.hidden = true;
+  if (boton) {
+    boton.disabled = true;
+    boton.setAttribute("aria-busy", "true");
+    boton.textContent = "Ingresando…";
+  }
 
   try {
     const resultado = await api("/api/login", {
@@ -26,7 +37,22 @@ async function ejecutarLogin(event) {
     mostrarModulo(moduloInicialUsuario(usuarioActual));
 
   } catch (error) {
-    alert("❌ " + error.message);
+    const mensaje = error?.message || "No se pudo iniciar sesión.";
+    if (avisoError) {
+      avisoError.textContent =
+        mensaje === "Credenciales inválidas"
+          ? "Correo o contraseña incorrectos. Revisa los datos e inténtalo de nuevo."
+          : mensaje;
+      avisoError.hidden = false;
+    } else {
+      alert(mensaje);
+    }
+  } finally {
+    if (boton) {
+      boton.disabled = false;
+      boton.removeAttribute("aria-busy");
+      boton.textContent = textoBoton;
+    }
   }
 }
 
@@ -81,6 +107,25 @@ window.addEventListener("DOMContentLoaded", async () => {
 // ================================================================
 
 //Esta parte fue modificada//
+
+// Íconos SVG del menú lateral (trazo uniforme, heredan el color del texto).
+const ICONOS_NAVEGACION = {
+  inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  servicios: '<path d="M2 6h12v10H2z"/><path d="M14 9h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  registros: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/>',
+  cotizaciones: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  operaciones: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>',
+  finanzas: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  reportes: '<path d="M3 21h18"/><path d="M6 17v-6M11 17V6M16 17v-4M20 17V9"/>',
+  auditoria: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  ajustes: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  salir: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+};
+
+function iconoNavegacion(nombre) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONOS_NAVEGACION[nombre] || ""}</svg>`;
+}
 
 function renderizarDashboard(usuario) {
 
@@ -238,19 +283,19 @@ function renderizarDashboard(usuario) {
             data-modulo="inicio"
             onclick="mostrarModulo('inicio', this)"
           >
-            <span class="dashboard__nav-icon" aria-hidden="true">⌂</span>
+            <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("inicio")}</span>
             <span>Inicio</span>
           </button>
 
           <button type="button" class="dashboard__nav-btn" data-modulo="servicios" onclick="mostrarModulo('servicios', this)">
-            <span class="dashboard__nav-icon" aria-hidden="true">▤</span><span>Servicios</span>
+            <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("servicios")}</span><span>Servicios</span>
           </button>
 
           <section class="dashboard__nav-group dashboard__nav-group--collapsible" data-nav-group>
             <button type="button" class="dashboard__nav-parent dashboard__nav-parent--button" aria-expanded="false" aria-controls="submenu-registros" onclick="toggleGrupoNavegacion('submenu-registros', this)">
-              <span class="dashboard__nav-icon" aria-hidden="true">▦</span>
+              <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("registros")}</span>
               <span>${usuario.rol === "VENDEDOR" ? "Clientes" : "Registros"}</span>
-              <span class="dashboard__nav-chevron" aria-hidden="true">⌄</span>
+              <span class="dashboard__nav-chevron" aria-hidden="true">${iconoNavegacion("chevron")}</span>
             </button>
             <div class="dashboard__submenu" id="submenu-registros" hidden>
               ${usuario.rol === "VENDEDOR" ? "" : `<button
@@ -275,15 +320,15 @@ function renderizarDashboard(usuario) {
             data-modulo="cotizaciones"
             onclick="mostrarModulo('cotizaciones', this)"
           >
-            <span class="dashboard__nav-icon" aria-hidden="true">◇</span>
+            <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("cotizaciones")}</span>
             <span>Cotizaciones</span>
           </button>
 
           <section class="dashboard__nav-group dashboard__nav-group--collapsible" data-nav-group>
             <button type="button" class="dashboard__nav-parent dashboard__nav-parent--button" aria-expanded="false" aria-controls="submenu-operaciones" onclick="toggleGrupoNavegacion('submenu-operaciones', this)">
-              <span class="dashboard__nav-icon" aria-hidden="true">⇄</span>
+              <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("operaciones")}</span>
               <span>Operaciones</span>
-              <span class="dashboard__nav-chevron" aria-hidden="true">⌄</span>
+              <span class="dashboard__nav-chevron" aria-hidden="true">${iconoNavegacion("chevron")}</span>
             </button>
             <div class="dashboard__submenu" id="submenu-operaciones" hidden>
               <button
@@ -305,9 +350,9 @@ function renderizarDashboard(usuario) {
 
           <section class="dashboard__nav-group dashboard__nav-group--collapsible" data-nav-group>
             <button type="button" class="dashboard__nav-parent dashboard__nav-parent--button" aria-expanded="false" aria-controls="submenu-finanzas" onclick="toggleGrupoNavegacion('submenu-finanzas', this)">
-              <span class="dashboard__nav-icon" aria-hidden="true">$</span>
+              <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("finanzas")}</span>
               <span>Finanzas</span>
-              <span class="dashboard__nav-chevron" aria-hidden="true">⌄</span>
+              <span class="dashboard__nav-chevron" aria-hidden="true">${iconoNavegacion("chevron")}</span>
             </button>
             <div class="dashboard__submenu" id="submenu-finanzas" hidden>
               <button
@@ -340,9 +385,9 @@ function renderizarDashboard(usuario) {
               aria-controls="submenu-reportes"
               onclick="toggleGrupoNavegacion('submenu-reportes', this)"
             >
-              <span class="dashboard__nav-icon" aria-hidden="true">▥</span>
+              <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("reportes")}</span>
               <span>BI / Reportes</span>
-              <span class="dashboard__nav-chevron" aria-hidden="true">⌄</span>
+              <span class="dashboard__nav-chevron" aria-hidden="true">${iconoNavegacion("chevron")}</span>
             </button>
             <div class="dashboard__submenu" id="submenu-reportes" hidden>
               <button
@@ -364,14 +409,14 @@ function renderizarDashboard(usuario) {
           </section>
 
           <button type="button" class="dashboard__nav-btn" data-modulo="auditoria" onclick="mostrarModulo('auditoria', this)">
-            <span class="dashboard__nav-icon" aria-hidden="true">≡</span><span>Historial y auditoría</span>
+            <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("auditoria")}</span><span>Historial y auditoría</span>
           </button>
           <button
             class="dashboard__nav-btn"
             data-modulo="${usuario.rol === "DEVELOPER" ? "mantenimiento" : "usuarios"}"
             onclick="mostrarModulo('${usuario.rol === "DEVELOPER" ? "mantenimiento" : "usuarios"}', this)"
           >
-            <span class="dashboard__nav-icon" aria-hidden="true">⚙</span>
+            <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("ajustes")}</span>
             <span>${usuario.rol === "DEVELOPER" ? "Mantenimiento" : "Usuarios"}</span>
           </button>
 
@@ -390,9 +435,7 @@ function renderizarDashboard(usuario) {
             onclick="cerrarSesion()"
           >
 
-            <span class="dashboard__nav-icon">
-              ↪
-            </span>
+            <span class="dashboard__nav-icon" aria-hidden="true">${iconoNavegacion("salir")}</span>
 
             <span>
               Cerrar sesión

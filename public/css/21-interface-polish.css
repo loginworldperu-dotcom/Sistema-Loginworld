@@ -1,0 +1,547 @@
+/* ========================================================= */
+/* LOGIN WORLD · CAPA GLOBAL DE PULIDO                       */
+/* ========================================================= */
+/*
+   Se carga al final para afinar interacción, foco, contraste
+   y movimiento en todo el sistema sin reescribir cada módulo.
+   Conserva la paleta y la identidad existentes.
+*/
+
+:root {
+    /* Naranja oscuro para fondos con texto blanco (contraste 4.7:1). */
+    --accent-strong: #bd5313;
+
+    /* Placeholder legible sobre --surface-soft (4.5:1). */
+    --text-placeholder: #64748b;
+
+    /* Anillo de foco de teclado. */
+    --focus-ring: 0 0 0 3px rgba(244, 115, 33, 0.35);
+
+    /* Movimiento: curvas fuertes y duraciones cortas. */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --duration-press: 120ms;
+    --duration-fast: 160ms;
+    --duration-base: 220ms;
+}
+
+
+/* ========================================================= */
+/* 1. SUPERFICIES DEL NAVEGADOR                              */
+/* ========================================================= */
+
+::selection {
+    background: rgba(244, 115, 33, 0.22);
+    color: var(--primary);
+}
+
+input,
+textarea,
+[contenteditable] {
+    caret-color: var(--accent);
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+    accent-color: var(--accent);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--text-placeholder);
+}
+
+/* Scrollbars finos con la paleta del sistema. */
+html {
+    scrollbar-color: var(--border-dark) transparent;
+}
+
+.dashboard__sidebar,
+.sidebar,
+.dashboard__nav,
+.menu-nav {
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    scrollbar-width: thin;
+}
+
+/* Cifras alineadas en tablas y montos. */
+.data-table td,
+.data-table th,
+.financial-total strong,
+.result-metric strong,
+table td {
+    font-variant-numeric: tabular-nums;
+}
+
+a {
+    text-underline-offset: 0.18em;
+}
+
+
+/* ========================================================= */
+/* 2. FOCO DE TECLADO                                        */
+/* ========================================================= */
+/*
+   Antes muchos controles eliminaban el outline sin reemplazo.
+   Ahora todo control enfocado con teclado muestra un anillo
+   naranja claro y visible; con mouse no aparece.
+*/
+
+:where(button, a, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.dashboard__sidebar :where(button, a):focus-visible,
+.sidebar :where(button, a):focus-visible {
+    outline: 2px solid #ff9b5d;
+    outline-offset: -2px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+
+/* ========================================================= */
+/* 3. BOTONES: RESPUESTA AL PRESIONAR                        */
+/* ========================================================= */
+/*
+   Se quita el "salto" hacia arriba al pasar el mouse (se ve
+   decenas de veces al día) y se agrega una leve compresión al
+   presionar, que confirma que el sistema recibió el clic.
+*/
+
+button,
+.button-primary,
+.button-secondary,
+.button-refresh,
+.login-button,
+.btn-guardar-pro,
+.maestro-form__btn-submit {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.button-primary:hover,
+.login-button:hover {
+    transform: none;
+}
+
+button:not(:disabled):active,
+.button-primary:not(:disabled):active,
+.button-secondary:not(:disabled):active,
+.button-refresh:not(:disabled):active {
+    transform: scale(0.97);
+    transition-duration: var(--duration-press);
+    transition-timing-function: var(--ease-out);
+}
+
+/* Los ítems del menú lateral no se comprimen: se usan cientos de veces. */
+.dashboard__sidebar button:active,
+.sidebar button:active {
+    transform: none;
+}
+
+/* Naranja con contraste suficiente para texto blanco pequeño. */
+@media (hover: hover) and (pointer: fine) {
+    .button-primary:not(:disabled):hover,
+    .login-button:not(:disabled):hover,
+    .btn-guardar-pro:hover,
+    .maestro-form__btn-submit:hover,
+    .btn-api-search:hover,
+    .maestro-form__btn-search:hover {
+        background: var(--accent-strong);
+        border-color: var(--accent-strong);
+    }
+
+    /* Texto naranja sobre blanco al pasar el mouse: misma variante oscura. */
+    .button-refresh:hover {
+        color: var(--accent-strong);
+        border-color: var(--accent-strong);
+    }
+}
+
+/*
+   Botones naranjas con texto blanco: el naranja de marca (#f47321)
+   solo da 2.9:1 de contraste con texto pequeño. Se usa la variante
+   oscura del mismo tono; el naranja original queda para acentos.
+*/
+.cotizacion-form .button-primary,
+.home-btn--primary,
+.bi-button--primary,
+.usuarios-primary,
+.operacion-form__actions .maestro-form__btn-submit,
+.botc-btn--accent,
+.home-services__manage:hover,
+.cotizacion-nuevo-almacen:hover,
+.cotizacion-trabajador-picker__toggle:hover {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cotizacion-form .button-primary:not(:disabled):hover,
+    .home-btn--primary:hover,
+    .bi-button--primary:hover,
+    .usuarios-primary:hover,
+    .operacion-form__actions .maestro-form__btn-submit:hover,
+    .botc-btn--accent:hover:not(:disabled) {
+        background: #a3470f;
+        border-color: #a3470f;
+    }
+}
+
+button:disabled,
+.button-primary:disabled,
+.button-secondary:disabled,
+.login-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    transform: none;
+}
+
+.login-button[aria-busy="true"] {
+    cursor: progress;
+    opacity: 0.8;
+}
+
+
+/* ========================================================= */
+/* 4. MENÚ LATERAL                                           */
+/* ========================================================= */
+/*
+   El ítem activo usaba una barra naranja en el borde izquierdo
+   y un degradado. Se reemplaza por un tinte uniforme con borde
+   completo: mismo color de marca, lectura más limpia.
+*/
+
+.menu-nav button:hover,
+.dashboard__nav-btn:hover {
+    transform: none;
+}
+
+.dashboard__nav-btn {
+    transition-property: color, background-color, border-color;
+    transition-duration: var(--duration-fast);
+}
+
+.dashboard__nav-btn--active,
+.dashboard__nav-group--active > .dashboard__nav-parent,
+.dashboard__nav-group--open > .dashboard__nav-parent--button {
+    border-color: rgba(255, 145, 76, 0.32);
+    background: rgba(244, 115, 33, 0.16);
+    box-shadow: none;
+}
+
+/* Un grupo abierto que no contiene la página actual no debe verse activo. */
+.dashboard__nav-group--open:not(.dashboard__nav-group--active) > .dashboard__nav-parent--button {
+    border-color: rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.055);
+}
+
+.dashboard__nav-group--open:not(.dashboard__nav-group--active) > .dashboard__nav-parent--button .dashboard__nav-icon {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.dashboard__nav-chevron {
+    transition: transform var(--duration-base) var(--ease-out), color var(--duration-fast) ease;
+}
+
+.dashboard__nav-icon svg,
+.dashboard__nav-chevron svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dashboard__nav-chevron svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Cajón móvil: curva tipo iOS. */
+@media (max-width: 900px) {
+    .dashboard__top-bar {
+        gap: 12px;
+    }
+
+    .dashboard__top-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dashboard__user-info {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .dashboard__user-email {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sidebar,
+    .dashboard__sidebar {
+        transition:
+            transform 280ms var(--ease-drawer),
+            visibility 280ms var(--ease-drawer);
+    }
+}
+
+
+/* ========================================================= */
+/* 5. TABLAS Y SECCIONES PLEGABLES                           */
+/* ========================================================= */
+
+.data-table tbody tr {
+    transition: background-color var(--duration-fast) ease;
+}
+
+.module-listado-colapsable > summary::after {
+    transition: transform var(--duration-base) var(--ease-out);
+}
+
+.cotizacion-form details.cotizacion-section {
+    transition:
+        border-color var(--duration-fast) ease,
+        box-shadow var(--duration-base) var(--ease-out);
+}
+
+
+/* ========================================================= */
+/* 6. DIÁLOGOS Y MODALES                                     */
+/* ========================================================= */
+/*
+   Entrada breve desde 96% de escala y opacidad: los diálogos
+   aparecen con suavidad en lugar de "saltar" a la pantalla.
+*/
+
+dialog[open],
+.operacion-modal__panel,
+.registro-rapido-overlay > * {
+    animation: lw-dialogo-entrada var(--duration-base) var(--ease-out);
+}
+
+dialog::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+    animation: lw-fondo-entrada var(--duration-base) ease;
+}
+
+@keyframes lw-dialogo-entrada {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(6px);
+    }
+}
+
+@keyframes lw-fondo-entrada {
+    from {
+        opacity: 0;
+    }
+}
+
+
+/* ========================================================= */
+/* 7. LOGIN                                                  */
+/* ========================================================= */
+
+.login-card {
+    animation: lw-login-entrada 420ms var(--ease-out) both;
+}
+
+@keyframes lw-login-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+        filter: blur(4px);
+    }
+}
+
+.login-field input {
+    transition:
+        border-color var(--duration-fast) ease,
+        box-shadow var(--duration-fast) ease,
+        background-color var(--duration-fast) ease;
+}
+
+.login-error {
+    margin: 4px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #fecdca;
+    border-radius: 9px;
+    background: #fef3f2;
+    color: #b42318;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    text-align: left;
+    animation: lw-aviso-entrada var(--duration-base) var(--ease-out);
+}
+
+.login-error[hidden] {
+    display: none;
+}
+
+@keyframes lw-aviso-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.login-footer {
+    color: var(--text-muted);
+}
+
+
+/* ========================================================= */
+/* 8. TIPOGRAFÍA: MÍNIMOS LEGIBLES                           */
+/* ========================================================= */
+/*
+   Gran parte del sistema usaba texto de 7 a 11 px. Se fija un
+   mínimo por función: valores y celdas 13 px, etiquetas y
+   botones 12 px, metadatos 11.5 px. El prefijo #area-trabajo
+   asegura que estas reglas ganen sobre las de cada módulo.
+*/
+
+/* Tablas */
+#area-trabajo th {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+}
+
+#area-trabajo td {
+    font-size: 0.8125rem;
+}
+
+/* Etiquetas de formulario */
+#area-trabajo label,
+#area-trabajo .maestro-form__label,
+.login-field label {
+    font-size: 0.75rem;
+}
+
+/* Botones compactos */
+#area-trabajo :is(
+    .button-primary,
+    .button-secondary,
+    .button-refresh,
+    .maestro-listado__btn-action,
+    .maestro-listado__btn-refresh,
+    .maestro-form__btn-add,
+    .btn-editar,
+    .btn-eliminar,
+    .btn-link-naranja-pro,
+    .bi-button,
+    .home-services__refresh,
+    .home-services__clear,
+    .registro-rapido-inline
+) {
+    font-size: 0.78rem;
+}
+
+/* Ayudas, notas y metadatos */
+#area-trabajo :is(
+    .field-help,
+    .guia-field-help,
+    .result-note,
+    .cotizacion-actions__copy,
+    .operacion-form__actions-copy,
+    .home-services__updated,
+    .home-services__results,
+    .home-services__eyebrow,
+    .bi-eyebrow,
+    .eyebrow,
+    .credito-eyebrow,
+    .module-header__phase,
+    .guia-form__step,
+    .quote-status
+),
+#area-trabajo small {
+    font-size: 0.72rem;
+}
+
+/* Pares etiqueta / valor (guías, preliquidación, facturación) */
+#area-trabajo :is(.guia-dato, .preliquidacion-dato, .facturacion-dato) span,
+#area-trabajo :is(.guia-seccion__header, .preliquidacion-resumen__card, .facturacion-calculo-card) span {
+    font-size: 0.72rem;
+}
+
+#area-trabajo :is(.guia-dato, .preliquidacion-dato, .facturacion-dato) strong {
+    font-size: 0.8125rem;
+}
+
+/* BI y filtros de Inicio */
+#area-trabajo :is(
+    .bi-month,
+    .bi-kpi__top,
+    .bi-funnel__label,
+    .bi-filter,
+    .bi-legend,
+    .bi-donut,
+    .bi-toolbar__intro,
+    .bi-detail-footer,
+    .home-services__filter
+) span,
+#area-trabajo .bi-month__value,
+#area-trabajo .bi-alert :is(span, p) {
+    font-size: 0.72rem;
+}
+
+#area-trabajo .bi-alert strong {
+    font-size: 0.8125rem;
+}
+
+/* Casos sueltos */
+#area-trabajo :is(
+    .guia-ubigeo-box strong,
+    .guia-ruta__separador,
+    .guia-transportista-estado,
+    .facturacion-switch strong,
+    .maestro-listado__badge,
+    .maestro-form__btn-search,
+    .btn-api-search,
+    .bi-load-state
+) {
+    font-size: 0.72rem;
+}
+
+
+/* ========================================================= */
+/* 9. MOVIMIENTO REDUCIDO                                    */
+/* ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    button:active,
+    .button-primary:active,
+    .button-secondary:active,
+    .button-refresh:active {
+        transform: none !important;
+    }
+}
