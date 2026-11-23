@@ -57,9 +57,32 @@ test("puedeReenviar aplica la frecuencia mínima en días", () => {
   assert.equal(bot.puedeReenviar(new Date("2026-11-14T15:00:00Z"), 7, ahora), true);
 });
 
-test("valida listas de correos", () => {
+test("valida listas de correos y detecta errores de escritura", () => {
   assert.deepEqual(bot.listaCorreos("A@x.com, b@y.pe; a@x.com"), ["a@x.com", "b@y.pe"]);
-  assert.throws(() => bot.listaCorreos("no-es-correo"), /no es válido/);
+  assert.throws(() => bot.listaCorreos("no-es-correo"), /mal escrito/);
+  assert.throws(() => bot.listaCorreos("imatador12elrey@gmai..com"), /mal escrito/);
+  assert.throws(() => bot.listaCorreos("juan@gmai.com"), /juan@gmail\.com/);
+  assert.equal(bot.errorCorreo("cobranzas@empresa.com.pe"), "");
+});
+
+test("detecta el servidor de correo por dominio o registros MX", async () => {
+  assert.equal((await bot.detectarServidor("a@gmail.com")).host, "smtp.gmail.com");
+  assert.equal((await bot.detectarServidor("a@hotmail.com")).host, "smtp.office365.com");
+  const mx = (registros) => async () => registros.map((exchange) => ({ exchange, priority: 1 }));
+  assert.equal((await bot.detectarServidor("a@loginworld.pe", mx(["aspmx.l.google.com"]))).host, "smtp.gmail.com");
+  assert.equal((await bot.detectarServidor("a@loginworld.pe", mx(["loginworld-pe.mail.protection.outlook.com"]))).host, "smtp.office365.com");
+  const generico = await bot.detectarServidor("a@loginworld.pe", async () => { throw new Error("sin MX"); });
+  assert.deepEqual([generico.host, generico.puerto], ["smtp.loginworld.pe", 587]);
+});
+
+test("traduce errores del servidor a mensajes claros y cifra la contraseña", () => {
+  assert.match(bot.traducirError({ code: "EAUTH", responseCode: 535 }), /contraseña de aplicación/);
+  assert.match(bot.traducirError({ code: "ETIMEDOUT" }), /No se pudo conectar/);
+  assert.match(bot.traducirError({ code: "EENVELOPE" }), /dirección de destino/);
+  const cifrada = bot.cifrar("abcd efgh");
+  assert.notEqual(cifrada, "abcd efgh");
+  assert.equal(bot.descifrar(cifrada), "abcd efgh");
+  assert.equal(bot.descifrar("basura"), "");
 });
 
 test("la conexión de correo se lee de variables de entorno", () => {

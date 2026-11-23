@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Correo bien formado: sin espacios ni puntos dobles y con dominio válido (ej. nombre@empresa.com.pe).
+const CORREO = /^(?!\.)(?!.*\.\.)[a-z0-9._%+-]+(?<!\.)@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
 
 // Configuración única del bot de cobranza (un solo documento, clave "principal").
 const destinatarioSchema = new mongoose.Schema({
@@ -22,7 +23,12 @@ const configSchema = new mongoose.Schema({
     correo: { type: String, trim: true, lowercase: true, default: "" },
     responder_a: { type: String, trim: true, lowercase: true, default: "" },
   },
-  // La conexión SMTP no se guarda aquí: se lee de variables de entorno (SMTP_*).
+  // Contraseña de aplicación de la cuenta remitente, cifrada (AES-256-GCM).
+  // El servidor de correo se detecta solo a partir del dominio del remitente.
+  // Si existen SMTP_USER y SMTP_PASS en el entorno, tienen prioridad.
+  clave_correo: { type: String, default: "", select: false },
+  // true solo después de un envío exitoso con la cuenta y contraseña actuales.
+  correo_verificado: { type: Boolean, default: false },
   copia: { type: [{ type: String, trim: true, lowercase: true, match: CORREO }], default: [] },
   asunto: { type: String, trim: true, maxlength: 200, default: "Recordatorio de pago pendiente - {cliente}" },
   mensaje: { type: String, maxlength: 5000, default: "" },

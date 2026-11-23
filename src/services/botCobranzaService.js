@@ -1,5 +1,6 @@
 // Bot de cobranza: arma y envía recordatorios por correo a los clientes que
 // mantienen facturas con saldo pendiente (misma fuente que Finanzas → Cobros).
+const crypto = require("node:crypto");
 const { BotCobranzaConfig, EnvioCobranza, CORREO } = require("../models/botCobranzaModel");
 const { hoyLima } = require("./cobroCalculoService");
 
@@ -41,11 +42,29 @@ function escaparHtml(valor = "") {
   return String(valor).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 }
 
+// Errores de escritura frecuentes en dominios de correo.
+const DOMINIOS_CORREGIDOS = {
+  "gmai.com": "gmail.com", "gmial.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com", "gmail.co": "gmail.com",
+  "gmail.con": "gmail.com", "gmail.cm": "gmail.com", "gmaill.com": "gmail.com", "hotmial.com": "hotmail.com", "hotmal.com": "hotmail.com",
+  "hotmail.co": "hotmail.com", "hotmail.con": "hotmail.com", "outlok.com": "outlook.com", "outlook.co": "outlook.com", "yahooo.com": "yahoo.com", "yaho.com": "yahoo.com",
+};
+
+// Devuelve el mensaje de error del correo o "" si es válido.
+function errorCorreo(correo) {
+  const limpio = String(correo || "").trim().toLowerCase();
+  if (!CORREO.test(limpio)) return `El correo "${limpio}" está mal escrito. Revise que no tenga espacios, puntos dobles ni le falte el dominio (ej. nombre@empresa.com).`;
+  const [usuario, dominio] = limpio.split("@");
+  if (DOMINIOS_CORREGIDOS[dominio]) return `El correo "${limpio}" parece tener un error. ¿Quiso decir ${usuario}@${DOMINIOS_CORREGIDOS[dominio]}?`;
+  return "";
+}
+
 function listaCorreos(valor) {
   const lista = Array.isArray(valor) ? valor : String(valor || "").split(/[,;\s]+/);
   const limpios = [...new Set(lista.map((c) => String(c || "").trim().toLowerCase()).filter(Boolean))];
-  const invalido = limpios.find((c) => !CORREO.test(c));
-  if (invalido) throw fallo(400, `El correo "${invalido}" no es válido.`);
+  for (const correo of limpios) {
+    const mensaje = errorCorreo(correo);
+    if (mensaje) throw fallo(400, mensaje);
+  }
   return limpios;
 }
 
@@ -145,8 +164,9 @@ function puedeReenviar(ultimoEnvio, frecuenciaDias, ahora = new Date()) {
 }
 
 // ---------------------------------------------------------------------------
-// Conexión al servidor de correo: la define el área técnica en variables de
-// entorno (.env / Secret Manager). No se muestra ni se edita en la interfaz.
+// Conexión al correo. El usuario solo ingresa su correo y una contraseña de
+// aplicación; el servidor se detecta automáticamente por el dominio.
+// Si el área técnica define SMTP_USER y SMTP_PASS en el entorno, tienen prioridad.
 // ---------------------------------------------------------------------------
 
 function conexionCorreo(entorno = process.env) {
@@ -159,26 +179,107 @@ function conexionCorreo(entorno = process.env) {
   return { host: String(entorno.SMTP_HOST || "smtp.gmail.com").trim(), puerto, seguro, usuario, clave, listo: Boolean(usuario && clave) };
 }
 
+const SERVIDORES = {
+  google: { host: "smtp.gmail.com", puerto: 465, seguro: true, proveedor: "Gmail" },
+  microsoft: { host: "smtp.office365.com", puerto: 587, seguro: false, proveedor: "Outlook / Microsoft 365" },
+  yahoo: { host: "smtp.mail.yahoo.com", puerto: 465, seguro: true, proveedor: "Yahoo" },
+  zoho: { host: "smtp.zoho.com", puerto: 465, seguro: true, proveedor: "Zoho" },
+};
+const DOMINIOS_CONOCIDOS = {
+  "gmail.com": "google", "googlemail.com": "google", "outlook.com": "microsoft", "hotmail.com": "microsoft", "live.com": "microsoft",
+  "msn.com": "microsoft", "outlook.es": "microsoft", "hotmail.es": "microsoft", "yahoo.com": "yahoo", "yahoo.es": "yahoo", "zoho.com": "zoho",
+};
+
+// Detecta el servidor de salida a partir del dominio (o de sus registros MX
+// para dominios propios de empresa alojados en Google o Microsoft).
+async function detectarServidor(correo, resolverMx = require("node:dns").promises.resolveMx) {
+  const dominio = String(correo || "").split("@")[1] || "";
+  if (DOMINIOS_CONOCIDOS[dominio]) return SERVIDORES[DOMINIOS_CONOCIDOS[dominio]];
+  try {
+    const mx = (await Promise.race([resolverMx(dominio), new Promise((_, r) => setTimeout(() => r(new Error("tiempo")), 5000))]))
+      .map((m) => String(m.exchange).toLowerCase()).join(" ");
+    if (/google|googlemail/.test(mx)) return SERVIDORES.google;
+    if (/outlook\.com|office365|microsoft/.test(mx)) return SERVIDORES.microsoft;
+    if (/zoho/.test(mx)) return SERVIDORES.zoho;
+    if (/yahoo/.test(mx)) return SERVIDORES.yahoo;
+  } catch { /* se usa el servidor genérico del dominio */ }
+  return { host: `smtp.${dominio}`, puerto: 587, seguro: false, proveedor: dominio };
+}
+
+// Cifrado de la contraseña de aplicación guardada desde el módulo.
+function claveCifrado() {
+  const secreto = process.env.BOT_COBRANZA_CLAVE || process.env.AUTH_TOKEN_SECRET || process.env.MONGO_URI;
+  if (!secreto) throw fallo(500, "No se puede proteger la contraseña: falta configuración del servidor.");
+  return crypto.createHash("sha256").update(`bot-cobranza:${secreto}`).digest();
+}
+
+function cifrar(textoPlano) {
+  const iv = crypto.randomBytes(12);
+  const cifrador = crypto.createCipheriv("aes-256-gcm", claveCifrado(), iv);
+  const datos = Buffer.concat([cifrador.update(String(textoPlano), "utf8"), cifrador.final()]);
+  return [iv, cifrador.getAuthTag(), datos].map((b) => b.toString("base64")).join(".");
+}
+
+function descifrar(valor) {
+  if (!valor) return "";
+  try {
+    const [iv, tag, datos] = valor.split(".").map((p) => Buffer.from(p, "base64"));
+    const descifrador = crypto.createDecipheriv("aes-256-gcm", claveCifrado(), iv);
+    descifrador.setAuthTag(tag);
+    return Buffer.concat([descifrador.update(datos), descifrador.final()]).toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
+// Estado de la conexión para mostrar en pantalla (sin datos técnicos).
+function estadoCorreo(config) {
+  const entorno = conexionCorreo();
+  if (entorno.listo) return { listo: true, verificado: true, cuenta: entorno.usuario, administrada: true };
+  const cuenta = config?.remitente?.correo || "";
+  const clave = Boolean(descifrar(config?.clave_correo));
+  return { listo: Boolean(cuenta && clave), verificado: Boolean(cuenta && clave && config?.correo_verificado), cuenta, administrada: false, clave_guardada: clave };
+}
+
+// Traduce los errores del servidor de correo a mensajes comprensibles.
+function traducirError(error) {
+  if (error?.status) return error.message;
+  const codigo = error?.code || "";
+  const respuesta = Number(error?.responseCode || 0);
+  if (codigo === "EAUTH" || [534, 535].includes(respuesta)) {
+    return "El correo o la contraseña de aplicación no son correctos. Con Gmail u Outlook debe usar una \"contraseña de aplicación\", no la contraseña con la que entra a su correo.";
+  }
+  if (["ECONNECTION", "ETIMEDOUT", "ESOCKET", "EDNS", "ENOTFOUND", "ECONNREFUSED"].includes(codigo)) {
+    return "No se pudo conectar con el servicio de correo. Verifique la conexión a internet e intente nuevamente.";
+  }
+  if (codigo === "EENVELOPE" || [550, 553].includes(respuesta)) {
+    return "El servicio de correo rechazó la dirección de destino. Revise que el correo esté bien escrito.";
+  }
+  return `No se pudo enviar el correo (${error?.message || "error desconocido"}).`;
+}
+
 // ---------------------------------------------------------------------------
 // Persistencia
 // ---------------------------------------------------------------------------
 
 async function obtenerConfig() {
-  let config = await BotCobranzaConfig.findOne({ clave: "principal" });
+  let config = await BotCobranzaConfig.findOne({ clave: "principal" }).select("+clave_correo");
   if (!config) {
-    config = await BotCobranzaConfig.findOneAndUpdate({ clave: "principal" }, { $setOnInsert: { clave: "principal", mensaje: MENSAJE_PREDETERMINADO } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+    await BotCobranzaConfig.findOneAndUpdate({ clave: "principal" }, { $setOnInsert: { clave: "principal", mensaje: MENSAJE_PREDETERMINADO } }, { upsert: true, setDefaultsOnInsert: true });
+    config = await BotCobranzaConfig.findOne({ clave: "principal" }).select("+clave_correo");
   }
   return config;
 }
 
 function configPublica(config) {
   const plano = config.toObject ? config.toObject() : { ...config };
+  const correo = estadoCorreo(plano);
   delete plano.smtp; // datos técnicos heredados: nunca se exponen
-  const conexion = conexionCorreo();
+  delete plano.clave_correo;
   return {
     ...plano,
     mensaje: plano.mensaje || MENSAJE_PREDETERMINADO,
-    correo: { listo: conexion.listo, cuenta: conexion.usuario },
+    correo,
     variables: VARIABLES,
     estados_validos: ESTADOS_VALIDOS,
   };
@@ -216,11 +317,20 @@ async function guardarConfig(datos = {}, usuario) {
     cambios.estados_objetivo = estados;
   }
   if (datos.remitente) {
-    const correo = texto(datos.remitente.correo, "correo del remitente", 200);
-    if (correo && !CORREO.test(correo)) throw fallo(400, "El correo del remitente no es válido.");
-    const responder = texto(datos.remitente.responder_a, "responder a", 200);
-    if (responder && !CORREO.test(responder)) throw fallo(400, "El correo de respuesta no es válido.");
-    cambios.remitente = { nombre: texto(datos.remitente.nombre, "nombre del remitente", 120), correo: correo.toLowerCase(), responder_a: responder.toLowerCase() };
+    const correo = texto(datos.remitente.correo, "correo del remitente", 200).toLowerCase();
+    if (correo && errorCorreo(correo)) throw fallo(400, errorCorreo(correo));
+    cambios["remitente.nombre"] = texto(datos.remitente.nombre, "nombre del remitente", 120);
+    cambios["remitente.correo"] = correo;
+    // Si cambia la cuenta remitente, la contraseña anterior deja de servir.
+    if (correo !== (config.remitente?.correo || "")) {
+      cambios.correo_verificado = false;
+      if (!datos.clave_correo) cambios.clave_correo = "";
+    }
+  }
+  if (typeof datos.clave_correo === "string" && datos.clave_correo.trim()) {
+    // Google muestra la contraseña de aplicación en grupos con espacios: se quitan.
+    cambios.clave_correo = cifrar(datos.clave_correo.replace(/\s+/g, ""));
+    cambios.correo_verificado = false;
   }
   if (datos.copia !== undefined) cambios.copia = listaCorreos(datos.copia);
   if (datos.asunto !== undefined) cambios.asunto = texto(datos.asunto, "asunto", 200, true);
@@ -236,7 +346,7 @@ async function guardarConfig(datos = {}, usuario) {
   }
   cambios.actualizado_por = usuario?._id;
 
-  const actualizado = await BotCobranzaConfig.findOneAndUpdate({ _id: config._id }, { $set: cambios }, { new: true, runValidators: true });
+  const actualizado = await BotCobranzaConfig.findOneAndUpdate({ _id: config._id }, { $set: cambios }, { new: true, runValidators: true }).select("+clave_correo");
   return configPublica(actualizado);
 }
 
@@ -308,10 +418,16 @@ async function listarPendientes() {
 // Envío
 // ---------------------------------------------------------------------------
 
-function transportador() {
+async function transportador(config) {
   const nodemailer = require("nodemailer");
-  const conexion = conexionCorreo();
-  if (!conexion.listo) throw fallo(409, "El servicio de correo aún no está conectado. Solicite al área técnica que lo configure.");
+  let conexion = conexionCorreo();
+  if (!conexion.listo) {
+    const usuario = config.remitente?.correo;
+    const clave = descifrar(config.clave_correo);
+    if (!usuario) throw fallo(409, "Escriba el correo que enviará los recordatorios (sección Remitente) y guarde.");
+    if (!clave) throw fallo(409, "Falta la contraseña de aplicación de la cuenta remitente. Ingrésela en la sección Remitente y guarde.");
+    conexion = { ...(await detectarServidor(usuario)), usuario, clave };
+  }
   return nodemailer.createTransport({
     host: conexion.host, port: conexion.puerto, secure: conexion.seguro,
     auth: { user: conexion.usuario, pass: conexion.clave }, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
@@ -320,14 +436,14 @@ function transportador() {
 
 function remitenteDe(config) {
   const correo = config.remitente?.correo || conexionCorreo().usuario;
-  if (!correo) throw fallo(409, "Configure el correo del remitente.");
+  if (!correo) throw fallo(409, "Escriba el correo que enviará los recordatorios (sección Remitente) y guarde.");
   return { correo, from: config.remitente?.nombre ? { name: config.remitente.nombre, address: correo } : correo };
 }
 
 async function enviarPrueba({ para, usuario }) {
   const config = await obtenerConfig();
   const destino = listaCorreos(para || usuario?.email);
-  if (!destino.length) throw fallo(400, "Indique el correo que recibirá la prueba.");
+  if (!destino.length) throw fallo(400, "Escriba el correo que recibirá la prueba.");
   const ejemplo = {
     ruc: "20123456789", cliente: "CLIENTE DE EJEMPLO S.A.C.", facturas: [], facturas_objetivo: [
       { factura: "F001-00000123", fecha_emision: hoyLima(new Date(Date.now() - 40 * 86400000)), fecha_vencimiento: hoyLima(new Date(Date.now() - 10 * 86400000)), saldo: 1180, estado: "VENCIDA", estado_etiqueta: "Vencida", dias_para_vencer: -10 },
@@ -336,14 +452,19 @@ async function enviarPrueba({ para, usuario }) {
   const correo = construirCorreo(ejemplo, config);
   const { correo: desde, from } = remitenteDe(config);
   const asunto = `[PRUEBA] ${correo.asunto}`;
+  const registro = { ruc: "PRUEBA", cliente: "Correo de prueba", destinatarios: destino, remitente: desde, asunto, origen: "PRUEBA", usuario: usuario?._id };
   try {
-    await transportador().sendMail({ from, to: destino, replyTo: config.remitente?.responder_a || undefined, subject: asunto, text: correo.texto, html: correo.html });
+    const transporte = await transportador(config);
+    await transporte.sendMail({ from, to: destino, subject: asunto, text: correo.texto, html: correo.html });
   } catch (error) {
-    await EnvioCobranza.create({ ruc: ejemplo.ruc, cliente: "Correo de prueba", destinatarios: destino, remitente: desde, asunto, estado: "ERROR", error: String(error.message).slice(0, 500), origen: "PRUEBA", usuario: usuario?._id });
-    throw error.status ? error : fallo(502, `El servidor de correo rechazó el envío: ${error.message}`);
+    const mensaje = traducirError(error);
+    await EnvioCobranza.create({ ...registro, estado: "ERROR", error: mensaje.slice(0, 500) });
+    if (error.code === "EAUTH") await BotCobranzaConfig.updateOne({ _id: config._id }, { $set: { correo_verificado: false } });
+    throw fallo(error.status || 502, mensaje);
   }
-  await EnvioCobranza.create({ ruc: ejemplo.ruc, cliente: "Correo de prueba", destinatarios: destino, remitente: desde, asunto, estado: "PRUEBA", origen: "PRUEBA", usuario: usuario?._id });
-  return { mensaje: `Correo de prueba enviado a ${destino.join(", ")}.` };
+  await EnvioCobranza.create({ ...registro, estado: "PRUEBA" });
+  await BotCobranzaConfig.updateOne({ _id: config._id }, { $set: { correo_verificado: true } });
+  return { mensaje: `✓ Correo de prueba enviado a ${destino.join(", ")}. Revise la bandeja de entrada (y la carpeta de spam).` };
 }
 
 async function vistaPrevia({ ruc, borrador }) {
@@ -365,7 +486,7 @@ async function vistaPrevia({ ruc, borrador }) {
 // MANUAL envía a los RUC indicados aunque no haya pasado la frecuencia.
 async function ejecutar({ origen = "MANUAL", rucs = null, usuario = null } = {}) {
   const config = await obtenerConfig();
-  const transporte = transportador();
+  const transporte = await transportador(config);
   const { correo: desde, from } = remitenteDe(config);
   const grupos = agruparPorCliente(await cuentasPendientes(), config.estados_objetivo)
     .filter((g) => g.cumple_criterio || (rucs && rucs.includes(g.ruc)));
@@ -388,15 +509,17 @@ async function ejecutar({ origen = "MANUAL", rucs = null, usuario = null } = {})
       saldo_total: Math.round(incluidas.reduce((t, f) => t + Number(f.saldo || 0), 0) * 100) / 100,
       destinatarios: destino.correos, copia: config.copia || [], remitente: desde, asunto: correo.asunto, origen, usuario: usuario?._id };
     try {
-      await transporte.sendMail({ from, to: destino.correos, cc: config.copia?.length ? config.copia : undefined, replyTo: config.remitente?.responder_a || undefined,
+      await transporte.sendMail({ from, to: destino.correos, cc: config.copia?.length ? config.copia : undefined,
         subject: correo.asunto, text: correo.texto, html: correo.html });
       await EnvioCobranza.create({ ...registro, estado: "ENVIADO" });
+      if (!resultado.enviados && !config.correo_verificado) await BotCobranzaConfig.updateOne({ _id: config._id }, { $set: { correo_verificado: true } });
       resultado.enviados += 1;
       resultado.detalle.push({ ruc: grupo.ruc, cliente: grupo.cliente, estado: "ENVIADO" });
     } catch (error) {
-      await EnvioCobranza.create({ ...registro, estado: "ERROR", error: String(error.message).slice(0, 500) });
+      const mensaje = traducirError(error);
+      await EnvioCobranza.create({ ...registro, estado: "ERROR", error: mensaje.slice(0, 500) });
       resultado.errores += 1;
-      resultado.detalle.push({ ruc: grupo.ruc, cliente: grupo.cliente, estado: "ERROR", error: error.message });
+      resultado.detalle.push({ ruc: grupo.ruc, cliente: grupo.cliente, estado: "ERROR", error: mensaje });
     }
   }
   if (rucs) {
@@ -449,7 +572,8 @@ function iniciarProgramador(intervaloMs = 60000) {
 
 module.exports = {
   MENSAJE_PREDETERMINADO, VARIABLES, ESTADOS_VALIDOS,
-  agruparPorCliente, construirCorreo, tocaEjecutar, puedeReenviar, listaCorreos, conexionCorreo,
+  agruparPorCliente, construirCorreo, tocaEjecutar, puedeReenviar, listaCorreos, errorCorreo, conexionCorreo,
+  detectarServidor, traducirError, cifrar, descifrar,
   obtenerConfig, configPublica, guardarConfig, listarPendientes, vistaPrevia, enviarPrueba, ejecutar, historial,
   revisarProgramacion, iniciarProgramador,
 };
