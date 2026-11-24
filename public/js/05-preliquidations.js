@@ -5,6 +5,103 @@ let preliquidacionActual = null;
 let revisionPreliquidacionActual = null;
 let operacionDetallePreliquidacion = null;
 let lecturaOperativaContexto = null;
+// Proveedores del servicio con su costo base: [{ referencia, razon_social, documento, unidades, costo_base }].
+let proveedoresPreliquidacion = [];
+let proveedorPrincipalPreliquidacion = "";
+
+function idProveedorPreliquidacion(valor) {
+  return String(valor?._id || valor || "");
+}
+
+// Igual que el servidor: suma de los costos por contenedor/vehículo de
+// Operaciones; si no se registraron, el costo de la cotización al principal.
+function costosProveedoresDesdeOperacionPreliquidacion(operacion = {}) {
+  const filas = Array.isArray(operacion.asignaciones_unidades) ? operacion.asignaciones_unidades : [];
+  const principal = idProveedorPreliquidacion(operacion.proveedor);
+  if (!filas.some((fila) => Number(fila.costo || 0) > 0)) {
+    return [{
+      referencia: principal,
+      razon_social: operacion.proveedor?.razon_social || "",
+      documento: operacion.proveedor?.documento || "",
+      unidades: filas.length || 1,
+      costo_base: Number(operacion.cotizacion?.valores?.proveedor?.subtotal || 0),
+      por_unidades: false,
+    }];
+  }
+  const mapa = new Map();
+  filas.forEach((fila) => {
+    const id = idProveedorPreliquidacion(fila.proveedor) || principal;
+    const actual = mapa.get(id) || { referencia: id, razon_social: fila.proveedor_nombre || "", documento: fila.proveedor_ruc || "", unidades: 0, costo_base: 0, por_unidades: true };
+    actual.unidades += 1;
+    actual.costo_base = Math.round((actual.costo_base + Number(fila.costo || 0)) * 100) / 100;
+    mapa.set(id, actual);
+  });
+  return [...mapa.values()].sort((a, b) => Number(b.referencia === principal) - Number(a.referencia === principal));
+}
+
+function establecerProveedoresPreliquidacion(costos = [], principal = "") {
+  proveedoresPreliquidacion = costos.map((fila) => ({ ...fila, referencia: idProveedorPreliquidacion(fila.referencia) }));
+  proveedorPrincipalPreliquidacion = idProveedorPreliquidacion(principal) || proveedoresPreliquidacion[0]?.referencia || "";
+  document.querySelectorAll(".fila-ajuste-preliquidacion").forEach((fila) => {
+    const selector = fila.querySelector(".pre-ajuste-proveedor-ref");
+    if (!selector) return;
+    const actual = selector.value;
+    selector.innerHTML = opcionesProveedorAjustePreliquidacion(actual);
+    actualizarSelectorProveedorAjuste(fila);
+  });
+}
+
+function opcionesProveedorAjustePreliquidacion(seleccionado = "") {
+  const elegido = seleccionado || proveedorPrincipalPreliquidacion;
+  return proveedoresPreliquidacion
+    .map((fila) => `<option value="${esc(fila.referencia)}"${fila.referencia === elegido ? " selected" : ""}>${esc(fila.razon_social || fila.documento || "Proveedor")}</option>`)
+    .join("");
+}
+
+function actualizarSelectorProveedorAjuste(fila) {
+  const selector = fila.querySelector(".pre-ajuste-proveedor-ref");
+  const aplica = fila.querySelector(".pre-ajuste-proveedor")?.checked;
+  if (selector) selector.hidden = !aplica || proveedoresPreliquidacion.length < 2;
+}
+
+function destinoAjustePreliquidacion(id) {
+  const ids = proveedoresPreliquidacion.map((fila) => fila.referencia);
+  if (id && ids.includes(id)) return id;
+  if (ids.includes(proveedorPrincipalPreliquidacion)) return proveedorPrincipalPreliquidacion;
+  return ids[0] || "";
+}
+
+function pintarCostosProveedoresPreliquidacion(ajustesProveedor = []) {
+  const bloque = document.getElementById("pre_costos_proveedores");
+  if (!bloque) return;
+  const filas = proveedoresPreliquidacion.map((fila) => ({ ...fila, cargos: 0, descuentos: 0 }));
+  const porId = new Map(filas.map((fila) => [fila.referencia, fila]));
+  ajustesProveedor.forEach(({ destino, naturaleza, importe }) => {
+    const fila = porId.get(destinoAjustePreliquidacion(destino));
+    if (!fila) return;
+    if (naturaleza === "DESCUENTO") fila.descuentos += importe; else fila.cargos += importe;
+  });
+
+  if (filas.length < 2) {
+    bloque.hidden = true;
+    bloque.innerHTML = "";
+    return;
+  }
+  bloque.hidden = false;
+  bloque.innerHTML = `
+    <h4>Costo por proveedor</h4>
+    <p class="field-help">Base: costos por contenedor/vehículo registrados en Operaciones. Cada proveedor genera su propia cuenta por pagar.</p>
+    <table class="preliquidacion-ajustes-table">
+      <thead><tr><th>Proveedor</th><th>Cont./unid.</th><th>Costo base</th><th>Ajustes</th><th>Costo final</th></tr></thead>
+      <tbody>${filas.map((fila) => `<tr>
+        <td>${esc(fila.razon_social || "Proveedor")}<small style="display:block">${esc(fila.documento || "")}</small></td>
+        <td>${Number(fila.unidades || 0)}</td>
+        <td>${moneda(fila.costo_base)}</td>
+        <td>+ ${moneda(fila.cargos)} · − ${moneda(fila.descuentos)}</td>
+        <td><strong>${moneda(Math.max(0, fila.costo_base + fila.cargos - fila.descuentos))}</strong></td>
+      </tr>`).join("")}</tbody>
+    </table>`;
+}
 
 function renderPreliquidacion(area) {
   cambiarTitulo("Preliquidación");
@@ -12,6 +109,8 @@ function renderPreliquidacion(area) {
   preliquidacionActual = null;
   operacionDetallePreliquidacion = null;
   lecturaOperativaContexto = null;
+  proveedoresPreliquidacion = [];
+  proveedorPrincipalPreliquidacion = "";
 
   area.innerHTML = `
     <section class="module-page preliquidacion-page">
@@ -116,7 +215,7 @@ function renderPreliquidacion(area) {
               </article>
 
               <article class="preliquidacion-resumen__card">
-                <span>Costo cotizado</span>
+                <span id="pre_costo_base_titulo">Costo cotizado</span>
                 <strong id="pre_costo_base" data-valor="0">S/ 0.00</strong>
                 <small id="pre_resumen_ajustes_proveedor">Sin ajustes</small>
               </article>
@@ -137,6 +236,9 @@ function renderPreliquidacion(area) {
                 <small id="pre_margen_final">Margen 0.00%</small>
               </article>
             </div>
+
+            <p id="pre_costo_origen" class="field-help"></p>
+            <section id="pre_costos_proveedores" class="preliquidacion-costos-proveedores" hidden></section>
 
             <div class="maestro-form__field-group preliquidacion-observaciones">
               <label class="maestro-form__label" for="pre_observaciones">
@@ -326,8 +428,14 @@ function filaAjustePreliquidacionHtml(ajuste = {}) {
           class="pre-ajuste-proveedor"
           ${ajuste.aplica_proveedor ? "checked" : ""}
           aria-label="Aplicar al proveedor"
-          onchange="recalcularPreliquidacion()"
+          onchange="actualizarSelectorProveedorAjuste(this.closest('tr')); recalcularPreliquidacion()"
         >
+        <select
+          class="pre-ajuste-proveedor-ref maestro-form__select"
+          aria-label="Proveedor al que se aplica"
+          onchange="recalcularPreliquidacion()"
+          hidden
+        >${opcionesProveedorAjustePreliquidacion(idProveedorPreliquidacion(ajuste.proveedor_referencia))}</select>
       </td>
       <td>
         <strong class="pre-ajuste-importe">${moneda(0)}</strong>
@@ -353,6 +461,7 @@ function agregarAjustePreliquidacion(ajuste = {}) {
     "beforeend",
     filaAjustePreliquidacionHtml(ajuste)
   );
+  actualizarSelectorProveedorAjuste(cuerpo.lastElementChild);
   recalcularPreliquidacion();
 }
 
@@ -389,6 +498,10 @@ function recopilarAjustesPreliquidacion() {
       aplica_proveedor: Boolean(
         fila.querySelector(".pre-ajuste-proveedor")?.checked
       ),
+      proveedor_referencia:
+        fila.querySelector(".pre-ajuste-proveedor")?.checked && proveedoresPreliquidacion.length > 1
+          ? fila.querySelector(".pre-ajuste-proveedor-ref")?.value || null
+          : null,
     }))
     .filter(
       (ajuste) =>
@@ -404,6 +517,7 @@ function recalcularPreliquidacion() {
   let descuentosCliente = 0;
   let cargosProveedor = 0;
   let descuentosProveedor = 0;
+  const ajustesProveedor = [];
 
   document
     .querySelectorAll(".fila-ajuste-preliquidacion")
@@ -437,6 +551,11 @@ function recalcularPreliquidacion() {
       if (aplicaProveedor) {
         if (naturaleza === "DESCUENTO") descuentosProveedor += importe;
         else cargosProveedor += importe;
+        ajustesProveedor.push({
+          destino: fila.querySelector(".pre-ajuste-proveedor-ref")?.value || "",
+          naturaleza,
+          importe,
+        });
       }
     });
 
@@ -444,10 +563,24 @@ function recalcularPreliquidacion() {
     0,
     ventaBase + cargosCliente - descuentosCliente
   );
-  const costoFinal = Math.max(
+  let costoFinal = Math.max(
     0,
     costoBase + cargosProveedor - descuentosProveedor
   );
+
+  // Con varios proveedores el costo final es la suma de cada proveedor.
+  if (proveedoresPreliquidacion.length > 1) {
+    const porId = new Map(proveedoresPreliquidacion.map((fila) => [fila.referencia, { ...fila, ajuste: 0 }]));
+    ajustesProveedor.forEach(({ destino, naturaleza, importe }) => {
+      const fila = porId.get(destinoAjustePreliquidacion(destino));
+      if (fila) fila.ajuste += naturaleza === "DESCUENTO" ? -importe : importe;
+    });
+    costoFinal = [...porId.values()].reduce(
+      (total, fila) => total + Math.max(0, Number(fila.costo_base || 0) + fila.ajuste),
+      0
+    );
+  }
+  pintarCostosProveedoresPreliquidacion(ajustesProveedor);
   const utilidadFinal = ventaFinal - costoFinal;
   const margen = ventaFinal > 0
     ? (utilidadFinal / ventaFinal) * 100
@@ -495,9 +628,16 @@ function recalcularPreliquidacion() {
 function datosBaseOperacionPreliquidacion(operacion) {
   const cotizacion = operacion?.cotizacion || {};
   const venta = Number(cotizacion.valores?.cliente?.subtotal || 0);
-  const costo = Number(cotizacion.valores?.proveedor?.subtotal || 0);
+  const costoCotizacion = Number(cotizacion.valores?.proveedor?.subtotal || 0);
+  const costos = costosProveedoresDesdeOperacionPreliquidacion(operacion);
+  const porUnidades = costos.some((fila) => fila.por_unidades);
+  const costo = porUnidades
+    ? Math.round(costos.reduce((total, fila) => total + fila.costo_base, 0) * 100) / 100
+    : costoCotizacion;
 
   return {
+    costo_cotizacion: costoCotizacion,
+    costo_por_unidades: porUnidades,
     numero_orden_servicio:
       cotizacion.numero_orden_servicio ||
       operacion?.datos_cotizados?.numero_orden_servicio ||
@@ -561,6 +701,15 @@ function mostrarDatosBasePreliquidacion(
   if (costo) {
     costo.dataset.valor = Number(datos.costo_cotizado || 0);
     costo.textContent = moneda(datos.costo_cotizado || 0);
+  }
+
+  const titulo = document.getElementById("pre_costo_base_titulo");
+  if (titulo) titulo.textContent = datos.costo_por_unidades ? "Costo por contenedores" : "Costo cotizado";
+  const origen = document.getElementById("pre_costo_origen");
+  if (origen) {
+    origen.textContent = datos.costo_por_unidades
+      ? `El costo base es la suma de los costos por contenedor/vehículo registrados en Operaciones. Costo en la cotización: ${moneda(datos.costo_cotizacion || 0)}.`
+      : "";
   }
 
   recalcularPreliquidacion();
@@ -642,9 +791,15 @@ function seleccionarOperacionPreliquidacion() {
   actualizarNotaOperativaPreliquidacion(operacion);
 
   if (!operacion) {
+    establecerProveedoresPreliquidacion([]);
     mostrarDatosBasePreliquidacion();
     return;
   }
+
+  establecerProveedoresPreliquidacion(
+    costosProveedoresDesdeOperacionPreliquidacion(operacion),
+    operacion.proveedor
+  );
 
   mostrarDatosBasePreliquidacion(
     datosBaseOperacionPreliquidacion(operacion),
@@ -706,7 +861,7 @@ function renderTablaPreliquidaciones() {
       <tr>
         <td><strong>${esc(preliquidacion.datos_base?.numero_orden_servicio || "---")}</strong></td>
         <td>${esc(preliquidacion.cliente?.razon_social || "---")}</td>
-        <td>${esc(preliquidacion.proveedor?.razon_social || "---")}</td>
+        <td>${esc(preliquidacion.proveedor?.razon_social || "---")}${(preliquidacion.costos_proveedores?.length || 0) > 1 ? `<small style="display:block;color:#64748b;">+${preliquidacion.costos_proveedores.length - 1} proveedor(es)</small>` : ""}</td>
         <td>${moneda(preliquidacion.resumen?.venta_final)}</td>
         <td>${moneda(preliquidacion.resumen?.costo_final)}</td>
         <td class="${Number(preliquidacion.resumen?.utilidad_final || 0) < 0 ? "preliquidacion-valor--negativo" : ""}">
@@ -821,6 +976,13 @@ async function editarPreliquidacion(id) {
 
     const datosBaseActualizados = preliquidacion.datos_base || {};
 
+    establecerProveedoresPreliquidacion(
+      preliquidacion.costos_proveedores?.length
+        ? preliquidacion.costos_proveedores
+        : [{ ...(preliquidacion.proveedor || {}), costo_base: Number(datosBaseActualizados.costo_cotizado || 0), unidades: 1 }],
+      preliquidacion.proveedor?.referencia
+    );
+
     mostrarDatosBasePreliquidacion(
       datosBaseActualizados,
       preliquidacion.cliente || {},
@@ -902,6 +1064,7 @@ async function prepararRevisionPreliquidacion(id, accion) {
     document.getElementById("pre-revision-resumen").innerHTML = `<p>Revisión ${Number(p.revision || 1)} · ${esc(textoEstadoPreliquidacion(p.estado))}</p>
       <dl class="servicios-datos"><div><dt>Venta final</dt><dd>${moneda(p.resumen?.venta_final)}</dd></div><div><dt>Costo final</dt><dd>${moneda(p.resumen?.costo_final)}</dd></div>
       <div><dt>Utilidad</dt><dd>${moneda(p.resumen?.utilidad_final)}</dd></div><div><dt>Preparó</dt><dd>${esc(p.responsable?.nombre || p.responsable?.email || "Responsable registrado")}</dd></div></dl>
+      ${(p.costos_proveedores?.length || 0) > 1 ? `<p><strong>Costo por proveedor:</strong></p><ul>${p.costos_proveedores.map(c => `<li>${esc(c.razon_social || c.documento || "Proveedor")} · ${Number(c.unidades || 0)} cont./unid. · ${moneda(c.costo_final)}</li>`).join("")}</ul>` : ""}
       ${p.ajustes?.length ? `<p><strong>Ajustes:</strong></p><ul>${p.ajustes.map(a => `<li>${esc(a.concepto)} · ${esc(a.naturaleza)} · ${Number(a.cantidad)} × ${moneda(a.precio_unitario)} = ${moneda(a.importe)} · ${a.aplica_cliente ? "Cliente" : ""}${a.aplica_cliente && a.aplica_proveedor ? " / " : ""}${a.aplica_proveedor ? "Proveedor" : ""}${a.descripcion ? `<br>${esc(a.descripcion)}` : ""}</li>`).join("")}</ul>` : "<p>Sin ajustes.</p>"}
       ${p.observaciones ? `<p><strong>Notas:</strong> ${esc(p.observaciones)}</p>` : ""}
       <p>${accion === "reabrir" ? "Se retirará la aprobación y volverá a borrador. Tras corregirla, necesitará otra aprobación." : accion === "aprobar" ? "La aprobación se registrará con tu sesión y habilitará esta revisión para facturación." : accion === "observar" ? "Indica qué debe corregirse antes de volver a enviar a revisión." : "Los importes quedarán bloqueados durante la revisión. ADMIN y DEVELOPER pueden aprobar también sus propios documentos."}</p>`;

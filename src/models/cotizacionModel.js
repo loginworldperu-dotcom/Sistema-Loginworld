@@ -53,6 +53,39 @@ const detalleCargaSueltaSchema = new mongoose.Schema(
     { _id: false }
 );
 
+// Contenedores cotizados: varias filas, cada una con tamaño, modelo y cantidad.
+const contenedorCotizadoSchema = new mongoose.Schema(
+    {
+        tamano: { type: String, enum: ["20_FT", "40_FT"], required: true },
+        modelo: {
+            type: String,
+            enum: ["DRY_STANDARD", "HIGH_CUBE", "OPEN_TOP", "FLAT_RACK", "REFRIGERADO"],
+            required: true
+        },
+        cantidad: {
+            type: Number,
+            min: 1,
+            default: 1,
+            validate: { validator: Number.isInteger, message: "La cantidad de contenedores debe ser entera." }
+        }
+    },
+    { _id: false }
+);
+
+// Unidades de transporte (vehículos) para carga suelta.
+const unidadCargaSchema = new mongoose.Schema(
+    {
+        tipo_unidad: { type: String, trim: true, uppercase: true, default: "" },
+        cantidad: {
+            type: Number,
+            min: 1,
+            default: 1,
+            validate: { validator: Number.isInteger, message: "La cantidad de unidades debe ser entera." }
+        }
+    },
+    { _id: false }
+);
+
 
 //Esta parte fue modificada//
 
@@ -359,6 +392,26 @@ tipo_carga: {
             volumen_completo: {
                 type: Boolean,
                 default: false
+            },
+
+            // Varios contenedores (tipo_carga = CONTENEDOR). Se conservan
+            // tamano_contenedor/modelo_contenedor con la primera fila.
+            contenedores: {
+                type: [contenedorCotizadoSchema],
+                default: []
+            },
+
+            // Varias unidades de carga/vehículos (tipo_carga = CARGA_SUELTA).
+            unidades_carga: {
+                type: [unidadCargaSchema],
+                default: []
+            },
+
+            // Total de contenedores o vehículos cotizados.
+            total_unidades: {
+                type: Number,
+                min: 0,
+                default: 0
             }
 
         },

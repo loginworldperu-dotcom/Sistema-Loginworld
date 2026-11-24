@@ -697,6 +697,45 @@
             </p>
         </aside>
 
+        <div class="carga-suelta-heading unidades-carga-heading">
+            <div>
+                <div class="conditional-title">
+                    Unidades de carga (vehículos)
+                </div>
+                <p class="field-help">
+                    Indique cuántos vehículos se necesitan para trasladar la carga suelta.
+                </p>
+            </div>
+
+            <button
+                id="btn-agregar-unidad-carga"
+                class="carga-suelta-add"
+                type="button"
+            >
+                + Agregar unidad
+            </button>
+        </div>
+
+        <div
+            id="cot_unidades_carga_items"
+            class="unidades-carga-items"
+            aria-live="polite"
+        ></div>
+
+        <datalist id="cot_tipos_unidad_carga">
+            <option value="CAMIÓN"></option>
+            <option value="FURGÓN"></option>
+            <option value="PLATAFORMA"></option>
+            <option value="CAMA BAJA"></option>
+            <option value="SEMIRREMOLQUE"></option>
+            <option value="TRACTO + CARRETA"></option>
+            <option value="CAMIONETA"></option>
+        </datalist>
+
+        <p id="cot_unidades_carga_total" class="unidades-carga-total">
+            Total: 0 unidades
+        </p>
+
     </div>
 
 
@@ -712,77 +751,34 @@
     >
 
 
-        <div class="conditional-title">
-            Datos del contenedor
-        </div>
-
-
-        <div class="form-grid form-grid--2">
-
-
-            <div class="form-field">
-
-                <label for="cot_tamano_contenedor">
-                    Tamaño de contenedor
-                </label>
-
-                <select id="cot_tamano_contenedor">
-
-                    <option value="">
-                        Seleccione el tamaño
-                    </option>
-
-                    <option value="20_FT">
-                        Contenedor de 20 ft.
-                    </option>
-
-                    <option value="40_FT">
-                        Contenedor de 40 ft.
-                    </option>
-
-                </select>
-
+        <div class="carga-suelta-heading">
+            <div>
+                <div class="conditional-title">
+                    Contenedores
+                </div>
+                <p class="field-help">
+                    Registre una fila por cada tipo de contenedor e indique cuántos son.
+                </p>
             </div>
 
-
-            <div class="form-field">
-
-                <label for="cot_modelo_contenedor">
-                    Modelo de contenedor
-                </label>
-
-                <select id="cot_modelo_contenedor">
-
-                    <option value="">
-                        Seleccione el modelo
-                    </option>
-
-                    <option value="DRY_STANDARD">
-                        Contenedor Dry Standard
-                    </option>
-
-                    <option value="HIGH_CUBE">
-                        Contenedor High Cube
-                    </option>
-
-                    <option value="OPEN_TOP">
-                        Contenedor Open Top
-                    </option>
-
-                    <option value="FLAT_RACK">
-                        Contenedor Flat Rack
-                    </option>
-
-                    <option value="REFRIGERADO">
-                        Contenedor Refrigerado
-                    </option>
-
-                </select>
-
-            </div>
-
-
+            <button
+                id="btn-agregar-contenedor"
+                class="carga-suelta-add"
+                type="button"
+            >
+                + Agregar contenedor
+            </button>
         </div>
+
+        <div
+            id="cot_contenedores_items"
+            class="unidades-carga-items"
+            aria-live="polite"
+        ></div>
+
+        <p id="cot_contenedores_total" class="unidades-carga-total">
+            Total: 0 contenedores
+        </p>
 
     </div>
 

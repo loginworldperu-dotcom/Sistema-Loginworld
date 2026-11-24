@@ -69,6 +69,15 @@ async function editarOperacion(id) {
 
     precargarDatosCotizadosOperacion();
 
+    cargarAsignacionesOperacion(
+      Array.isArray(operacion.asignaciones_unidades) && operacion.asignaciones_unidades.length
+        ? operacion.asignaciones_unidades
+        : asignacionesDesdeCotizacionOperacion(
+            cotizacionVinculada,
+            operacion.proveedor?._id || operacion.proveedor || ""
+          )
+    );
+
     cargarBloqueCamposOperacion(
       CAMPOS_DATOS_COTIZADOS_OPERACION,
       "datos_cotizados",
@@ -475,6 +484,21 @@ async function guardarOperacion(
     return;
   }
 
+  const indiceSinProveedor = (datos.asignaciones_unidades || []).findIndex(
+    (item) => !item.proveedor
+  );
+
+  if (indiceSinProveedor >= 0) {
+    const fila = document.querySelectorAll(
+      "#op_asignaciones_unidades .operacion-asignacion"
+    )[indiceSinProveedor];
+    alertarCampo(
+      fila?.querySelector('[data-campo="proveedor"]') || "op_orden_servicio",
+      `Selecciona el proveedor de la fila ${indiceSinProveedor + 1} de contenedores/unidades.`
+    );
+    return;
+  }
+
   if (
     datos.sub_proveedor_nombre_contratado &&
     !datos.sub_proveedor_ruc_contratado
@@ -654,6 +678,8 @@ function limpiarFormularioOperacion() {
   if (ordenServicio) {
     ordenServicio.disabled = false;
   }
+
+  cargarAsignacionesOperacion([]);
 
 
   const incidencias =
@@ -930,6 +956,9 @@ function construirDatosOperacion() {
 
     responsable:
       usuarioActual?.id,
+
+    asignaciones_unidades:
+      obtenerAsignacionesOperacion(),
 
     sub_proveedor_ruc_contratado:
       document.getElementById(

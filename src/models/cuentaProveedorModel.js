@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const schema = new mongoose.Schema({
-  preliquidacion: { type: mongoose.Schema.Types.ObjectId, ref: 'Preliquidacion', required: true, unique: true },
+  // Una cuenta por proveedor dentro de cada preliquidación (índice compuesto abajo).
+  preliquidacion: { type: mongoose.Schema.Types.ObjectId, ref: 'Preliquidacion', required: true },
   operacion: { type: mongoose.Schema.Types.ObjectId, ref: 'Operacion', required: true },
   cotizacion: { type: mongoose.Schema.Types.ObjectId, ref: 'Cotizacion', required: true },
   proveedor: {
@@ -24,5 +25,6 @@ const schema = new mongoose.Schema({
   huella_solicitud: { type: String, required: true, select: false },
 }, { collection: 'cuentas_proveedores', timestamps: true });
 schema.index({ 'proveedor.referencia': 1, numero: 1 }, { unique: true });
+schema.index({ preliquidacion: 1, 'proveedor.referencia': 1 }, { unique: true, name: 'preliquidacion_proveedor_unico' });
 schema.plugin(require('./plugins/protegerHistorial'));
 module.exports = mongoose.models.CuentaProveedor || mongoose.model('CuentaProveedor', schema);

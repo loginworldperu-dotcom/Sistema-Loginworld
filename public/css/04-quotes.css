@@ -545,3 +545,61 @@
 }
 
 
+
+/* ===== Varios contenedores / unidades de carga ===== */
+.unidades-carga-heading {
+    margin-top: 24px;
+}
+
+.unidades-carga-items {
+    display: grid;
+    gap: 10px;
+}
+
+.unidad-carga-item {
+    display: grid;
+    grid-template-columns: 110px repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.unidad-carga-item[data-tipo-fila="vehiculo"] {
+    grid-template-columns: 110px minmax(0, 2fr) minmax(0, 1fr) auto;
+}
+
+.unidad-carga-item__numero {
+    align-self: center;
+    color: #1e3a5f;
+    font-size: 0.82rem;
+}
+
+.unidad-carga-item .form-field > span {
+    display: block;
+    margin-bottom: 4px;
+    color: #475569;
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.unidad-carga-item .carga-suelta-item__remove {
+    padding: 9px 10px;
+}
+
+.unidades-carga-total {
+    margin: 10px 0 0;
+    color: #1e3a5f;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+@media (max-width: 760px) {
+    .unidad-carga-item,
+    .unidad-carga-item[data-tipo-fila="vehiculo"] {
+        grid-template-columns: 1fr;
+    }
+}

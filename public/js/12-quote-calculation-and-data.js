@@ -243,6 +243,10 @@ function construirDatosCotizacion() {
   const detalleCargaSuelta =
     tipoCarga === "CARGA_SUELTA" ? obtenerDetalleCargaSuelta() : [];
   const resumenCargaSuelta = resumirDetalleCargaSuelta(detalleCargaSuelta);
+  const contenedores =
+    tipoCarga === "CONTENEDOR" ? obtenerContenedoresCotizacion() : [];
+  const unidadesCarga =
+    tipoCarga === "CARGA_SUELTA" ? obtenerUnidadesCargaCotizacion() : [];
 
   return {
 
@@ -465,15 +469,18 @@ fechas: {
           modalidad:
   document.getElementById("cot_modalidad")?.value || "",
 
+contenedores:
+  tipoCarga === "CONTENEDOR" ? contenedores : [],
+
+unidades_carga:
+  tipoCarga === "CARGA_SUELTA" ? unidadesCarga : [],
+
+// Compatibilidad: la primera fila sigue disponible en los campos anteriores.
 tamano_contenedor:
-  document.getElementById("cot_tipo_carga")?.value === "CONTENEDOR"
-    ? document.getElementById("cot_tamano_contenedor")?.value || ""
-    : "",
+  tipoCarga === "CONTENEDOR" ? contenedores[0]?.tamano || "" : "",
 
 modelo_contenedor:
-  document.getElementById("cot_tipo_carga")?.value === "CONTENEDOR"
-    ? document.getElementById("cot_modelo_contenedor")?.value || ""
-    : "",
+  tipoCarga === "CONTENEDOR" ? contenedores[0]?.modelo || "" : "",
 
 tipo_carga_suelta:
   tipoCarga === "CARGA_SUELTA"

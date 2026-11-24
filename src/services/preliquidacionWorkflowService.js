@@ -6,6 +6,7 @@ const Factura = require("../models/facturaModel");
 const CuentaProveedor = require("../models/cuentaProveedorModel");
 const { registrarCambio } = require("./auditoriaService");
 const { tienePermiso, PERMISOS } = require("./authService");
+const { costosDesdeOperacion, sumaCostosBase } = require("./costoProveedoresService");
 
 const idDe = valor => String(valor?._id || valor || "");
 const texto = valor => typeof valor === "string" ? valor.trim() : "";
@@ -62,8 +63,29 @@ function normalizarAjustes(ajustes) {
     if (!texto(ajuste?.concepto) || (ajuste.aplica_cliente !== true && ajuste.aplica_proveedor !== true)) throw fallo(400, "Cada ajuste requiere un concepto y debe aplicarse al cliente o proveedor.");
     if (!["CARGO", "DESCUENTO"].includes(ajuste.naturaleza)) throw fallo(400, "La naturaleza del ajuste no es válida.");
     return { concepto: texto(ajuste.concepto), descripcion: texto(ajuste.descripcion), naturaleza: ajuste.naturaleza, cantidad, precio_unitario: precio,
-      aplica_cliente: ajuste.aplica_cliente === true, aplica_proveedor: ajuste.aplica_proveedor === true };
+      aplica_cliente: ajuste.aplica_cliente === true, aplica_proveedor: ajuste.aplica_proveedor === true,
+      proveedor_referencia: ajuste.aplica_proveedor === true && idDe(ajuste.proveedor_referencia) ? idDe(ajuste.proveedor_referencia) : null };
   });
+}
+
+// Un ajuste del proveedor solo puede imputarse a un proveedor del servicio.
+function validarProveedoresAjustes(ajustes, costos) {
+  const ids = new Set(costos.map(fila => idDe(fila.referencia)));
+  for (const ajuste of ajustes) {
+    if (ajuste.proveedor_referencia && !ids.has(idDe(ajuste.proveedor_referencia))) {
+      throw fallo(400, `El ajuste "${ajuste.concepto}" indica un proveedor que no participa en la operación.`);
+    }
+  }
+  return ajustes;
+}
+
+// Costo por proveedor: montos por contenedor de Operaciones o, si no se
+// registraron, el costo de la cotización para el proveedor principal.
+function costosProveedoresOperacion(op) {
+  const porFila = costosDesdeOperacion(op);
+  if (porFila) return porFila;
+  return [{ ...entidad(op.proveedor), referencia: op.proveedor?._id || op.proveedor,
+    unidades: op.asignaciones_unidades?.length || 1, costo_base: Number(op.cotizacion?.valores?.proveedor?.subtotal || 0) }];
 }
 
 async function operacionFinalizada(id, session) {
@@ -79,8 +101,10 @@ function datosOperacion(operacion) {
   const cot = operacion.cotizacion;
   const trayecto = operacion.trayecto || cot.ruta || {};
   const venta = Number(cot.valores?.cliente?.subtotal || 0);
-  const costo = Number(cot.valores?.proveedor?.subtotal || 0);
-  return { numero_orden_servicio: cot.numero_orden_servicio || operacion.datos_cotizados?.numero_orden_servicio || "",
+  const costoCotizacion = Number(cot.valores?.proveedor?.subtotal || 0);
+  const porFila = costosDesdeOperacion(operacion);
+  const costo = porFila ? sumaCostosBase(porFila) : costoCotizacion;
+  return { costo_cotizacion: costoCotizacion, costo_por_unidades: Boolean(porFila), numero_orden_servicio: cot.numero_orden_servicio || operacion.datos_cotizados?.numero_orden_servicio || "",
     numero_cotizacion: cot.numero_cotizacion || "", tipo_servicio: cot.servicio?.tipo_servicio || "",
     origen: trayecto.punto_inicio || "", destino: trayecto.punto_final || "", fecha_inicio: operacion.fechas?.inicio,
     fecha_fin: operacion.fechas?.fin, horas_extra: operacion.horas_extra || 0, incidencias: operacion.incidencias?.length || 0,
@@ -117,8 +141,10 @@ async function crear({ datos, usuario }) {
   validarCampos(datos, usuario, "BORRADOR");
   return Preliquidacion.db.transaction(async session => {
     const op = await operacionFinalizada(datos.operacion, session);
+    const costos = costosProveedoresOperacion(op);
     const documento = new Preliquidacion({ operacion: op._id, cotizacion: op.cotizacion._id, responsable: usuario._id,
-      cliente: entidad(op.cotizacion.cliente), proveedor: entidad(op.proveedor), datos_base: datosOperacion(op), ajustes: normalizarAjustes(datos.ajustes),
+      cliente: entidad(op.cotizacion.cliente), proveedor: entidad(op.proveedor), datos_base: datosOperacion(op),
+      costos_proveedores: costos, ajustes: validarProveedoresAjustes(normalizarAjustes(datos.ajustes), costos),
       observaciones: texto(datos.observaciones), estado: "BORRADOR", flujo_aprobacion: 1, revision: 1,
       preparadores: [usuario._id], ultima_modificacion_por: usuario._id });
     return persistir(documento, null, session, "CREAR");
@@ -138,7 +164,9 @@ async function modificar({ id, datos, usuario }) {
     const anterior = documento.toObject();
     const op = await operacionFinalizada(documento.operacion, session);
     documento.datos_base = datosOperacion(op);
-    documento.ajustes = normalizarAjustes(datos.ajustes);
+    const costos = costosProveedoresOperacion(op);
+    documento.costos_proveedores = costos;
+    documento.ajustes = validarProveedoresAjustes(normalizarAjustes(datos.ajustes), costos);
     documento.observaciones = texto(datos.observaciones);
     documento.revision = Number(documento.revision || 1) + 1;
     documento.flujo_aprobacion = 1;
@@ -219,4 +247,4 @@ async function transicionar({ id, accion, version, motivo, usuario }) {
   });
 }
 
-module.exports = { crear, modificar, transicionar, confirmarLecturaOperativa, accionesPreliquidacion, estadoLecturaOperativa, _internals: { exigirVersion, validarCampos, normalizarAjustes, preparadoPor, contenidoOperativo } };
+module.exports = { crear, modificar, transicionar, confirmarLecturaOperativa, accionesPreliquidacion, estadoLecturaOperativa, _internals: { exigirVersion, validarCampos, normalizarAjustes, preparadoPor, contenidoOperativo, datosOperacion, costosProveedoresOperacion, validarProveedoresAjustes } };

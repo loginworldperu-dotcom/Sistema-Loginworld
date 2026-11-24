@@ -12,6 +12,15 @@ const Factura = require("../models/facturaModel");
 const {
     normalizarServicioCargaSuelta
 } = require("../services/cargaSueltaService");
+const {
+    normalizarServicioUnidades
+} = require("../services/unidadesCargaService");
+
+function normalizarServicioCotizacion(servicio) {
+    return normalizarServicioUnidades(
+        normalizarServicioCargaSuelta(servicio)
+    );
+}
 const Entidad = require("../models/entidadModel");
 const Solicitante = require("../models/solicitanteModel");
 const User = require("../models/userModel");
@@ -684,7 +693,7 @@ exports.crear = async (req, res) => {
                     req.body.fechas,
 
                 servicio:
-                    normalizarServicioCargaSuelta(
+                    normalizarServicioCotizacion(
                         req.body.servicio
                     ),
 
@@ -1182,7 +1191,7 @@ exports.actualizar = async (req, res) => {
             req.body.servicio !== undefined
         ) {
 
-            cotizacionActual.servicio = normalizarServicioCargaSuelta({
+            cotizacionActual.servicio = normalizarServicioCotizacion({
 
                 ...(cotizacionActual.servicio?.toObject
                     ? cotizacionActual.servicio.toObject()

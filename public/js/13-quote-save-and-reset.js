@@ -144,30 +144,18 @@ if (
 
 
 
-    // ============================================================
-  // TAMAÑO DEL CONTENEDOR
-  // ============================================================
+}
 
-  if (!datos.servicio.tamano_contenedor) {
-    alertarCampo("cot_tamano_contenedor", "Selecciona el tamaño del contenedor.");
+// Contenedores (CONTENEDOR) o unidades de carga/vehículos (CARGA_SUELTA).
+const errorUnidades = validarUnidadesCotizacion(datos.servicio);
 
-    return;
-
-  }
-
-
-  // ============================================================
-  // MODELO DEL CONTENEDOR
-  // ============================================================
-
-  if (!datos.servicio.modelo_contenedor) {
-    alertarCampo("cot_modelo_contenedor", "Selecciona el modelo del contenedor.");
-
-    return;
-
-  }
-
-
+if (errorUnidades) {
+  const fila = filasUnidades(errorUnidades.idLista)[errorUnidades.indice];
+  alertarCampo(
+    fila?.querySelector(`[data-campo="${errorUnidades.campo}"]`) || "cot_tipo_carga",
+    errorUnidades.mensaje
+  );
+  return;
 }
 
 
@@ -381,6 +369,7 @@ if (estado) {
 }
 
 inicializarDetalleCargaSuelta();
+inicializarUnidadesCotizacion();
 actualizarCamposTipoCarga();
 
 const botonGuardar =

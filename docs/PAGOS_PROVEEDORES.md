@@ -24,7 +24,7 @@ Esto registra pagos ya realizados. No conecta con bancos, no ejecuta transferenc
 ## Controles
 
 - ADMIN tiene los permisos `PAGOS_PROVEEDORES_VER`, `PAGOS_PROVEEDORES_GESTIONAR` y `PAGOS_PROVEEDORES_ANULAR`. Los demás roles conservan sus permisos previos.
-- Una cuenta por preliquidación y un mismo comprobante por proveedor no pueden duplicarse. Esta etapa trabaja con un comprobante por servicio y moneda PEN; no reparte una factura consolidada entre varios servicios.
+- Una cuenta por proveedor en cada preliquidación, y un mismo comprobante por proveedor, no pueden duplicarse. Cuando Operaciones registra costos por contenedor/vehículo con varios proveedores, la preliquidación reparte el costo y cada proveedor aparece en **Preliquidaciones aprobadas sin cuenta** con su propio costo; el servidor exige indicar el proveedor y toma su costo de la preliquidación aprobada (nunca del formulario). Esta etapa trabaja con un comprobante por servicio y moneda PEN; no reparte una factura consolidada entre varios servicios.
 - Solo se admiten operaciones finalizadas y preliquidaciones aprobadas con costo positivo y aprobación vigente. El proveedor debe existir en el maestro. Los datos aprobados se conservan en la cuenta.
 - Crear la cuenta y reabrir la preliquidación compiten dentro de transacciones; no puede quedar una cuenta ligada a un borrador. Una preliquidación con cuenta vinculada conserva su aprobación y costo y no se reabre ni se edita.
 - Los importes se calculan en céntimos. Cada componente debe registrarse completo; la fecha del pago no puede ser futura ni anterior al comprobante.

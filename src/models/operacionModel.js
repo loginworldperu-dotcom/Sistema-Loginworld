@@ -148,6 +148,48 @@ const documentosOperacionSchema = new mongoose.Schema(
   }
 );
 
+// Cada contenedor o vehículo de la operación puede tener su propio proveedor.
+const asignacionUnidadSchema = new mongoose.Schema(
+  {
+    tipo: {
+      type: String,
+      enum: ["CONTENEDOR", "VEHICULO"],
+      default: "CONTENEDOR",
+    },
+    referencia: campoTexto(),
+    descripcion: campoTexto(),
+    contenedor_numero: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "",
+    },
+    proveedor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Entidad",
+      required: true,
+    },
+    proveedor_nombre: campoTexto(),
+    proveedor_ruc: campoTexto(),
+    // Monto acordado con el proveedor por este contenedor/vehículo, sin IGV.
+    costo: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    placa: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "",
+    },
+    conductor_nombre: campoTexto(),
+  },
+  {
+    _id: true,
+  }
+);
+
 // Se reserva este bloque para Finanzas. Todavía no se muestra en Operaciones.
 const facturacionSchema = new mongoose.Schema(
   {
@@ -214,6 +256,13 @@ const operacionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Entidad",
       required: true,
+    },
+
+    // Proveedores por contenedor / unidad de carga. `proveedor` sigue siendo
+    // el proveedor principal (el de la cotización) para preliquidación y pagos.
+    asignaciones_unidades: {
+      type: [asignacionUnidadSchema],
+      default: [],
     },
 
     sub_proveedor_ruc_contratado: campoTexto(),

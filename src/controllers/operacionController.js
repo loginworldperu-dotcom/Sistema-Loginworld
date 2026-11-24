@@ -8,6 +8,61 @@ const {
   asegurarOrdenServicioCotizacion,
 } = require("../services/ordenServicioService");
 
+const {
+  unidadesIndividualesDesdeServicio,
+  normalizarAsignacionesUnidades,
+  idsProveedoresAsignaciones,
+} = require("../services/unidadesCargaService");
+
+function errorSolicitud(mensaje) {
+  const error = new Error(mensaje);
+  error.status = 400;
+  return error;
+}
+
+// Valida los proveedores de cada contenedor/unidad y completa sus datos.
+// Si no se envía la lista, al crear se genera una fila por contenedor o
+// vehículo cotizado con el proveedor principal.
+async function resolverAsignacionesUnidades(lista, proveedorPrincipal, cotizacion, { generarSiFalta = false } = {}) {
+  let asignaciones = lista;
+
+  if (!Array.isArray(asignaciones)) {
+    if (!generarSiFalta) return null;
+    asignaciones = unidadesIndividualesDesdeServicio(
+      subdocumentoPlano(cotizacion?.servicio)
+    ).map((item) => ({ ...item, proveedor: proveedorPrincipal }));
+  }
+
+  const ids = [
+    ...new Set([
+      ...idsProveedoresAsignaciones(asignaciones),
+      String(proveedorPrincipal?._id || proveedorPrincipal || ""),
+    ].filter(Boolean)),
+  ];
+
+  if (ids.some((id) => !mongoose.isValidObjectId(id))) {
+    throw errorSolicitud("Uno de los proveedores asignados no es válido.");
+  }
+
+  const entidades = await Entidad.find({ _id: { $in: ids } })
+    .select("documento razon_social tipo")
+    .lean();
+  const proveedores = new Map(
+    entidades
+      .filter((entidad) => entidad.tipo?.includes("PROVEEDOR"))
+      .map((entidad) => [String(entidad._id), entidad])
+  );
+
+  try {
+    return normalizarAsignacionesUnidades(asignaciones, {
+      proveedorPrincipal,
+      proveedores,
+    });
+  } catch (error) {
+    throw errorSolicitud(error.message);
+  }
+}
+
 function subdocumentoPlano(valor) {
   return valor?.toObject?.() || valor || {};
 }
@@ -194,6 +249,7 @@ exports.crearOperacion = async (req, res) => {
       cotizacion,
       proveedor,
       responsable,
+      asignaciones_unidades,
       sub_proveedor_ruc_contratado,
       sub_proveedor_nombre_contratado,
       conductor,
@@ -316,6 +372,14 @@ exports.crearOperacion = async (req, res) => {
     }
 
 
+    const asignacionesUnidades = await resolverAsignacionesUnidades(
+      asignaciones_unidades,
+      proveedorEncontrado._id,
+      cotizacionEncontrada,
+      { generarSiFalta: true }
+    );
+
+
     const fechasOperacion = {
       ...(fechas || {}),
       inicio: fechas?.inicio || fechaInicioCotizada(cotizacionEncontrada),
@@ -361,6 +425,8 @@ exports.crearOperacion = async (req, res) => {
       cotizacion: cotizacionEncontrada._id,
       proveedor,
       responsable,
+
+      asignaciones_unidades: asignacionesUnidades || [],
 
       sub_proveedor_ruc_contratado:
         sub_proveedor_ruc_contratado || "",
@@ -629,6 +695,7 @@ exports.actualizarOperacion = async (req, res) => {
 
     const {
       proveedor,
+      asignaciones_unidades,
       sub_proveedor_ruc_contratado,
       sub_proveedor_nombre_contratado,
       conductor,
@@ -671,6 +738,18 @@ exports.actualizarOperacion = async (req, res) => {
       }
 
       operacion.proveedor = proveedor;
+    }
+
+    const asignacionesUnidades = await resolverAsignacionesUnidades(
+      asignaciones_unidades,
+      operacion.proveedor,
+      cotizacionEncontrada,
+      // Operaciones anteriores sin asignaciones reciben las filas cotizadas.
+      { generarSiFalta: !operacion.asignaciones_unidades?.length }
+    );
+
+    if (asignacionesUnidades) {
+      operacion.asignaciones_unidades = asignacionesUnidades;
     }
 
 

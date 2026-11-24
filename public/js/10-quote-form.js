@@ -100,6 +100,7 @@ function renderCotizaciones(area) {
   calcularVistaCotizacion();
  
   inicializarDetalleCargaSuelta();
+  inicializarUnidadesCotizacion();
 actualizarCamposTipoCarga();
 
 
@@ -626,6 +627,236 @@ function validarDetalleCargaSuelta(detalle) {
   return "";
 }
 
+// ================================================================
+// VARIOS CONTENEDORES / VARIAS UNIDADES DE CARGA (VEHÍCULOS)
+// ================================================================
+
+const OPCIONES_TAMANO_CONTENEDOR = [
+  ["20_FT", "20 ft"],
+  ["40_FT", "40 ft"],
+];
+
+const OPCIONES_MODELO_CONTENEDOR = [
+  ["DRY_STANDARD", "Dry Standard"],
+  ["HIGH_CUBE", "High Cube"],
+  ["OPEN_TOP", "Open Top"],
+  ["FLAT_RACK", "Flat Rack"],
+  ["REFRIGERADO", "Refrigerado"],
+];
+
+function opcionesSelectUnidades(opciones, seleccionado, textoVacio) {
+  return `<option value="">${esc(textoVacio)}</option>` +
+    opciones
+      .map(([valor, etiqueta]) =>
+        `<option value="${esc(valor)}"${valor === seleccionado ? " selected" : ""}>${esc(etiqueta)}</option>`
+      )
+      .join("");
+}
+
+function crearFilaContenedor(datos = {}) {
+  const lista = document.getElementById("cot_contenedores_items");
+  if (!lista) return;
+
+  const fila = document.createElement("article");
+  fila.className = "unidad-carga-item";
+  fila.dataset.tipoFila = "contenedor";
+  fila.innerHTML = `
+    <strong class="unidad-carga-item__numero" data-numero-fila>Contenedor</strong>
+    <label class="form-field">
+      <span>Tamaño</span>
+      <select data-campo="tamano" required>
+        ${opcionesSelectUnidades(OPCIONES_TAMANO_CONTENEDOR, datos.tamano || "", "Seleccione")}
+      </select>
+    </label>
+    <label class="form-field">
+      <span>Modelo</span>
+      <select data-campo="modelo" required>
+        ${opcionesSelectUnidades(OPCIONES_MODELO_CONTENEDOR, datos.modelo || "", "Seleccione")}
+      </select>
+    </label>
+    <label class="form-field">
+      <span>Cantidad</span>
+      <input type="number" data-campo="cantidad" min="1" step="1" value="${esc(Number(datos.cantidad || 1))}" required>
+    </label>
+    <button type="button" class="carga-suelta-item__remove" data-accion="eliminar-unidad">Eliminar</button>
+  `;
+
+  lista.appendChild(fila);
+  actualizarFilasUnidades();
+}
+
+function crearFilaUnidadCarga(datos = {}) {
+  const lista = document.getElementById("cot_unidades_carga_items");
+  if (!lista) return;
+
+  const fila = document.createElement("article");
+  fila.className = "unidad-carga-item";
+  fila.dataset.tipoFila = "vehiculo";
+  fila.innerHTML = `
+    <strong class="unidad-carga-item__numero" data-numero-fila>Unidad</strong>
+    <label class="form-field unidad-carga-item__tipo">
+      <span>Tipo de unidad (opcional)</span>
+      <input type="text" data-campo="tipo_unidad" list="cot_tipos_unidad_carga" maxlength="80" placeholder="Ej. Camión, furgón, plataforma">
+    </label>
+    <label class="form-field">
+      <span>Cantidad de vehículos</span>
+      <input type="number" data-campo="cantidad" min="1" step="1" value="${esc(Number(datos.cantidad || 1))}" required>
+    </label>
+    <button type="button" class="carga-suelta-item__remove" data-accion="eliminar-unidad">Eliminar</button>
+  `;
+
+  const tipo = fila.querySelector('[data-campo="tipo_unidad"]');
+  if (tipo) tipo.value = datos.tipo_unidad || "";
+
+  lista.appendChild(fila);
+  actualizarFilasUnidades();
+}
+
+function filasUnidades(idLista) {
+  return [
+    ...document.querySelectorAll(`#${idLista} .unidad-carga-item`),
+  ];
+}
+
+function cantidadFilaUnidad(fila) {
+  const cantidad = Number(fila.querySelector('[data-campo="cantidad"]')?.value || 0);
+  return Number.isInteger(cantidad) && cantidad > 0 ? cantidad : 0;
+}
+
+function actualizarFilasUnidades() {
+  [
+    ["cot_contenedores_items", "Contenedor", "cot_contenedores_total", ["contenedor", "contenedores"]],
+    ["cot_unidades_carga_items", "Unidad", "cot_unidades_carga_total", ["unidad", "unidades"]],
+  ].forEach(([idLista, prefijo, idTotal, [singular, plural]]) => {
+    const filas = filasUnidades(idLista);
+    filas.forEach((fila, indice) => {
+      const numero = fila.querySelector("[data-numero-fila]");
+      if (numero) numero.textContent = `${prefijo} ${indice + 1}`;
+      const eliminar = fila.querySelector('[data-accion="eliminar-unidad"]');
+      if (eliminar) eliminar.disabled = filas.length === 1;
+      fila.querySelectorAll("select, input").forEach((campo) => {
+        const etiqueta = campo.closest("label")?.querySelector("span")?.textContent || "";
+        campo.dataset.etiquetaValidacion = `${etiqueta} (${prefijo.toLowerCase()} ${indice + 1})`;
+      });
+    });
+
+    const total = filas.reduce((suma, fila) => suma + cantidadFilaUnidad(fila), 0);
+    const salida = document.getElementById(idTotal);
+    if (salida) salida.textContent = `Total: ${total} ${total === 1 ? singular : plural}`;
+  });
+}
+
+function inicializarUnidadesCotizacion(servicio = {}) {
+  const contenedores = document.getElementById("cot_contenedores_items");
+  const unidades = document.getElementById("cot_unidades_carga_items");
+
+  if (contenedores) {
+    contenedores.innerHTML = "";
+    contenedoresDesdeCotizacion(servicio).forEach(crearFilaContenedor);
+  }
+
+  if (unidades) {
+    unidades.innerHTML = "";
+    unidadesCargaDesdeCotizacion(servicio).forEach(crearFilaUnidadCarga);
+  }
+
+  actualizarFilasUnidades();
+}
+
+function contenedoresDesdeCotizacion(servicio = {}) {
+  if (Array.isArray(servicio.contenedores) && servicio.contenedores.length) {
+    return servicio.contenedores;
+  }
+
+  if (servicio.tamano_contenedor || servicio.modelo_contenedor) {
+    return [{
+      tamano: servicio.tamano_contenedor || "",
+      modelo: servicio.modelo_contenedor || "",
+      cantidad: 1,
+    }];
+  }
+
+  return [{}];
+}
+
+function unidadesCargaDesdeCotizacion(servicio = {}) {
+  return Array.isArray(servicio.unidades_carga) && servicio.unidades_carga.length
+    ? servicio.unidades_carga
+    : [{}];
+}
+
+function obtenerContenedoresCotizacion() {
+  return filasUnidades("cot_contenedores_items").map((fila) => ({
+    tamano: fila.querySelector('[data-campo="tamano"]')?.value || "",
+    modelo: fila.querySelector('[data-campo="modelo"]')?.value || "",
+    cantidad: Number(fila.querySelector('[data-campo="cantidad"]')?.value || 0),
+  }));
+}
+
+function obtenerUnidadesCargaCotizacion() {
+  return filasUnidades("cot_unidades_carga_items").map((fila) => ({
+    tipo_unidad: fila.querySelector('[data-campo="tipo_unidad"]')?.value.trim() || "",
+    cantidad: Number(fila.querySelector('[data-campo="cantidad"]')?.value || 0),
+  }));
+}
+
+// Devuelve { mensaje, idLista, indice, campo } o null.
+function validarUnidadesCotizacion(servicio = {}) {
+  const cantidadValida = (valor) => Number.isInteger(valor) && valor > 0;
+
+  if (servicio.tipo_carga === "CONTENEDOR") {
+    const lista = servicio.contenedores || [];
+    if (!lista.length) {
+      return { mensaje: "Agregue al menos un contenedor.", idLista: "cot_contenedores_items", indice: 0, campo: "tamano" };
+    }
+    for (let i = 0; i < lista.length; i += 1) {
+      const fila = lista[i];
+      if (!fila.tamano) return { mensaje: `Seleccione el tamaño del contenedor ${i + 1}.`, idLista: "cot_contenedores_items", indice: i, campo: "tamano" };
+      if (!fila.modelo) return { mensaje: `Seleccione el modelo del contenedor ${i + 1}.`, idLista: "cot_contenedores_items", indice: i, campo: "modelo" };
+      if (!cantidadValida(fila.cantidad)) return { mensaje: `La cantidad del contenedor ${i + 1} debe ser un número entero mayor que cero.`, idLista: "cot_contenedores_items", indice: i, campo: "cantidad" };
+    }
+  }
+
+  if (servicio.tipo_carga === "CARGA_SUELTA") {
+    const lista = servicio.unidades_carga || [];
+    if (!lista.length) {
+      return { mensaje: "Agregue al menos una unidad de carga.", idLista: "cot_unidades_carga_items", indice: 0, campo: "cantidad" };
+    }
+    for (let i = 0; i < lista.length; i += 1) {
+      if (!cantidadValida(lista[i].cantidad)) {
+        return { mensaje: `La cantidad de la unidad ${i + 1} debe ser un número entero mayor que cero.`, idLista: "cot_unidades_carga_items", indice: i, campo: "cantidad" };
+      }
+    }
+  }
+
+  return null;
+}
+
+function conectarEventosUnidadesCotizacion() {
+  document
+    .getElementById("btn-agregar-contenedor")
+    ?.addEventListener("click", () => crearFilaContenedor());
+
+  document
+    .getElementById("btn-agregar-unidad-carga")
+    ?.addEventListener("click", () => crearFilaUnidadCarga());
+
+  ["cot_contenedores_items", "cot_unidades_carga_items"].forEach((idLista) => {
+    const lista = document.getElementById(idLista);
+
+    lista?.addEventListener("click", (event) => {
+      const boton = event.target.closest('[data-accion="eliminar-unidad"]');
+      if (!boton) return;
+      if (filasUnidades(idLista).length > 1) {
+        boton.closest(".unidad-carga-item")?.remove();
+      }
+      actualizarFilasUnidades();
+    });
+
+    lista?.addEventListener("input", actualizarFilasUnidades);
+  });
+}
+
 function actualizarCamposTipoCarga() {
 
   const tipoCarga =
@@ -645,10 +876,6 @@ function actualizarCamposTipoCarga() {
       "campos-carga-suelta"
     );
 
-  const tamanoContenedor = document.getElementById("cot_tamano_contenedor");
-  const modeloContenedor = document.getElementById("cot_modelo_contenedor");
-
-
   if (
     !camposContenedor ||
     !camposCargaSuelta
@@ -664,10 +891,8 @@ function actualizarCamposTipoCarga() {
   camposCargaSuelta.style.display =
     "none";
 
-
-  const esContenedor = tipoCarga === "CONTENEDOR";
-  if (tamanoContenedor) tamanoContenedor.required = esContenedor;
-  if (modeloContenedor) modeloContenedor.required = esContenedor;
+  if (!filasUnidades("cot_contenedores_items").length) crearFilaContenedor();
+  if (!filasUnidades("cot_unidades_carga_items").length) crearFilaUnidadCarga();
 
   // ============================================================
   // CARGA SUELTA
@@ -893,6 +1118,8 @@ selectorTipoCarga?.addEventListener(
 document
   .getElementById("btn-agregar-carga-suelta")
   ?.addEventListener("click", () => crearFilaCargaSuelta());
+
+conectarEventosUnidadesCotizacion();
 
 const contenedorCargaSuelta =
   document.getElementById("cot_carga_suelta_items");

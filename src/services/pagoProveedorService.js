@@ -10,7 +10,32 @@ const { tienePermiso, PERMISOS } = require('./authService');
 const { validarSustento, hoyLima, fallo } = require('./cobroCalculoService');
 const { texto, clave, version, documentoCuenta, saldoCuenta, validarPago } = require('./pagoProveedorCalculoService');
 const huella = datos => crypto.createHash('sha256').update(JSON.stringify(datos)).digest('hex');
-async function prepararModelos() { await Promise.all([Cuenta.init(), Pago.init()]); }
+// Las bases existentes tienen un índice único por preliquidación de la versión
+// anterior (una sola cuenta por servicio). Se retira una vez para permitir una
+// cuenta por proveedor; el índice compuesto mantiene la unicidad.
+let migracionIndices = null;
+async function retirarIndiceCuentaUnica() {
+  try {
+    const indices = await Cuenta.collection.indexes();
+    if (indices.some(i => i.name === 'preliquidacion_1' && i.unique)) await Cuenta.collection.dropIndex('preliquidacion_1');
+  } catch (error) {
+    if (error?.codeName !== 'NamespaceNotFound' && error?.code !== 26) throw error;
+  }
+}
+async function prepararModelos() {
+  if (!migracionIndices) migracionIndices = retirarIndiceCuentaUnica().catch(error => { migracionIndices = null; throw error; });
+  await migracionIndices;
+  await Promise.all([Cuenta.init(), Pago.init()]);
+}
+const idDe = valor => String(valor?._id || valor || '');
+// Lo que se debe a cada proveedor según la preliquidación aprobada.
+function costosPorProveedor(pre) {
+  if (pre.costos_proveedores?.length) {
+    return pre.costos_proveedores.map(c => ({ referencia: idDe(c.referencia), documento: c.documento || '', razon_social: c.razon_social || '', unidades: Number(c.unidades || 0), costo: Number(c.costo_final || 0) }));
+  }
+  const p = pre.proveedor?.referencia ? pre.proveedor : { referencia: pre.operacion?.proveedor?._id, documento: pre.operacion?.proveedor?.documento, razon_social: pre.operacion?.proveedor?.razon_social };
+  return [{ referencia: idDe(p.referencia), documento: p.documento || '', razon_social: p.razon_social || '', unidades: 0, costo: Number(pre.resumen?.costo_final || 0) }];
+}
 function exigir(usuario, permiso) {
   if (!usuario?._id) throw fallo(401, 'Debe iniciar sesión.');
   if (!tienePermiso(usuario.rol, permiso)) throw fallo(403, 'No tiene permiso para gestionar pagos a proveedores.');
@@ -31,10 +56,11 @@ async function fuente(id, session) {
   if (!(pre.resumen?.costo_final > 0)) throw fallo(409, 'La preliquidación no tiene un costo aprobado por pagar.');
   return pre;
 }
-function origenParaRespuesta(p) {
-  const proveedor = p.proveedor?.referencia ? p.proveedor : { referencia: p.operacion?.proveedor?._id, documento: p.operacion?.proveedor?.documento, razon_social: p.operacion?.proveedor?.razon_social };
-  return { id: String(p._id), version: Number(p.__v || 0), revision: p.revision || 1, orden: p.datos_base?.numero_orden_servicio || '',
-    proveedor: proveedor.razon_social || 'Proveedor sin datos', documento: proveedor.documento || '', costo: Number(p.resumen?.costo_final || 0) };
+// Una fila por proveedor de la preliquidación que aún no tiene cuenta.
+function origenParaRespuesta(p, fila, totalProveedores = 1) {
+  return { id: `${p._id}:${fila.referencia}`, preliquidacion: String(p._id), proveedor_id: fila.referencia, version: Number(p.__v || 0), revision: p.revision || 1,
+    orden: p.datos_base?.numero_orden_servicio || '', proveedor: fila.razon_social || 'Proveedor sin datos', documento: fila.documento || '', costo: fila.costo,
+    unidades: fila.unidades, proveedores_servicio: totalProveedores };
 }
 async function crearCuenta({ datos, usuario }) {
   exigir(usuario, PERMISOS.PAGOS_PROVEEDORES_GESTIONAR);
@@ -42,7 +68,8 @@ async function crearCuenta({ datos, usuario }) {
   const llave = clave(datos);
   idValido(datos.preliquidacion);
   // El costo y el proveedor nunca se toman del formulario.
-  const solicitud = huella([String(usuario._id), datos.preliquidacion, datos.numero, datos.fecha_emision, datos.fecha_vencimiento, datos.impuesto, datos.detraccion ?? 0, datos.observaciones || '']);
+  if (datos.proveedor !== undefined && datos.proveedor !== null && datos.proveedor !== '') idValido(datos.proveedor);
+  const solicitud = huella([String(usuario._id), datos.preliquidacion, idDe(datos.proveedor), datos.numero, datos.fecha_emision, datos.fecha_vencimiento, datos.impuesto, datos.detraccion ?? 0, datos.observaciones || '']);
   return Cuenta.db.transaction(async session => {
     const anterior = await Cuenta.findOne({ clave_alta: llave }).select('+huella_solicitud').session(session);
     if (anterior) {
@@ -51,14 +78,22 @@ async function crearCuenta({ datos, usuario }) {
     }
     const pre = await fuente(datos.preliquidacion, session);
     version(Number(pre.__v || 0), datos.version);
-    if (await Cuenta.exists({ preliquidacion: pre._id }).session(session)) throw fallo(409, 'Esta preliquidación ya tiene una cuenta por pagar.');
-    const proveedorId = pre.proveedor?.referencia || pre.operacion.proveedor?._id;
-    const entidad = await Entidad.findById(proveedorId).session(session);
+    // El proveedor se elige entre los aprobados; su costo sale de la preliquidación.
+    // Con un solo proveedor, lo enviado por el formulario se ignora; con varios,
+    // solo sirve para elegir uno de los aprobados.
+    const costos = costosPorProveedor(pre);
+    const pedido = idDe(datos.proveedor);
+    if (!pedido && costos.length > 1) throw fallo(400, 'Seleccione a qué proveedor corresponde el comprobante.');
+    const fila = costos.length === 1 ? costos[0] : costos.find(c => c.referencia === pedido);
+    if (!fila) throw fallo(409, 'El proveedor no forma parte de la preliquidación aprobada.');
+    if (!(fila.costo > 0)) throw fallo(409, 'Este proveedor no tiene un costo aprobado por pagar.');
+    if (await Cuenta.exists({ preliquidacion: pre._id, 'proveedor.referencia': fila.referencia }).session(session)) throw fallo(409, 'Este proveedor ya tiene una cuenta por pagar para esta preliquidación.');
+    const entidad = await Entidad.findById(fila.referencia).session(session);
     if (!entidad || !entidad.tipo.some(t => ['PROVEEDOR', 'SUBPROVEEDOR'].includes(t))) throw fallo(409, 'El proveedor aprobado debe existir en el maestro de proveedores.');
-    const proveedor = { referencia: entidad._id, documento: pre.proveedor?.documento || entidad.documento, razon_social: pre.proveedor?.razon_social || entidad.razon_social };
+    const proveedor = { referencia: entidad._id, documento: fila.documento || entidad.documento, razon_social: fila.razon_social || entidad.razon_social };
     const cuenta = new Cuenta({ preliquidacion: pre._id, operacion: pre.operacion._id, cotizacion: pre.cotizacion, proveedor,
       orden: pre.datos_base?.numero_orden_servicio || '', revision_aprobada: pre.revision || 1, usuario: usuario._id,
-      clave_alta: llave, huella_solicitud: solicitud, ...documentoCuenta(datos, pre.resumen.costo_final) });
+      clave_alta: llave, huella_solicitud: solicitud, ...documentoCuenta(datos, fila.costo) });
     // Crear cuenta y reabrir escriben la misma preliquidación: la segunda
     // transacción vuelve a comprobar que la aprobación siga siendo válida.
     await Preliquidacion.updateOne({ _id: pre._id }, { $inc: { revision_pagos: 1 } }, { session });
@@ -92,10 +127,19 @@ async function listar({ usuario }) {
   const cuentas = await Cuenta.find().sort({ fecha_vencimiento: 1, _id: -1 }).lean();
   const resumenes = await resumenPorCuentas(cuentas.map(c => c._id));
   const filas = cuentas.map(c => cuentaParaRespuesta(c, resumenes.get(String(c._id))));
-  const pendientes = await Preliquidacion.find({ estado: 'APROBADA', 'resumen.costo_final': { $gt: 0 }, _id: { $nin: cuentas.map(c => c.preliquidacion) } })
+  // Una preliquidación puede tener varios proveedores: se listan los que aún
+  // no tienen cuenta registrada.
+  const registradas = new Set(cuentas.map(c => `${c.preliquidacion}:${idDe(c.proveedor?.referencia)}`));
+  const pendientes = await Preliquidacion.find({ estado: 'APROBADA', 'resumen.costo_final': { $gt: 0 } })
     .populate({ path: 'operacion', populate: { path: 'proveedor' } }).sort({ updatedAt: -1 }).lean();
+  const pendientesRegistro = pendientes
+    .filter(p => p.operacion && ['FINALIZADA', 'CERRADA'].includes(p.operacion.estado) && (p.flujo_aprobacion !== 1 || (p.aprobado_por && p.fecha_aprobacion && p.revision_aprobada === p.revision)))
+    .flatMap(p => {
+      const costos = costosPorProveedor(p);
+      return costos.filter(c => c.costo > 0 && !registradas.has(`${p._id}:${c.referencia}`)).map(c => origenParaRespuesta(p, c, costos.length));
+    });
   const suma = lista => Math.round(lista.reduce((t, c) => t + Math.round(c.saldo * 100), 0)) / 100;
-  return { cuentas: filas, pendientes_registro: pendientes.filter(p => p.operacion && ['FINALIZADA', 'CERRADA'].includes(p.operacion.estado) && (p.flujo_aprobacion !== 1 || (p.aprobado_por && p.fecha_aprobacion && p.revision_aprobada === p.revision))).map(origenParaRespuesta),
+  return { cuentas: filas, pendientes_registro: pendientesRegistro,
     resumen: { saldo: suma(filas), vencido: suma(filas.filter(c => c.vencida)), cuentas_pendientes: filas.filter(c => c.saldo > 0).length,
       cuentas_pagadas: filas.filter(c => c.saldo === 0).length, aplicado: Math.round(filas.reduce((t,c) => t + Math.round(c.aplicado * 100), 0)) / 100 } };
 }
@@ -189,4 +233,4 @@ async function consultar({ cuentaId, antes, usuario }) {
   return { cuenta: cuentaParaRespuesta(cuenta, resumen), movimientos: pagina.map(p => ({ ...p, monto: p.monto_centimos / 100, anulado: anulados.has(String(p._id)),
     puede_anular: tienePermiso(usuario.rol, PERMISOS.PAGOS_PROVEEDORES_ANULAR) && p.tipo === 'PAGO' && !anulados.has(String(p._id)) })), siguiente: filas.length > 30 ? String(pagina.at(-1)._id) : null };
 }
-module.exports = { crearCuenta, listar, consultar, corregirCuenta, registrarPago, anularPago, resumenPorCuentas };
+module.exports = { crearCuenta, listar, consultar, corregirCuenta, registrarPago, anularPago, resumenPorCuentas, _internals: { costosPorProveedor, origenParaRespuesta } };

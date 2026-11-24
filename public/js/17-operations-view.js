@@ -156,6 +156,9 @@ function renderOperaciones(area) {
         </details>
 
 
+        ${renderBloqueAsignacionesOperacion()}
+
+
         <details class="operacion-bloque" open>
           <summary>
             <span>Trayecto del servicio</span>
@@ -712,6 +715,214 @@ function renderOperaciones(area) {
 
 
 
+// ================================================================
+// PROVEEDORES POR CONTENEDOR / UNIDAD DE CARGA
+// ================================================================
+
+const ETIQUETAS_TAMANO_CONTENEDOR_OPERACION = { "20_FT": "20 FT", "40_FT": "40 FT" };
+const ETIQUETAS_MODELO_CONTENEDOR_OPERACION = {
+  DRY_STANDARD: "Dry Standard",
+  HIGH_CUBE: "High Cube",
+  OPEN_TOP: "Open Top",
+  FLAT_RACK: "Flat Rack",
+  REFRIGERADO: "Refrigerado",
+};
+
+function renderBloqueAsignacionesOperacion() {
+  return `
+    <details class="operacion-bloque" open>
+      <summary>
+        <span>Contenedores / unidades y proveedores</span>
+      </summary>
+      <div class="operacion-bloque__contenido">
+        <p class="field-help">
+          Se genera una fila por cada contenedor o vehículo cotizado. Cada uno puede tener un proveedor distinto;
+          por defecto se usa el proveedor asignado por Cotizaciones.
+        </p>
+        <div id="op_asignaciones_unidades" class="operacion-asignaciones" aria-live="polite">
+          <p class="field-help">Seleccione una orden de servicio para cargar sus contenedores o unidades.</p>
+        </div>
+        <p id="op_asignaciones_resumen" class="operacion-asignaciones__resumen"></p>
+        <div class="operacion-asignaciones__acciones">
+          <button type="button" class="registro-rapido-inline" onclick="agregarFilaAsignacionOperacion()">
+            + Agregar contenedor / unidad
+          </button>
+        </div>
+      </div>
+    </details>
+  `;
+}
+
+function tipoAsignacionPorCotizacion() {
+  const cotizacion = cotizacionSeleccionadaOperacion();
+  return cotizacion?.servicio?.tipo_carga === "CARGA_SUELTA" ? "VEHICULO" : "CONTENEDOR";
+}
+
+function asignacionesDesdeCotizacionOperacion(cotizacion = {}, proveedorId = "") {
+  const servicio = cotizacion?.servicio || {};
+  const filas = [];
+
+  if (servicio.tipo_carga === "CONTENEDOR") {
+    let contenedores = Array.isArray(servicio.contenedores) ? servicio.contenedores : [];
+    if (!contenedores.length) {
+      contenedores = [{ tamano: servicio.tamano_contenedor, modelo: servicio.modelo_contenedor, cantidad: 1 }];
+    }
+    contenedores.forEach((contenedor) => {
+      const descripcion = [
+        ETIQUETAS_TAMANO_CONTENEDOR_OPERACION[contenedor.tamano] || contenedor.tamano,
+        ETIQUETAS_MODELO_CONTENEDOR_OPERACION[contenedor.modelo] || contenedor.modelo,
+      ].filter(Boolean).join(" · ");
+      for (let i = 0; i < Math.max(1, Number(contenedor.cantidad || 1)); i += 1) {
+        filas.push({ tipo: "CONTENEDOR", descripcion });
+      }
+    });
+  } else if (servicio.tipo_carga === "CARGA_SUELTA") {
+    let unidades = Array.isArray(servicio.unidades_carga) ? servicio.unidades_carga : [];
+    if (!unidades.length) unidades = [{ tipo_unidad: "", cantidad: 1 }];
+    unidades.forEach((unidad) => {
+      for (let i = 0; i < Math.max(1, Number(unidad.cantidad || 1)); i += 1) {
+        filas.push({ tipo: "VEHICULO", descripcion: unidad.tipo_unidad || "" });
+      }
+    });
+  }
+
+  return filas.map((fila, indice) => ({
+    ...fila,
+    referencia: `${fila.tipo === "CONTENEDOR" ? "Contenedor" : "Unidad"} ${indice + 1}`,
+    proveedor: proveedorId,
+  }));
+}
+
+function opcionesProveedoresAsignacionOperacion(seleccionado = "") {
+  const proveedores = Array.isArray(proveedoresOperacionCache) ? proveedoresOperacionCache : [];
+  return `<option value="">Seleccione un proveedor</option>` +
+    proveedores.map((proveedor) => `
+      <option value="${esc(proveedor._id)}"${String(proveedor._id) === String(seleccionado) ? " selected" : ""}>
+        ${esc(proveedor.documento || "")} · ${esc(proveedor.razon_social || "")}
+      </option>
+    `).join("");
+}
+
+function crearFilaAsignacionOperacion(datos = {}) {
+  const lista = document.getElementById("op_asignaciones_unidades");
+  if (!lista) return;
+
+  lista.querySelector(":scope > .field-help")?.remove();
+
+  const tipo = datos.tipo === "VEHICULO" ? "VEHICULO" : "CONTENEDOR";
+  const proveedorId = String(datos.proveedor?._id || datos.proveedor || "");
+  const fila = document.createElement("article");
+  fila.className = "operacion-asignacion";
+  fila.dataset.tipo = tipo;
+  fila.dataset.descripcion = datos.descripcion || "";
+  fila.innerHTML = `
+    <div class="maestro-form__field-group operacion-asignacion__ref">
+      <label class="maestro-form__label">Referencia</label>
+      <input type="text" class="maestro-form__input" data-campo="referencia" maxlength="80">
+      <small>${esc(datos.descripcion || (tipo === "CONTENEDOR" ? "Contenedor" : "Vehículo"))}</small>
+    </div>
+    <div class="maestro-form__field-group">
+      <label class="maestro-form__label">${tipo === "CONTENEDOR" ? "N.º de contenedor" : "Tipo"}</label>
+      ${tipo === "CONTENEDOR"
+        ? `<input type="text" class="maestro-form__input" data-campo="contenedor_numero" maxlength="20" placeholder="Ej. MSKU1234567">`
+        : `<input type="text" class="maestro-form__input" value="Vehículo" disabled>`}
+    </div>
+    <div class="maestro-form__field-group">
+      <label class="maestro-form__label">Proveedor</label>
+      <select class="maestro-form__select" data-campo="proveedor" required>
+        ${opcionesProveedoresAsignacionOperacion(proveedorId)}
+      </select>
+    </div>
+    <div class="maestro-form__field-group">
+      <label class="maestro-form__label">Costo S/ (sin IGV)</label>
+      <input type="number" class="maestro-form__input" data-campo="costo" min="0" step="0.01" placeholder="0.00">
+    </div>
+    <div class="maestro-form__field-group">
+      <label class="maestro-form__label">Placa</label>
+      <input type="text" class="maestro-form__input" data-campo="placa" maxlength="15" placeholder="Opcional">
+    </div>
+    <div class="maestro-form__field-group">
+      <label class="maestro-form__label">Conductor</label>
+      <input type="text" class="maestro-form__input" data-campo="conductor_nombre" maxlength="150" placeholder="Opcional">
+    </div>
+    <button type="button" class="operacion-asignacion__quitar" data-accion="quitar-asignacion">Quitar</button>
+  `;
+
+  const valores = {
+    referencia: datos.referencia || "",
+    contenedor_numero: datos.contenedor_numero || "",
+    costo: Number(datos.costo || 0) > 0 ? Number(datos.costo) : "",
+    placa: datos.placa || "",
+    conductor_nombre: datos.conductor_nombre || "",
+  };
+  Object.entries(valores).forEach(([campo, valor]) => {
+    const control = fila.querySelector(`[data-campo="${campo}"]`);
+    if (control) control.value = valor;
+  });
+
+  fila.querySelector('[data-accion="quitar-asignacion"]')?.addEventListener("click", () => {
+    fila.remove();
+    actualizarResumenAsignacionesOperacion();
+  });
+  fila.querySelector('[data-campo="proveedor"]')?.addEventListener("change", actualizarResumenAsignacionesOperacion);
+  fila.querySelector('[data-campo="costo"]')?.addEventListener("input", actualizarResumenAsignacionesOperacion);
+
+  lista.appendChild(fila);
+  actualizarResumenAsignacionesOperacion();
+}
+
+function agregarFilaAsignacionOperacion() {
+  const filas = document.querySelectorAll("#op_asignaciones_unidades .operacion-asignacion");
+  const tipo = tipoAsignacionPorCotizacion();
+  crearFilaAsignacionOperacion({
+    tipo,
+    referencia: `${tipo === "CONTENEDOR" ? "Contenedor" : "Unidad"} ${filas.length + 1}`,
+    proveedor: document.getElementById("op_proveedor")?.value || "",
+  });
+}
+
+function cargarAsignacionesOperacion(asignaciones = []) {
+  const lista = document.getElementById("op_asignaciones_unidades");
+  if (!lista) return;
+
+  lista.innerHTML = "";
+  if (!asignaciones.length) {
+    lista.innerHTML = `<p class="field-help">Seleccione una orden de servicio para cargar sus contenedores o unidades.</p>`;
+    actualizarResumenAsignacionesOperacion();
+    return;
+  }
+  asignaciones.forEach(crearFilaAsignacionOperacion);
+}
+
+function obtenerAsignacionesOperacion() {
+  return [...document.querySelectorAll("#op_asignaciones_unidades .operacion-asignacion")]
+    .map((fila) => ({
+      tipo: fila.dataset.tipo || "CONTENEDOR",
+      descripcion: fila.dataset.descripcion || "",
+      referencia: fila.querySelector('[data-campo="referencia"]')?.value.trim() || "",
+      contenedor_numero: fila.querySelector('[data-campo="contenedor_numero"]')?.value.trim().toUpperCase() || "",
+      proveedor: fila.querySelector('[data-campo="proveedor"]')?.value || "",
+      costo: Number(fila.querySelector('[data-campo="costo"]')?.value || 0),
+      placa: fila.querySelector('[data-campo="placa"]')?.value.trim().toUpperCase() || "",
+      conductor_nombre: fila.querySelector('[data-campo="conductor_nombre"]')?.value.trim() || "",
+    }));
+}
+
+function actualizarResumenAsignacionesOperacion() {
+  const resumen = document.getElementById("op_asignaciones_resumen");
+  if (!resumen) return;
+
+  const asignaciones = obtenerAsignacionesOperacion();
+  const proveedores = new Set(asignaciones.map((item) => item.proveedor).filter(Boolean));
+  const costoTotal = asignaciones.reduce((total, item) => total + (Number(item.costo) || 0), 0);
+  resumen.textContent = asignaciones.length
+    ? `${asignaciones.length} contenedor(es)/unidad(es) · ${proveedores.size} proveedor(es)` +
+      (costoTotal > 0
+        ? ` · Costo registrado: ${moneda(costoTotal)} sin IGV`
+        : " · Sin costos por fila: Preliquidación usará el costo de la cotización")
+    : "";
+}
+
 async function cargarDatosInicialesOperacion() {
 
   try {
@@ -1136,6 +1347,7 @@ function precargarProveedorOperacion() {
 
 
   if (!cotizacion) {
+    cargarAsignacionesOperacion([]);
     precargarDatosCotizadosOperacion();
     return;
   }
@@ -1172,6 +1384,10 @@ function precargarProveedorOperacion() {
     }
 
   }
+
+  cargarAsignacionesOperacion(
+    asignacionesDesdeCotizacionOperacion(cotizacion, proveedorId)
+  );
 
 
   const inputInicio =
@@ -1562,6 +1778,20 @@ async function cargarTablaOperaciones() {
                     ?.razon_social ||
                   "---"
                 )}
+                ${(() => {
+                  const asignaciones = Array.isArray(operacion.asignaciones_unidades)
+                    ? operacion.asignaciones_unidades
+                    : [];
+                  const principal = String(operacion.proveedor?._id || operacion.proveedor || "");
+                  const otros = new Set(
+                    asignaciones
+                      .map((item) => String(item.proveedor?._id || item.proveedor || ""))
+                      .filter((id) => id && id !== principal)
+                  );
+                  return asignaciones.length
+                    ? `<small style="display:block;color:#64748b;">${asignaciones.length} cont./unid.${otros.size ? ` · +${otros.size} proveedor(es)` : ""}</small>`
+                    : "";
+                })()}
 
               </td>
 
@@ -1824,6 +2054,24 @@ function mostrarDetalleOperacion(operacion) {
               ${filaDetalleOperacion(15, "Monitoreo GPS", operacion.unidad?.gps_monitoreo, "checkbox")}
             </dl>
           </section>
+
+          ${Array.isArray(operacion.asignaciones_unidades) && operacion.asignaciones_unidades.length ? `
+            <section class="operacion-detalle__grupo">
+              <h4>Contenedores / unidades y proveedores</h4>
+              <dl class="operacion-detalle__grid">
+                ${operacion.asignaciones_unidades.map((item) => filaDetalleOperacion(
+                  "",
+                  [item.referencia, item.contenedor_numero, item.descripcion].filter(Boolean).join(" · "),
+                  [
+                    item.proveedor_nombre || "Proveedor sin nombre",
+                    Number(item.costo || 0) > 0 ? `${moneda(item.costo)} sin IGV` : "",
+                    item.placa ? `Placa ${item.placa}` : "",
+                    item.conductor_nombre,
+                  ].filter(Boolean).join(" · ")
+                )).join("")}
+              </dl>
+            </section>
+          ` : ""}
 
           ${GRUPOS_TRAZABILIDAD_OPERACION.map((grupo) => `
             <section class="operacion-detalle__grupo">

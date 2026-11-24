@@ -22,8 +22,9 @@ test('cuentas y pagos de proveedores sobre MongoDB temporal', { skip:!process.en
     const n=++numero;
     const cot = await crearConAuditoria(Cot,{numero_cotizacion:`COT-PAGO-${n}`,numero_orden_servicio:`LWD${n}`,vendedor:admin._id,cliente:new mongoose.Types.ObjectId(),estado:'ACEPTADA',servicio:{tipo_carga:'CARGA_SUELTA'}});
     const op = await crearConAuditoria(Op,{cotizacion:cot._id,proveedor:proveedor._id,responsable:ops._id,estado:'FINALIZADA'});
-    return crearConAuditoria(Pre,{cotizacion:cot._id,operacion:op._id,responsable:ops._id,estado:extras.estado || 'APROBADA',proveedor:{referencia:proveedor._id,documento:proveedor.documento,razon_social:proveedor.razon_social},datos_base:{numero_orden_servicio:`LWD${n}`,venta_cotizada:1500,costo_cotizado:extras.costo ?? 1000}});
+    return crearConAuditoria(Pre,{cotizacion:cot._id,operacion:op._id,responsable:ops._id,estado:extras.estado || 'APROBADA',proveedor:{referencia:proveedor._id,documento:proveedor.documento,razon_social:proveedor.razon_social},datos_base:{numero_orden_servicio:`LWD${n}`,venta_cotizada:1500,costo_cotizado:extras.costo ?? 1000},...(extras.costos_proveedores?{costos_proveedores:extras.costos_proveedores}:{})});
   });
+  const segundoProveedor = await Entidad.create({documento:'20999999983',razon_social:'Segundo proveedor ficticio',tipo:['PROVEEDOR']});
   const servidor=require('../src/app').listen(0,'127.0.0.1'); await once(servidor,'listening');
   t.after(async()=>{servidor.closeAllConnections();await new Promise(resolve=>servidor.close(resolve));});
   const base=`http://127.0.0.1:${servidor.address().port}`;
@@ -37,6 +38,27 @@ test('cuentas y pagos de proveedores sobre MongoDB temporal', { skip:!process.en
   const datosPago=(extra={})=>({version:0,clase:'PROVEEDOR',monto:'1132',fecha:'2026-01-15',banco:'BCP',referencia:randomUUID(),clave_idempotencia:randomUUID(),...extra});
   const pagar=(id,datos)=>pedir(`/api/pagos-proveedores/cuentas/${id}/pagos`,'POST',datos);
   const anular=(id,version,extra={})=>pedir(`/api/pagos-proveedores/movimientos/${id}/anular`,'POST',{version,causa_anulacion:'DATOS_INCORRECTOS',motivo:'La referencia registrada es incorrecta',clave_idempotencia:randomUUID(),...extra});
+
+  // Debe ejecutarse primero: la migración del índice ocurre en la primera solicitud.
+  await t.test('varios proveedores: una cuenta por proveedor con su costo, también sobre el índice anterior',async()=>{
+    await Cuenta.collection.createIndex({preliquidacion:1},{unique:true,name:'preliquidacion_1'});
+    const p=await preliquidar({costos_proveedores:[
+      {referencia:proveedor._id,documento:proveedor.documento,razon_social:proveedor.razon_social,unidades:2,costo_base:600},
+      {referencia:segundoProveedor._id,documento:segundoProveedor.documento,razon_social:segundoProveedor.razon_social,unidades:1,costo_base:400},
+    ]});
+    assert.equal(p.resumen.costo_final,1000);
+    const listado=(await pedir('/api/pagos-proveedores/cuentas')).body.pendientes_registro.filter(o=>o.preliquidacion===String(p._id));
+    assert.deepEqual(listado.map(o=>[o.proveedor_id,o.costo]).sort(),[[String(proveedor._id),600],[String(segundoProveedor._id),400]].sort());
+    assert.equal((await pedir('/api/pagos-proveedores/cuentas','POST',documento(p))).status,400);
+    assert.equal((await pedir('/api/pagos-proveedores/cuentas','POST',documento(p,{proveedor:String(new mongoose.Types.ObjectId())}))).status,409);
+    const primera=await crear(p,{proveedor:String(proveedor._id),impuesto:'108',detraccion:'0'});
+    const segunda=await crear(p,{proveedor:String(segundoProveedor._id),impuesto:'72',detraccion:'0'});
+    assert.equal((await consultar(primera)).body.cuenta.subtotal,600);
+    const otra=(await consultar(segunda)).body.cuenta; assert.equal(otra.subtotal,400); assert.equal(otra.total,472); assert.equal(otra.proveedor.referencia,String(segundoProveedor._id));
+    assert.equal((await pedir('/api/pagos-proveedores/cuentas','POST',documento(p,{proveedor:String(segundoProveedor._id)}))).status,409);
+    assert.equal(await Cuenta.countDocuments({preliquidacion:p._id}),2);
+    assert.ok(!(await pedir('/api/pagos-proveedores/cuentas')).body.pendientes_registro.some(o=>o.preliquidacion===String(p._id)));
+  });
 
   await t.test('solo ADMIN consulta y gestiona cuentas, pagos, correcciones y sustentos',async()=>{
     const p=await preliquidar(); const id=await crear(p);

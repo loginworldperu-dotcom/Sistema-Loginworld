@@ -1173,3 +1173,74 @@
 }
 
 
+
+/* ===== Proveedores por contenedor / unidad ===== */
+.operacion-asignaciones {
+    display: grid;
+    gap: 10px;
+}
+
+.operacion-asignacion {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) minmax(190px, 2fr) minmax(100px, 0.9fr) minmax(90px, 0.9fr) minmax(130px, 1.3fr) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.operacion-asignacion__ref small {
+    display: block;
+    margin-top: 2px;
+    color: #64748b;
+    font-size: 0.72rem;
+}
+
+.operacion-asignacion .maestro-form__field-group {
+    margin: 0;
+}
+
+.operacion-asignacion__quitar {
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #b42318;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.operacion-asignaciones__resumen {
+    margin: 4px 0 0;
+    color: #1e3a5f;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.operacion-asignaciones__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+    .operacion-asignacion {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .operacion-asignacion {
+        grid-template-columns: 1fr;
+    }
+}
+
+.operacion-asignacion [data-campo="contenedor_numero"],
+.operacion-asignacion [data-campo="placa"] {
+    text-transform: uppercase;
+}

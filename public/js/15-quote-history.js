@@ -657,10 +657,6 @@ if (inputFechaEmision) {
     const camposEspecificosServicio = {
       cot_modalidad:
         cotizacion.servicio?.modalidad || "",
-      cot_tamano_contenedor:
-        cotizacion.servicio?.tamano_contenedor || "",
-      cot_modelo_contenedor:
-        cotizacion.servicio?.modelo_contenedor || "",
     };
 
 
@@ -681,6 +677,8 @@ if (inputFechaEmision) {
     inicializarDetalleCargaSuelta(
       detalleCargaSueltaDesdeCotizacion(cotizacion.servicio)
     );
+
+    inicializarUnidadesCotizacion(cotizacion.servicio || {});
 
 
     actualizarCamposTipoCarga();

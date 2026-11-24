@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { calcularCostosProveedores } = require("../services/costoProveedoresService");
 
 const redondear = (valor) =>
   Math.round((Number(valor || 0) + Number.EPSILON) * 100) / 100;
@@ -64,8 +65,29 @@ const ajusteSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Con varios proveedores, a cuál se imputa el ajuste (por defecto, el principal).
+    proveedor_referencia: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Entidad",
+      default: null,
+    },
   },
   { _id: true }
+);
+
+// Costo por proveedor cuando la operación tiene varios proveedores.
+const costoProveedorSchema = new mongoose.Schema(
+  {
+    referencia: { type: mongoose.Schema.Types.ObjectId, ref: "Entidad", required: true },
+    documento: { type: String, trim: true, default: "" },
+    razon_social: { type: String, trim: true, default: "" },
+    unidades: { type: Number, min: 0, default: 0 },
+    costo_base: { type: Number, min: 0, default: 0 },
+    cargos: { type: Number, min: 0, default: 0 },
+    descuentos: { type: Number, min: 0, default: 0 },
+    costo_final: { type: Number, min: 0, default: 0 },
+  },
+  { _id: false }
 );
 
 const preliquidacionSchema = new mongoose.Schema(
@@ -148,6 +170,17 @@ const preliquidacionSchema = new mongoose.Schema(
         min: 0,
         default: 0,
       },
+      // Subtotal proveedor de la cotización (referencia cuando el costo base
+      // proviene de los montos por contenedor registrados en Operaciones).
+      costo_cotizacion: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      costo_por_unidades: {
+        type: Boolean,
+        default: false,
+      },
       margen_cotizado: {
         type: Number,
         default: 0,
@@ -155,6 +188,10 @@ const preliquidacionSchema = new mongoose.Schema(
     },
     ajustes: {
       type: [ajusteSchema],
+      default: [],
+    },
+    costos_proveedores: {
+      type: [costoProveedorSchema],
       default: [],
     },
     resumen: {
@@ -252,10 +289,28 @@ preliquidacionSchema.pre("validate", function () {
     0,
     ventaBase + cargosCliente - descuentosCliente
   );
-  const costoFinal = Math.max(
+  let costoFinal = Math.max(
     0,
     costoBase + cargosProveedor - descuentosProveedor
   );
+
+  // Varios proveedores: el costo final es la suma de lo que se debe a cada uno.
+  if (this.costos_proveedores?.length) {
+    const filas = calcularCostosProveedores(
+      this.costos_proveedores.map((fila) => fila.toObject?.() || fila),
+      this.ajustes,
+      this.proveedor?.referencia
+    );
+    const actuales = this.costos_proveedores.map((fila) => {
+      const plano = fila.toObject?.() || fila;
+      return { ...plano, referencia: String(plano.referencia) };
+    });
+    const nuevas = filas.map((fila) => ({ ...fila, referencia: String(fila.referencia) }));
+    if (JSON.stringify(actuales) !== JSON.stringify(nuevas)) {
+      this.costos_proveedores = filas;
+    }
+    costoFinal = filas.reduce((total, fila) => total + fila.costo_final, 0);
+  }
   const utilidadFinal = ventaFinal - costoFinal;
 
   this.resumen = {
