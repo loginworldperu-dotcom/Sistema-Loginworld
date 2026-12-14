@@ -1,0 +1,780 @@
+/* ========================================================= */
+/* DOCUMENTOS MANUALES: FACTURA Y GRE TRANSPORTISTA           */
+/* Formulario a la izquierda, vista previa a la derecha.      */
+/* La hoja replica los colores del PDF LoginWorld.            */
+/* ========================================================= */
+
+:root {
+    --doc-azul: #132238;
+    --doc-gris: #5d6775;
+    --doc-borde: #d6dce5;
+    --doc-naranja: #f36f21;
+    --doc-suave: #f5f7fa;
+    --doc-crema: #fff8f3;
+}
+
+/* ---------- Pestañas Desde servicio / Manual ---------- */
+
+.doc-modo-tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin: 0 0 18px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-small);
+}
+
+.doc-modo-tabs__boton {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--text-muted);
+    background: transparent;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.doc-modo-tabs__boton:hover {
+    color: var(--primary);
+    background: var(--surface-soft);
+}
+
+.doc-modo-tabs__boton--activo,
+.doc-modo-tabs__boton--activo:hover {
+    color: var(--white);
+    background: var(--primary);
+}
+
+.doc-modo-tabs__boton:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.doc-etiqueta-manual {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+/* Los grupos condicionales usan display: grid; hidden debe prevalecer. */
+.doc-manual [hidden],
+.doc-manual-panel[hidden] {
+    display: none !important;
+}
+
+/* ---------- Distribución en dos columnas ---------- */
+
+.doc-manual-panel {
+    margin-bottom: 24px;
+}
+
+.doc-manual {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.doc-manual__form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    container-type: inline-size;
+}
+
+/* La grilla responde al ancho real del formulario, no al de la ventana. */
+@container (max-width: 760px) {
+    .doc-manual__form .doc-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 460px) {
+    .doc-manual__form .doc-grid,
+    .doc-manual__form .doc-totales,
+    .doc-manual__form .doc-checks {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .doc-manual__form .doc-campo--doble {
+        grid-column: auto;
+    }
+}
+
+.doc-manual__vista {
+    position: sticky;
+    top: 16px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #e9edf2;
+    box-shadow: var(--shadow-small);
+}
+
+.doc-manual__vista-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.doc-manual__vista-cabecera small {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+.doc-manual__acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 0 4px;
+    background: linear-gradient(to top, var(--bg-main) 70%, transparent);
+}
+
+.doc-aviso {
+    padding: 10px 14px;
+    border: 1px solid #f3c5a8;
+    border-radius: 10px;
+    color: var(--primary);
+    background: var(--accent-soft);
+    font-size: 0.82rem;
+}
+
+.doc-enlace {
+    margin-left: 6px;
+    border: 0;
+    color: var(--accent-hover);
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ---------- Secciones del formulario ---------- */
+
+.doc-seccion {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-small);
+    overflow: hidden;
+}
+
+.doc-seccion > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    color: var(--primary);
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+    list-style: none;
+}
+
+.doc-seccion > summary::-webkit-details-marker {
+    display: none;
+}
+
+.doc-seccion > summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    border-right: 2px solid var(--text-muted);
+    border-bottom: 2px solid var(--text-muted);
+    transform: rotate(-45deg);
+    transition: transform 0.18s ease;
+}
+
+.doc-seccion[open] > summary::after {
+    transform: rotate(45deg);
+}
+
+.doc-seccion > summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.doc-seccion__numero {
+    display: grid;
+    width: 24px;
+    height: 20px;
+    place-items: center;
+    border-radius: 5px;
+    color: var(--white);
+    background: var(--doc-naranja);
+    font-size: 0.66rem;
+}
+
+.doc-seccion__contenido {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 16px 16px;
+}
+
+.doc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+
+.doc-campo {
+    min-width: 0;
+    margin: 0;
+}
+
+.doc-campo--doble {
+    grid-column: span 2;
+}
+
+.doc-campo--completo {
+    grid-column: 1 / -1;
+}
+
+.doc-campo__con-boton {
+    display: flex;
+    gap: 6px;
+}
+
+.doc-campo__con-boton .maestro-form__input {
+    min-width: 0;
+    flex: 1;
+}
+
+.doc-boton-secundario {
+    flex: 0 0 auto;
+    padding: 0 12px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-small);
+    color: var(--primary);
+    background: var(--surface-soft);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.doc-boton-secundario:hover {
+    border-color: var(--accent);
+    color: var(--accent-hover);
+}
+
+.doc-campo__ayuda {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+.doc-dato-calculado {
+    display: block;
+    padding: 9px 0;
+    color: var(--primary);
+    font-size: 0.95rem;
+}
+
+.doc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.doc-check input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+}
+
+.doc-checks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+}
+
+.doc-totales {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.doc-totales > div {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-soft);
+}
+
+.doc-totales span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.doc-totales strong {
+    color: var(--primary);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.doc-totales__total {
+    border-color: #f3c5a8 !important;
+    background: var(--accent-soft) !important;
+}
+
+.doc-totales__total strong {
+    color: var(--accent-hover);
+}
+
+/* ---------- Hoja de vista previa (612 × 792 pt, carta) ---------- */
+
+.doc-hoja-marco {
+    position: relative;
+    overflow: hidden;
+}
+
+.doc-hoja {
+    position: relative;
+    width: 612px;
+    min-height: 792px;
+    padding: 30px 36px 28px;
+    overflow: hidden;
+    color: var(--doc-azul);
+    background: #ffffff;
+    box-shadow: 0 8px 28px rgba(19, 34, 56, 0.18);
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 8.5px;
+    line-height: 1.3;
+    transform-origin: top left;
+}
+
+.doc-hoja > * {
+    position: relative;
+    z-index: 1;
+}
+
+.doc-hoja__marca-agua {
+    position: absolute !important;
+    z-index: 0 !important;
+    top: 360px;
+    left: -40px;
+    width: 692px;
+    color: #e9edf2;
+    font-size: 40px;
+    font-weight: 700;
+    text-align: center;
+    transform: rotate(-32deg);
+    pointer-events: none;
+    user-select: none;
+}
+
+.doc-hoja__encabezado {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 14px;
+}
+
+.doc-hoja__emisor {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 315px;
+}
+
+.doc-hoja__logo {
+    width: auto;
+    max-width: 105px;
+    height: 48px;
+    margin-bottom: 4px;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.doc-hoja__emisor strong {
+    font-size: 10.5px;
+}
+
+.doc-hoja__direccion {
+    color: var(--doc-gris);
+    font-size: 7.4px;
+}
+
+.doc-hoja--guia .doc-hoja__encabezado {
+    align-items: flex-start;
+}
+
+.doc-hoja--guia .doc-hoja__logo {
+    max-width: 116px;
+    height: 69px;
+}
+
+.doc-hoja--guia .doc-hoja__emisor {
+    gap: 3px;
+    max-width: 252px;
+}
+
+.doc-hoja--guia .doc-hoja__emisor strong {
+    font-size: 9.5px;
+}
+
+.doc-hoja--guia .doc-hoja__direccion,
+.doc-hoja__contacto {
+    font-size: 6.7px;
+    overflow-wrap: anywhere;
+}
+
+.doc-hoja__contacto {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.doc-hoja__documento {
+    display: flex;
+    flex: 0 0 188px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 92px;
+    padding: 10px 12px;
+    border: 1.2px solid var(--doc-naranja);
+    border-radius: 7px;
+    background: var(--doc-crema);
+    text-align: center;
+}
+
+.doc-hoja__documento span {
+    color: var(--doc-gris);
+    font-size: 8px;
+    font-weight: 700;
+}
+
+.doc-hoja__ruc {
+    font-size: 13px;
+}
+
+.doc-hoja__documento em {
+    color: var(--doc-naranja);
+    font-size: 9.5px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.doc-hoja__documento b {
+    font-size: 8.4px;
+}
+
+.doc-hoja__numero {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+}
+
+.doc-hoja--guia .doc-hoja__documento {
+    flex-basis: 196px;
+    min-height: 108px;
+}
+
+.doc-hoja--guia .doc-hoja__documento em {
+    font-size: 9px;
+}
+
+.doc-hoja--guia .doc-hoja__numero {
+    font-size: 10.5px;
+}
+
+.doc-caja {
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 0.7px solid var(--doc-borde);
+    border-radius: 5px;
+}
+
+.doc-caja--blanca {
+    background: #ffffff;
+}
+
+.doc-caja--suave {
+    background: var(--doc-suave);
+}
+
+.doc-caja--detraccion {
+    border-color: #f3c5a8;
+    background: var(--doc-crema);
+}
+
+.doc-caja--detraccion h4 {
+    margin-bottom: 4px;
+    font-size: 8.2px;
+}
+
+.doc-caja--detraccion p {
+    margin-bottom: 3px;
+    color: var(--doc-gris);
+    font-size: 7.2px;
+}
+
+.doc-texto-azul {
+    color: var(--doc-azul) !important;
+}
+
+.doc-texto-naranja {
+    color: var(--doc-naranja) !important;
+    font-weight: 700;
+}
+
+.doc-grid-hoja {
+    display: grid;
+    gap: 8px 14px;
+}
+
+.doc-grid-hoja + .doc-grid-hoja {
+    margin-top: 6px;
+}
+
+.doc-grid-hoja--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.doc-grid-hoja--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doc-grid-hoja--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.doc-grid-hoja--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.doc-grid-hoja--cliente { grid-template-columns: 105px minmax(0, 1fr) 130px; }
+.doc-grid-hoja--bienes { grid-template-columns: minmax(0, 2.6fr) repeat(4, minmax(0, 0.8fr)); }
+
+.doc-ev--doble {
+    grid-column: span 2;
+}
+
+.doc-ev-pila {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.doc-ev span {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--doc-gris);
+    font-size: 6.4px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.doc-ev strong {
+    display: block;
+    font-size: 8px;
+    overflow-wrap: anywhere;
+}
+
+.doc-ev .doc-ev--normal {
+    font-weight: 400;
+}
+
+.doc-hoja__seccion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 7.5px;
+    text-transform: uppercase;
+}
+
+.doc-hoja__seccion span {
+    display: grid;
+    width: 19px;
+    height: 15px;
+    place-items: center;
+    border-radius: 4px;
+    color: #ffffff;
+    background: var(--doc-naranja);
+    font-size: 6.5px;
+}
+
+.doc-hoja__par {
+    margin-bottom: 0;
+}
+
+.doc-hoja__par .doc-caja {
+    height: calc(100% - 8px);
+}
+
+.doc-tabla {
+    min-height: 112px;
+    margin-bottom: 12px;
+    border: 0.7px solid var(--doc-borde);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.doc-tabla__cabecera,
+.doc-tabla__fila {
+    display: grid;
+    grid-template-columns: 54px 80px minmax(0, 1fr) 92px;
+    gap: 4px;
+    padding: 0 12px;
+}
+
+.doc-tabla__cabecera {
+    align-items: center;
+    height: 25px;
+    color: #ffffff;
+    background: var(--doc-azul);
+    font-size: 6.7px;
+    font-weight: 700;
+}
+
+.doc-tabla__cabecera span:last-child,
+.doc-tabla__fila > :last-child {
+    text-align: right;
+}
+
+.doc-tabla__fila {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    font-size: 8.2px;
+}
+
+.doc-tabla__descripcion {
+    font-size: 7.7px;
+    overflow-wrap: anywhere;
+}
+
+.doc-pendiente {
+    color: #a3adbb;
+}
+
+.doc-hoja__pie-factura {
+    display: grid;
+    grid-template-columns: 318px minmax(0, 1fr);
+    gap: 14px;
+}
+
+.doc-totales-hoja > div {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 7.5px;
+}
+
+.doc-totales-hoja span {
+    color: var(--doc-gris);
+}
+
+.doc-totales-hoja strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.doc-totales-hoja__total {
+    margin-top: 4px;
+    padding-top: 8px !important;
+    border-top: 0.7px solid var(--doc-borde);
+}
+
+.doc-totales-hoja__total span {
+    color: var(--doc-azul);
+    font-size: 8.5px;
+    font-weight: 700;
+}
+
+.doc-totales-hoja__total strong {
+    color: var(--doc-naranja);
+    font-size: 10px;
+}
+
+.doc-qr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+}
+
+.doc-qr span {
+    color: var(--doc-gris);
+    font-size: 7px;
+    font-weight: 700;
+}
+
+.doc-qr strong {
+    font-size: 8px;
+}
+
+.doc-hoja__legal {
+    margin-top: 18px;
+    color: var(--doc-gris);
+    font-size: 6.8px;
+    text-align: center;
+}
+
+.doc-hoja__legal strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--doc-naranja);
+}
+
+.doc-hoja__legal--guia strong {
+    color: #334a67;
+    font-size: 5.9px;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 1100px) {
+    .doc-manual {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .doc-manual__vista {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .doc-grid,
+    .doc-totales,
+    .doc-checks {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .doc-campo--doble {
+        grid-column: auto;
+    }
+
+    .doc-modo-tabs {
+        display: flex;
+    }
+
+    .doc-modo-tabs__boton {
+        flex: 1;
+        padding: 9px 10px;
+    }
+
+    .doc-manual__vista {
+        padding: 10px;
+    }
+}

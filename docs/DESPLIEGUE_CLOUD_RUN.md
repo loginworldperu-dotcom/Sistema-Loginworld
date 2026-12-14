@@ -83,3 +83,15 @@ La URL `run.app` funciona con HTTPS y no requiere comprar dominio. Si desea una 
 ## Configuración SUNAT
 
 El primer despliegue mantiene `SUNAT_HABILITADO=false`. Para activarlo se deben cargar en Secret Manager las credenciales SUNAT y el certificado P12/PFX, montar el certificado como archivo dentro del contenedor y recién entonces crear una nueva revisión. No incluya el certificado ni sus claves en la imagen.
+
+### Consulta de RUC de personas naturales y jurídicas
+
+Los RUC `10` y `20` se consultan en ConsultadeRUC.pe y sin token no hay consulta automática. Para habilitarla en desarrollo local, genere un token, guárdelo como `SUNAT_RUC_API_TOKEN` en `.env`, deje `SUNAT_RUC_API_URL` vacía y reinicie el servidor. [Autenticación de ConsultadeRUC.pe](https://consultaderuc.pe/api-docs#autenticacion)
+
+En Cloud Run, guarde el token en Secret Manager y conceda a la cuenta de servicio acceso a ese secreto. Incluya su nombre y versión en cada despliegue que deba habilitar la consulta de RUC `10`.
+
+```powershell
+.\scripts\deploy-cloud-run.ps1 -ProjectId "SU_PROJECT_ID" -SunatRucTokenSecret "loginworld-ruc-api-token" -SunatRucTokenSecretVersion 1
+```
+
+La consulta de RUC está disponible con independencia de `SUNAT_HABILITADO`, que controla la emisión electrónica.

@@ -12,7 +12,7 @@ const { construirReporteCredito } = require("../src/services/reporteCreditoServi
 test("reconoce producción tanto por SUNAT directo como por Nubefact", () => {
   const directa = { estado: "ACEPTADA", sunat: { modo: "produccion" } };
   const nubefact = { estado: "OBSERVADA", nubefact: { modo: "produccion" } };
-  const demo = { estado: "ACEPTADA", nubefact: { modo: "demo" } };
+  const demo = { estado: "ACEPTADA", sunat: { modo: "produccion" }, nubefact: { modo: "demo" } };
 
   assert.equal(esDocumentoFiscalProduccion(directa), true);
   assert.equal(esDocumentoFiscalProduccion(nubefact), true);
@@ -24,8 +24,8 @@ test("reconoce producción tanto por SUNAT directo como por Nubefact", () => {
 test("el filtro fiscal consulta ambos proveedores", () => {
   const filtro = filtroFacturaFiscalProduccion({ "comprobante.forma_pago": "CREDITO" });
   assert.deepEqual(filtro.$or, [
-    { "sunat.modo": "produccion" },
     { "nubefact.modo": "produccion" },
+    { "sunat.modo": "produccion", "nubefact.modo": { $in: [null, ""] } },
   ]);
   assert.deepEqual(filtro.estado, { $in: ["ACEPTADA", "OBSERVADA"] });
 });

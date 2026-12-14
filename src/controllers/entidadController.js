@@ -27,94 +27,152 @@ const normalizarCuentas = (cuentas) =>
         }))
         .filter((cuenta) => cuenta.nro_cuenta || cuenta.cci);
 
+// Valida y normaliza los datos de una entidad. Lo usan el registro y la
+// edición. Devuelve { error: { status, mensaje } } o { datos }.
+function prepararDatosEntidad(cuerpo = {}, usuario) {
+    const falla = (mensaje, status = 400) => ({ error: { status, mensaje } });
+
+    const documento = texto(cuerpo.documento);
+    const razonSocial = texto(cuerpo.razon_social);
+    const tipos = normalizarTipos(cuerpo.tipo);
+
+    if (!/^\d{11}$/.test(documento)) {
+        return falla("El RUC debe contener exactamente 11 dígitos.");
+    }
+
+    if (!razonSocial) {
+        return falla("La razón social es obligatoria.");
+    }
+
+    if (!tipos.length) {
+        return falla("Seleccione Cliente, Proveedor o Subproveedor.");
+    }
+
+    if (esVendedor(usuario) && !puedeRegistrarTiposVendedor(tipos)) {
+        return falla("El rol de ventas solo puede registrar clientes o proveedores.", 403);
+    }
+
+    const condicionPagoSolicitada = texto(cuerpo.condicion_pago).toUpperCase();
+    const condicionPago = tipos.includes("CLIENTE")
+        ? condicionPagoSolicitada || "CONTADO"
+        : "CONTADO";
+
+    if (!["CONTADO", "CREDITO"].includes(condicionPago)) {
+        return falla("Seleccione una condición de pago válida.");
+    }
+
+    const diasCredito = condicionPago === "CREDITO"
+        ? Number(cuerpo.dias_credito || 0)
+        : 0;
+
+    if (
+        !Number.isInteger(diasCredito) ||
+        (condicionPago === "CREDITO" && diasCredito < 1)
+    ) {
+        return falla("Ingrese una cantidad válida de días de crédito.");
+    }
+
+    const fechaInicioTexto = texto(cuerpo.fecha_inicio_actividades);
+    const fechaInicio = fechaInicioTexto
+        ? new Date(`${fechaInicioTexto}T00:00:00.000Z`)
+        : null;
+    if (
+        fechaInicioTexto &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(fechaInicioTexto) ||
+            Number.isNaN(fechaInicio.getTime()))
+    ) {
+        return falla("Ingrese una fecha de inicio de actividades válida.");
+    }
+
+    const datos = {
+        documento,
+        razon_social: razonSocial,
+        direccion_fiscal: texto(cuerpo.direccion_fiscal),
+        fecha_inicio_actividades: fechaInicio,
+        actividades_economicas: texto(cuerpo.actividades_economicas),
+        tipo: tipos,
+        condicion_pago: condicionPago,
+        dias_credito: diasCredito,
+        cuenta_detraccion: texto(cuerpo.cuenta_detraccion)
+    };
+
+    // En la edición, si no se envían cuentas bancarias se conservan las actuales.
+    if (Array.isArray(cuerpo.cuentas_bancarias)) {
+        datos.cuentas_bancarias = normalizarCuentas(cuerpo.cuentas_bancarias);
+    }
+
+    return { datos };
+}
+
+function responderErrorGuardado(res, error, accion) {
+    if (error?.code === 11000) {
+        return res.status(409).json({
+            mensaje: "Ya existe una entidad registrada con ese RUC."
+        });
+    }
+
+    console.error(`Error al ${accion} entidad:`, error);
+    return res.status(400).json({
+        mensaje: error.message || `No se pudo ${accion} la entidad.`
+    });
+}
+
 exports.guardar = async (req, res) => {
     try {
-        const documento = texto(req.body?.documento);
-        const razonSocial = texto(req.body?.razon_social);
-        const tipos = normalizarTipos(req.body?.tipo);
-
-        if (!/^\d{11}$/.test(documento)) {
-            return res.status(400).json({
-                mensaje: "El RUC debe contener exactamente 11 dígitos."
-            });
+        const { error, datos } = prepararDatosEntidad(req.body, req.usuario);
+        if (error) {
+            return res.status(error.status).json({ mensaje: error.mensaje });
         }
 
-        if (!razonSocial) {
-            return res.status(400).json({
-                mensaje: "La razón social es obligatoria."
-            });
-        }
-
-        if (!tipos.length) {
-            return res.status(400).json({
-                mensaje: "Seleccione Cliente, Proveedor o Subproveedor."
-            });
-        }
-
-        if (esVendedor(req.usuario) && !puedeRegistrarTiposVendedor(tipos)) {
-            return res.status(403).json({
-                mensaje: "El rol de ventas solo puede registrar clientes o proveedores."
-            });
-        }
-
-        const condicionPagoSolicitada = texto(
-            req.body?.condicion_pago
-        ).toUpperCase();
-        const condicionPago = tipos.includes("CLIENTE")
-            ? condicionPagoSolicitada || "CONTADO"
-            : "CONTADO";
-
-        if (!["CONTADO", "CREDITO"].includes(condicionPago)) {
-            return res.status(400).json({
-                mensaje: "Seleccione una condición de pago válida."
-            });
-        }
-
-        const diasCreditoSolicitados = Number(req.body?.dias_credito || 0);
-        const diasCredito = condicionPago === "CREDITO"
-            ? diasCreditoSolicitados
-            : 0;
-
-        if (
-            !Number.isInteger(diasCredito) ||
-            (condicionPago === "CREDITO" && diasCredito < 1)
-        ) {
-            return res.status(400).json({
-                mensaje: "Ingrese una cantidad válida de días de crédito."
-            });
-        }
-
-        const nuevaEntidad = new Entidad({
-            documento,
-            razon_social: razonSocial,
-            direccion_fiscal: texto(req.body?.direccion_fiscal),
-            tipo: tipos,
-            condicion_pago: condicionPago,
-            dias_credito: diasCredito,
-            cuenta_detraccion: texto(req.body?.cuenta_detraccion),
-            cuentas_bancarias: normalizarCuentas(
-                req.body?.cuentas_bancarias
-            ),
+        const guardado = await new Entidad({
+            cuentas_bancarias: [],
+            ...datos,
             creado_por: req.usuario?._id || null
-        });
-
-        const guardado = await nuevaEntidad.save();
+        }).save();
 
         res.status(201).json({
             mensaje: "Entidad guardada con éxito.",
             entidad: guardado
         });
     } catch (error) {
-        if (error?.code === 11000) {
-            return res.status(409).json({
-                mensaje: "Ya existe una entidad registrada con ese RUC."
+        return responderErrorGuardado(res, error, "guardar");
+    }
+};
+
+exports.actualizar = async (req, res) => {
+    try {
+        const entidad = await Entidad.findById(req.params.id);
+        if (!entidad) {
+            return res.status(404).json({ mensaje: "No se encontró el registro." });
+        }
+
+        // Ventas solo edita las entidades que registró.
+        if (
+            esVendedor(req.usuario) &&
+            String(entidad.creado_por || "") !== String(req.usuario?._id || "")
+        ) {
+            return res.status(403).json({
+                mensaje: "Solo puede editar las entidades que usted registró."
             });
         }
 
-        console.error("Error al guardar entidad:", error);
-        res.status(400).json({
-            mensaje: error.message || "No se pudo guardar la entidad."
+        const { error, datos } = prepararDatosEntidad(req.body, req.usuario);
+        if (error) {
+            return res.status(error.status).json({ mensaje: error.mensaje });
+        }
+
+        entidad.set(datos);
+        const actualizado = await entidad.save();
+
+        return res.status(200).json({
+            mensaje: "Entidad actualizada con éxito.",
+            entidad: actualizado
         });
+    } catch (error) {
+        if (error?.name === "CastError") {
+            return res.status(404).json({ mensaje: "No se encontró el registro." });
+        }
+        return responderErrorGuardado(res, error, "actualizar");
     }
 };
 

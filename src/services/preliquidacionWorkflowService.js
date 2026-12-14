@@ -14,14 +14,21 @@ const fallo = (status, mensaje) => Object.assign(new Error(mensaje), { status })
 const editable = estado => ["BORRADOR", "OBSERVADA"].includes(estado);
 const preparadoPor = (documento, usuario) => [documento.responsable, ...(documento.preparadores || [])].some(id => idDe(id) === idDe(usuario));
 
+// Textos de relleno que no aportan información operativa: no obligan a confirmar lectura.
+const SIN_CONTENIDO_OPERATIVO = /^(?:[\s\-–—_.,;:*/\\]*|n\/?a|ok|okey|conforme|todo (?:ok|conforme|bien|correcto)|ningun[oa]?s?|nada|no (?:hay|aplica|registra)|sin (?:nota|notas|observaci[oó]n(?:es)?|obs\.?|incidencias?|incidentes?|comentarios?|novedad(?:es)?|detalles?))[\s.!]*$/i;
+const conContenido = valor => Boolean(valor) && !SIN_CONTENIDO_OPERATIVO.test(valor);
+
 function contenidoOperativo(operacion) {
+  const nota = texto(operacion?.observaciones);
   return {
-    incidencias: (operacion?.incidencias || []).map(item => ({
-      fecha: item.fecha || null,
-      tipo: texto(item.tipo),
-      descripcion: texto(item.descripcion),
-    })),
-    nota: texto(operacion?.observaciones),
+    incidencias: (operacion?.incidencias || [])
+      .map(item => ({
+        fecha: item.fecha || null,
+        tipo: texto(item.tipo),
+        descripcion: texto(item.descripcion),
+      }))
+      .filter(item => conContenido(item.descripcion)),
+    nota: conContenido(nota) ? nota : "",
   };
 }
 

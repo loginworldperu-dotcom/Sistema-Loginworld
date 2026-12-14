@@ -1,0 +1,90 @@
+/* ================================================================
+   AVISO DE BORRADOR RECUPERADO
+   ================================================================ */
+
+.aviso-borrador {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    background: var(--blue-soft);
+    color: var(--text-dark);
+}
+
+.aviso-borrador__icono {
+    display: grid;
+    flex: 0 0 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--blue);
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.aviso-borrador p {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    margin: 0;
+}
+
+.aviso-borrador p strong {
+    font-size: 0.84rem;
+}
+
+.aviso-borrador p span {
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.aviso-borrador__descartar {
+    padding: 7px 12px;
+    border: 1px solid var(--border-dark);
+    border-radius: var(--radius-small);
+    background: var(--white);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.aviso-borrador__descartar:hover {
+    border-color: var(--red);
+    color: var(--red);
+}
+
+.aviso-borrador__cerrar {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--radius-small);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.aviso-borrador__cerrar:hover {
+    background: var(--white);
+    color: var(--primary);
+}
+
+.aviso-borrador button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    .aviso-borrador {
+        flex-wrap: wrap;
+    }
+
+    .aviso-borrador__descartar {
+        margin-left: 42px;
+    }
+}

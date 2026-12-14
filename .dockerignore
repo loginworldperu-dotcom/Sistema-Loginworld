@@ -20,3 +20,4 @@ tmp
 provisional/*.test.js
 *.log
 npm-debug.log*
+.claude

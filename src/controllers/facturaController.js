@@ -11,6 +11,7 @@ const Preliquidacion = require("../models/preliquidacionModel");
 const { generarFacturaPdf } = require("../services/facturaPdfService");
 const {
   configuracionSunat,
+  cuentaDetraccionEmisor,
   exigirConfiguracion,
 } = require("../services/sunatConfigService");
 const {
@@ -28,6 +29,8 @@ const {
 } = require("../services/nubefactConfigService");
 const { mapearFacturaNubefact } = require("../services/nubefactMapperService");
 const {
+  ESTADOS_ENVIABLES_NUBEFACT,
+  aplicarConsultaNubefact,
   aplicarErrorNubefact,
   aplicarResultadoNubefact,
   crearIntentoNubefact,
@@ -40,9 +43,25 @@ const {
   fechaVencimiento,
 } = require("../services/facturacionService");
 const { esUbigeoValido } = require("../services/ubigeoService");
+const {
+  ORIGEN_MANUAL,
+  construirFacturaManual,
+} = require("../services/documentoManualService");
 
 const texto = (valor) =>
   typeof valor === "string" ? valor.trim() : "";
+
+const ESTADOS_BLOQUEADOS = ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"];
+
+// Las facturas manuales no tienen cotización; las de servicio solo se
+// muestran mientras su cotización exista.
+const filtroFacturasVisibles = async (extra = {}) => ({
+  ...extra,
+  $or: [
+    { origen: ORIGEN_MANUAL },
+    { cotizacion: { $in: await Cotizacion.distinct("_id") } },
+  ],
+});
 
 const validarId = (id, campo) => {
   if (!mongoose.isValidObjectId(id)) {
@@ -57,7 +76,7 @@ const emisorConfigurado = () => ({
   razon_social: texto(process.env.FACTURA_EMISOR_RAZON_SOCIAL),
   nombre_comercial: texto(process.env.FACTURA_EMISOR_NOMBRE_COMERCIAL),
   direccion_fiscal: texto(process.env.FACTURA_EMISOR_DIRECCION),
-  cuenta_detraccion: texto(process.env.FACTURA_EMISOR_CUENTA_DETRACCION),
+  cuenta_detraccion: cuentaDetraccionEmisor(),
 });
 
 const popularPreliquidacion = (consulta) =>
@@ -126,7 +145,7 @@ function guiasOperacion(operacion) {
 }
 
 async function sincronizarFacturaNubefactAceptada(factura, config, resultado) {
-  if (config.modo !== "produccion" || !["ACEPTADA", "OBSERVADA"].includes(resultado.estado)) return;
+  if (!factura.operacion || config.modo !== "produccion" || !["ACEPTADA", "OBSERVADA"].includes(resultado.estado)) return;
   try {
     await auditarConsulta(Operacion.findByIdAndUpdate(factura.operacion, {
       $set: {
@@ -139,11 +158,38 @@ async function sincronizarFacturaNubefactAceptada(factura, config, resultado) {
   }
 }
 
+const SEPARADOR_DESCRIPCION = " // ";
+const LIMITE_DESCRIPCION_SERVICIO = 250; // Límite de Nubefact para la descripción del ítem.
+
 function descripcionServicio(preliquidacion) {
+  return partesDescripcionServicio(preliquidacion).join(SEPARADOR_DESCRIPCION).toUpperCase();
+}
+
+// La descripción del comprobante se compone de líneas editables; si no llegan, se usa la recopilada.
+function descripcionDesdeEntrada(lineas, predeterminada) {
+  if (!Array.isArray(lineas)) return predeterminada;
+  const descripcion = lineas
+    .map((linea) => texto(String(linea ?? "")).replace(/\s+/g, " "))
+    .filter(Boolean)
+    .join(SEPARADOR_DESCRIPCION)
+    .toUpperCase();
+  if (!descripcion) {
+    throw Object.assign(new Error("La descripción de la factura no puede quedar vacía."), { status: 400 });
+  }
+  if (descripcion.length > LIMITE_DESCRIPCION_SERVICIO) {
+    throw Object.assign(
+      new Error(`La descripción de la factura admite hasta ${LIMITE_DESCRIPCION_SERVICIO} caracteres (tiene ${descripcion.length}).`),
+      { status: 400 }
+    );
+  }
+  return descripcion;
+}
+
+function partesDescripcionServicio(preliquidacion) {
   const datos = preliquidacion.datos_base || {};
   const operacion = preliquidacion.operacion || {};
   const documentos = operacion.documentos || {};
-  const partes = [
+  return [
     texto(datos.tipo_servicio) || "TRASLADO DE CARGA",
     datos.origen || datos.destino
       ? `RUTA: ${texto(datos.origen) || "-"} - ${texto(datos.destino) || "-"}`
@@ -155,25 +201,22 @@ function descripcionServicio(preliquidacion) {
       ? `ORDEN: ${texto(datos.numero_orden_servicio)}`
       : "",
   ].filter(Boolean);
-
-  return partes.join(" // ").toUpperCase();
 }
 
-async function siguienteNumero() {
-  const nubefact = configuracionNubefact();
-  if (nubefact.principal) {
-    const config = exigirConfiguracionNubefact();
+async function siguienteNumero(configNubefact, session) {
+  if (configNubefact || configuracionNubefact().principal) {
+    const config = configNubefact || exigirConfiguracionNubefact();
     const serie = config.series.factura;
     const id = `factura-nubefact-${config.modo}-${serie.toLowerCase()}`;
     await Correlativo.updateOne(
       { _id: id },
       { $setOnInsert: { valor: config.correlativosIniciales.factura } },
-      { upsert: true }
+      { upsert: true, session }
     );
     const correlativo = await Correlativo.findByIdAndUpdate(
       id,
       { $inc: { valor: 1 } },
-      { new: true }
+      { returnDocument: "after", session }
     );
     return `${serie}-${String(correlativo.valor).padStart(4, "0")}`;
   }
@@ -212,9 +255,7 @@ exports.listarPreliquidacionesDisponibles = async (req, res) => {
 exports.listar = async (req, res) => {
   try {
     const facturas = await popularFactura(
-      Factura.find({
-        cotizacion: { $in: await Cotizacion.distinct("_id") },
-      }).sort({ createdAt: -1 })
+      Factura.find(await filtroFacturasVisibles()).sort({ createdAt: -1 })
     );
     return res.status(200).json(facturas);
   } catch (error) {
@@ -225,10 +266,9 @@ exports.listar = async (req, res) => {
 exports.obtenerPorId = async (req, res) => {
   try {
     validarId(req.params.id, "La factura");
-    const factura = await popularFactura(Factura.findOne({
-      _id: req.params.id,
-      cotizacion: { $in: await Cotizacion.distinct("_id") },
-    }));
+    const factura = await popularFactura(Factura.findOne(
+      await filtroFacturasVisibles({ _id: req.params.id })
+    ));
     if (!factura) {
       return res.status(404).json({ mensaje: "La factura simulada no existe." });
     }
@@ -323,6 +363,10 @@ exports.crear = async (req, res) => {
         mensaje: "Complete en la GRE Remitente las direcciones y ubigeos de partida y llegada antes de preparar la factura con detracción.",
       });
     }
+    const descripcionFactura = descripcionDesdeEntrada(
+      req.body?.descripcion_lineas,
+      descripcionServicio(preliquidacion)
+    );
     const numero = await siguienteNumero();
 
     const factura = await crearConAuditoria(Factura, {
@@ -351,7 +395,7 @@ exports.crear = async (req, res) => {
       servicio: {
         cantidad: 1,
         unidad_medida: "UNIDAD",
-        descripcion: descripcionServicio(preliquidacion),
+        descripcion: descripcionFactura,
         valor_unitario: totales.subtotal,
       },
       referencias: {
@@ -394,7 +438,10 @@ exports.actualizar = async (req, res) => {
     if (!factura) {
       return res.status(404).json({ mensaje: "La factura simulada no existe." });
     }
-    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado) || factura.sunat?.enviado_en) {
+    if (factura.origen === ORIGEN_MANUAL) {
+      return res.status(400).json({ mensaje: "Las facturas manuales se editan desde la pestaña Manual." });
+    }
+    if (ESTADOS_BLOQUEADOS.includes(factura.estado) || factura.sunat?.enviado_en) {
       return res.status(409).json({
         mensaje: "La factura ya fue enviada a SUNAT y no puede modificarse.",
       });
@@ -421,6 +468,10 @@ exports.actualizar = async (req, res) => {
       diasCredito
     );
     factura.comprobante.observacion = texto(req.body?.observacion);
+    factura.servicio.descripcion = descripcionDesdeEntrada(
+      req.body?.descripcion_lineas,
+      factura.servicio?.descripcion
+    );
     factura.detraccion = calcularDetraccion({
       total,
       valorReferencial:
@@ -456,6 +507,73 @@ exports.actualizar = async (req, res) => {
     });
   } catch (error) {
     return responderError(res, error, "No fue posible actualizar la factura simulada.");
+  }
+};
+
+// ----------------------------------------------------------------
+// FACTURA MANUAL: sin preliquidación ni operación vinculada.
+// ----------------------------------------------------------------
+
+exports.emisor = (_req, res) => {
+  const emisor = emisorConfigurado();
+  return res.status(200).json({
+    ...emisor,
+    ubigeo: texto(process.env.FACTURA_EMISOR_UBIGEO),
+  });
+};
+
+exports.crearManual = async (req, res) => {
+  try {
+    if (!req.usuario?._id) return res.status(401).json({ mensaje: "La sesión no tiene un usuario responsable válido." });
+    const datos = construirFacturaManual(req.body || {});
+    const numero = await siguienteNumero();
+
+    const factura = await crearConAuditoria(Factura, {
+      numero,
+      origen: ORIGEN_MANUAL,
+      responsable: req.usuario._id,
+      emisor: emisorConfigurado(),
+      ...datos,
+      estado: "BORRADOR",
+      sunat: { modo: configuracionSunat().modo },
+    });
+
+    return res.status(201).json({
+      mensaje: `Factura manual ${numero} preparada. Revise la vista previa y envíela desde la tabla.`,
+      factura,
+    });
+  } catch (error) {
+    return responderError(res, error, "No fue posible preparar la factura manual.");
+  }
+};
+
+exports.actualizarManual = async (req, res) => {
+  try {
+    validarId(req.params.id, "La factura");
+    const factura = await Factura.findById(req.params.id);
+    if (!factura || factura.origen !== ORIGEN_MANUAL) {
+      return res.status(404).json({ mensaje: "La factura manual no existe." });
+    }
+    if (ESTADOS_BLOQUEADOS.includes(factura.estado) || factura.sunat?.enviado_en || factura.nubefact?.enviado_en) {
+      return res.status(409).json({ mensaje: "La factura ya fue enviada y no puede modificarse." });
+    }
+
+    const datos = construirFacturaManual(req.body || {});
+    factura.cliente = datos.cliente;
+    factura.comprobante = datos.comprobante;
+    factura.servicio = datos.servicio;
+    factura.referencias = datos.referencias;
+    factura.totales = datos.totales;
+    factura.detraccion = datos.detraccion;
+    factura.emisor = emisorConfigurado();
+    await guardarConAuditoria(factura);
+
+    return res.status(200).json({
+      mensaje: `Factura manual ${factura.numero} actualizada.`,
+      factura: await popularFactura(Factura.findById(factura._id)),
+    });
+  } catch (error) {
+    return responderError(res, error, "No fue posible actualizar la factura manual.");
   }
 };
 
@@ -569,7 +687,7 @@ exports.enviarSunat = async (req, res) => {
       iniciado_en: fechaIntento,
     };
     const reservada = await auditarConsulta(Factura.findOneAndUpdate(
-      { _id: factura._id, estado: { $in: ["BORRADOR", "ERROR"] } },
+      { _id: factura._id, estado: { $in: ["BORRADOR", "ERROR"] }, "nubefact.enviado_en": null },
       {
         $set: {
           estado: "ENVIANDO",
@@ -613,7 +731,7 @@ exports.enviarSunat = async (req, res) => {
     }
     await guardarConAuditoria(factura);
 
-    if (config.modo === "produccion" && ["ACEPTADA", "OBSERVADA"].includes(resultado.estado)) {
+    if (factura.operacion && config.modo === "produccion" && ["ACEPTADA", "OBSERVADA"].includes(resultado.estado)) {
       try {
         await auditarConsulta(Operacion.findByIdAndUpdate(factura.operacion, {
           $set: {
@@ -686,18 +804,13 @@ exports.enviarNubefact = async (req, res) => {
       });
     }
 
-    if (!factura.numero.startsWith(`${config.series.factura}-`)) {
-      factura.numero = await siguienteNumero();
-      await guardarConAuditoria(factura);
-    }
-
-    const payload = mapearFacturaNubefact(factura.toObject());
     const fechaIntento = new Date();
-    const intento = crearIntentoNubefact({ config, payload, fecha: fechaIntento });
     const reservada = await auditarConsulta(Factura.findOneAndUpdate(
       {
         _id: factura._id,
-        estado: { $in: ["BORRADOR", "ERROR"] },
+        numero: factura.numero,
+        __v: factura.__v ?? null,
+        estado: { $in: ESTADOS_ENVIABLES_NUBEFACT },
         "sunat.enviado_en": null,
       },
       {
@@ -708,16 +821,23 @@ exports.enviarNubefact = async (req, res) => {
           "nubefact.descripcion": "Envío a Nubefact en curso.",
           "nubefact.enviado_en": fechaIntento,
         },
-        $push: { "nubefact.intentos": intento },
       },
       { new: true }
-    ).select("+nubefact.intentos +nubefact.archivos.pdf_zip_base64 +nubefact.archivos.xml_zip_base64 +nubefact.archivos.cdr_zip_base64"));
+    ).select("+nubefact.intentos +nubefact.archivos.pdf_zip_base64 +nubefact.archivos.xml_zip_base64 +nubefact.archivos.cdr_zip_base64"), async (actualizacion, session) => {
+      const numero = !factura.nubefact?.enviado_en && !factura.numero.startsWith(`${config.series.factura}-`)
+        ? await siguienteNumero(config, session)
+        : factura.numero;
+      const payload = mapearFacturaNubefact({ ...factura.toObject(), numero });
+      actualizacion.$set.numero = numero;
+      actualizacion.$push = { "nubefact.intentos": crearIntentoNubefact({ config, payload, fecha: fechaIntento }) };
+      return actualizacion;
+    });
     if (!reservada) {
       return res.status(409).json({ mensaje: "Otra solicitud reservó esta factura o su estado ya cambió." });
     }
     factura = reservada;
 
-    const { resultado } = await emitirFacturaNubefact(factura.toObject());
+    const { resultado } = await emitirFacturaNubefact(factura.toObject(), { config });
     factura.estado = resultado.estado;
     aplicarResultadoNubefact(factura.nubefact, resultado, config);
     await guardarConAuditoria(factura);
@@ -767,9 +887,8 @@ exports.consultarNubefact = async (req, res) => {
       });
     }
 
-    const { resultado } = await consultarFacturaNubefact(factura.numero);
-    factura.estado = resultado.estado;
-    aplicarResultadoNubefact(factura.nubefact, resultado, config);
+    const consulta = await consultarFacturaNubefact(factura.numero, { config });
+    const resultado = aplicarConsultaNubefact(factura, consulta.resultado, config);
     await guardarConAuditoria(factura);
     await sincronizarFacturaNubefactAceptada(factura, config, resultado);
     return res.status(200).json({
@@ -805,6 +924,7 @@ exports.descargarCdr = async (req, res) => {
 
 exports._internals = {
   descripcionServicio,
+  descripcionDesdeEntrada,
   emisorConfigurado,
   guiasOperacion,
 };

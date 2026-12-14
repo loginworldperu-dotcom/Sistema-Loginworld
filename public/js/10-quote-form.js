@@ -1073,6 +1073,8 @@ function conectarEventosCotizacion() {
 
     "cot_comision",
 
+    "cot_percnote_monto",
+
   ].forEach((id) => {
 
     const campo = document.getElementById(id);
@@ -1100,6 +1102,24 @@ function conectarEventosCotizacion() {
     }
 
 
+  });
+
+  document
+    .getElementById("cot_percnote_activo")
+    ?.addEventListener("change", () => {
+      actualizarVisibilidadPercnoteCotizacion();
+      calcularVistaCotizacion();
+    });
+
+  // El percnote solo admite soles enteros: se eliminan los decimales.
+  const campoPercnote = document.getElementById("cot_percnote_monto");
+  campoPercnote?.addEventListener("focus", () => {
+    if (Number(campoPercnote.value) === 0) campoPercnote.value = "";
+  });
+  campoPercnote?.addEventListener("blur", () => {
+    const valor = Math.max(0, Math.round(Number(campoPercnote.value) || 0));
+    campoPercnote.value = String(valor);
+    calcularVistaCotizacion();
   });
 
   //Esta parte fue modificada//

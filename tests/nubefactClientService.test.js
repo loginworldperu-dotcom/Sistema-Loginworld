@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {
   clasificarRespuestaNubefact,
   consultarFacturaNubefact,
+  consultarGreTransportistaNubefact,
   solicitarNubefact,
 } = require("../src/services/nubefactClientService");
 const {
@@ -74,6 +75,22 @@ test("distingue procesamiento, observación, rechazo y error de transporte", () 
     sunat_responsecode: "2335",
   }).estado, "RECHAZADA");
   assert.equal(clasificarRespuestaNubefact({ sunat_soap_error: "Sin conexión" }).estado, "ERROR");
+});
+
+test("reconoce el código 3433 en el detalle SOAP de una GRE", async () => {
+  const datos = {
+    aceptada_por_sunat: false,
+    sunat_soap_error: '[{"numError"=>"3433", "desError"=>"La GRE remitente no existe"}]',
+  };
+  const fetchImpl = async () => respuestaJson(datos);
+  const { resultado } = await consultarGreTransportistaNubefact("VVV1-0005", { config, fetchImpl });
+  assert.equal(resultado.estado, "RECHAZADA");
+  assert.equal(resultado.codigo, "3433");
+  assert.equal(resultado.descripcion, datos.sunat_soap_error);
+  assert.equal(clasificarRespuestaNubefact(datos, "consultar_comprobante").estado, "ERROR");
+  assert.equal(clasificarRespuestaNubefact({
+    sunat_soap_error: "Sin conexión",
+  }, "consultar_guia").estado, "ERROR");
 });
 
 test("no incorpora el token en errores HTTP", async () => {

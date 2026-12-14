@@ -13,6 +13,7 @@ test('cobros y reversiones transaccionales sobre base temporal', { skip: !proces
   const Cobro = require('../src/models/cobroModel');
   const User = require('../src/models/userModel');
   const Auditoria = require('../src/models/auditoriaModel');
+  const Alerta = require('../src/models/alertaModel');
   const GuiaRemision = require('../src/models/guiaRemisionModel');
   const { crearConAuditoria, contexto } = require('../src/services/auditoriaService');
   const { cambiarArchivoCotizacion } = require('../src/services/archivoCotizacionService');
@@ -20,7 +21,7 @@ test('cobros y reversiones transaccionales sobre base temporal', { skip: !proces
   const cobros = require('../src/services/cobroService');
   await mongoose.connect(process.env.LOGINWORLD_TEST_MONGO_URI);
   t.after(() => mongoose.disconnect());
-  await Promise.all([Cotizacion, Operacion, Preliquidacion, Factura, Cobro, User, Auditoria, GuiaRemision].map(m => m.init()));
+  await Promise.all([Cotizacion, Operacion, Preliquidacion, Factura, Cobro, User, Auditoria, Alerta, GuiaRemision].map(m => m.init()));
   const admin = await User.create({ email: 'cobros-admin@test.invalid', pass: 'Temporal-local', rol: 'ADMIN', nombre: 'Administrador de cobros' });
   const jefe = await User.create({ email: 'cobros-jefe@test.invalid', pass: 'Temporal-local', rol: 'JEFE_OPERACIONES', nombre: 'Jefe sin permiso financiero' });
   const ops = await User.create({ email: 'cobros-ops@test.invalid', pass: 'Temporal-local', rol: 'OPERACIONES', nombre: 'Operaciones' });

@@ -28,6 +28,100 @@ function tieneGuiasFacturacion(preliquidacion) {
   );
 }
 
+// ----------------------------------------------------------------
+// Descripción editable del comprobante: líneas unidas con " // ".
+// ----------------------------------------------------------------
+const SEPARADOR_DESCRIPCION_FACTURA = " // ";
+const LIMITE_DESCRIPCION_FACTURA = 250;
+let descripcionPredeterminadaFactura = [];
+
+function partesDescripcionFactura(preliquidacion) {
+  if (!preliquidacion) return [];
+  const datos = preliquidacion.datos_base || {};
+  const documentos = documentoOperacionFacturacion(preliquidacion);
+  const limpio = (valor) => String(valor || "").trim();
+  return [
+    limpio(datos.tipo_servicio) || "TRASLADO DE CARGA",
+    datos.origen || datos.destino
+      ? `RUTA: ${limpio(datos.origen) || "-"} - ${limpio(datos.destino) || "-"}`
+      : "",
+    documentos.contenedor_numero ? `CONTENEDOR: ${limpio(documentos.contenedor_numero)}` : "",
+    datos.numero_orden_servicio ? `ORDEN: ${limpio(datos.numero_orden_servicio)}` : "",
+  ].filter(Boolean).map((parte) => parte.toUpperCase());
+}
+
+function lineaDescripcionFacturaHtml(valor = "") {
+  return `
+    <div class="facturacion-descripcion__linea">
+      <input
+        type="text"
+        class="maestro-form__input fac-descripcion-linea"
+        list="fac_descripcion_sugerencias"
+        autocomplete="off"
+        value="${esc(valor)}"
+        placeholder="Seleccione o escriba el detalle"
+        aria-label="Ítem de la descripción"
+        oninput="actualizarVistaDescripcionFactura()"
+      >
+      <button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete"
+        onclick="quitarLineaDescripcionFactura(this)" aria-label="Quitar ítem">Quitar</button>
+    </div>`;
+}
+
+function cargarDescripcionFactura(lineas, sugerencias = lineas) {
+  const contenedor = document.getElementById("fac_descripcion_lineas");
+  const lista = document.getElementById("fac_descripcion_sugerencias");
+  if (lista) {
+    lista.innerHTML = [...new Set(sugerencias.filter(Boolean))]
+      .map((sugerencia) => `<option value="${esc(sugerencia)}"></option>`).join("");
+  }
+  if (contenedor) {
+    contenedor.innerHTML = (lineas.length ? lineas : [""]).map(lineaDescripcionFacturaHtml).join("");
+  }
+  actualizarVistaDescripcionFactura();
+}
+
+function agregarLineaDescripcionFactura() {
+  const contenedor = document.getElementById("fac_descripcion_lineas");
+  if (!contenedor) return;
+  contenedor.insertAdjacentHTML("beforeend", lineaDescripcionFacturaHtml());
+  contenedor.lastElementChild?.querySelector("input")?.focus();
+  actualizarVistaDescripcionFactura();
+}
+
+function quitarLineaDescripcionFactura(boton) {
+  const contenedor = document.getElementById("fac_descripcion_lineas");
+  boton.closest(".facturacion-descripcion__linea")?.remove();
+  if (contenedor && !contenedor.children.length) agregarLineaDescripcionFactura();
+  actualizarVistaDescripcionFactura();
+}
+
+function restaurarDescripcionFactura() {
+  cargarDescripcionFactura(descripcionPredeterminadaFactura);
+}
+
+function lineasDescripcionFactura() {
+  return Array.from(document.querySelectorAll(".fac-descripcion-linea"))
+    .map((campo) => campo.value.trim().replace(/\s+/g, " "))
+    .filter(Boolean);
+}
+
+function textoDescripcionFactura() {
+  return lineasDescripcionFactura().join(SEPARADOR_DESCRIPCION_FACTURA).toUpperCase();
+}
+
+function actualizarVistaDescripcionFactura() {
+  const descripcion = textoDescripcionFactura();
+  const contador = document.getElementById("fac_descripcion_contador");
+  const vista = document.getElementById("fac_descripcion_vista");
+  const excede = descripcion.length > LIMITE_DESCRIPCION_FACTURA;
+  if (contador) {
+    contador.textContent = `${descripcion.length} / ${LIMITE_DESCRIPCION_FACTURA}`;
+    contador.classList.toggle("facturacion-descripcion__contador--excede", excede);
+  }
+  if (vista) vista.textContent = descripcion ? `Se imprimirá: ${descripcion}` : "Agregue al menos un ítem a la descripción.";
+}
+
 function renderFacturacion(area) {
   cambiarTitulo("Facturación");
   facturaEditandoId = null;
@@ -46,6 +140,10 @@ function renderFacturacion(area) {
         <strong>Integración Nubefact</strong>
         <span>Verificando ruta y token...</span>
       </div>
+
+      ${htmlTabsModoDocumento("factura")}
+
+      <div id="fac_panel_manual" class="doc-manual-panel" hidden></div>
 
       <form
         id="form-facturacion"
@@ -99,6 +197,20 @@ function renderFacturacion(area) {
             </div>
 
             <div id="fac_guias_alerta" class="facturacion-guias-alerta" hidden></div>
+
+            <div class="facturacion-descripcion">
+              <div class="facturacion-descripcion__cabecera">
+                <span class="maestro-form__label">Descripción de la factura</span>
+                <small id="fac_descripcion_contador">0 / ${LIMITE_DESCRIPCION_FACTURA}</small>
+              </div>
+              <div id="fac_descripcion_lineas" class="facturacion-descripcion__lineas"></div>
+              <datalist id="fac_descripcion_sugerencias"></datalist>
+              <div class="facturacion-descripcion__acciones">
+                <button type="button" class="maestro-form__btn-add" onclick="agregarLineaDescripcionFactura()">+ AGREGAR ÍTEM</button>
+                <button type="button" class="button-refresh" onclick="restaurarDescripcionFactura()">Restaurar información recopilada</button>
+              </div>
+              <p id="fac_descripcion_vista" class="facturacion-descripcion__vista"></p>
+            </div>
           </div>
         </details>
 
@@ -124,6 +236,7 @@ function renderFacturacion(area) {
               <article class="facturacion-calculo-card facturacion-calculo-card--detraccion">
                 <span>Detracción estimada</span>
                 <strong id="fac_detraccion_monto">S/ 0.00</strong>
+                <small>Nro. Cta. Banco de la Nación: 00074278027</small>
                 <small id="fac_detraccion_base">Base S/ 0.00</small>
               </article>
             </div>
@@ -225,7 +338,7 @@ function renderFacturacion(area) {
         </footer>
       </form>
 
-      <section class="maestro-listado facturacion-listado">
+      <section id="listado-facturas" class="maestro-listado facturacion-listado" tabindex="-1">
         <header class="maestro-listado__header">
           <div>
             <span class="eyebrow">HISTORIAL ELECTRÓNICO</span>
@@ -241,7 +354,7 @@ function renderFacturacion(area) {
         </header>
 
         <div class="tabla-header">
-          <input type="search" id="buscar-facturas-solicitante" class="maestro-form__input" placeholder="Buscar facturas por nombre o DNI del solicitante" oninput="renderTablaFacturas()" aria-label="Buscar facturas por solicitante">
+          <input type="search" id="buscar-facturas-solicitante" class="maestro-form__input" placeholder="Buscar por solicitante, DNI, cliente, RUC o número de factura" oninput="renderTablaFacturas()" aria-label="Buscar facturas por solicitante">
         </div>
 
         <div class="maestro-listado__table-wrapper">
@@ -249,12 +362,12 @@ function renderFacturacion(area) {
             <thead>
               <tr>
                 <th>Comprobante</th>
+                <th scope="col">Validación SUNAT</th>
                 <th>Fecha</th>
                 <th>Orden</th>
                 <th>Cliente</th>
                 <th>Total</th>
                 <th>Detracción</th>
-                <th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -268,7 +381,7 @@ function renderFacturacion(area) {
   `;
 
   cargarEstadoConfiguracionSunat("factura", "fac_sunat_estado_config");
-  cargarEstadoConfiguracionNubefact("fac_nubefact_estado_config")
+  cargarEstadoConfiguracionNubefact("fac_nubefact_estado_config", "listado-facturas")
     .then(() => renderTablaFacturas());
   return cargarDatosFacturacion();
 }
@@ -360,6 +473,9 @@ function seleccionarPreliquidacionFacturacion() {
   }
   if (boton) boton.disabled = !preliquidacion || !guiasCompletas;
 
+  descripcionPredeterminadaFactura = partesDescripcionFactura(preliquidacion);
+  cargarDescripcionFactura(descripcionPredeterminadaFactura);
+
   recalcularFacturaSimulada();
 }
 
@@ -383,7 +499,7 @@ function recalcularFacturaSimulada() {
   if (montoElemento) montoElemento.textContent = moneda(monto);
   if (baseElemento) {
     baseElemento.textContent = aplica
-      ? `Base ${moneda(base)} · ${porcentaje.toFixed(2)}%`
+      ? `Tasa de detracción ${porcentaje}% → ${moneda(monto)} · Base ${moneda(base)}`
       : "No aplica";
   }
 }
@@ -400,6 +516,7 @@ function textoEstadoFactura(factura) {
   }
   return {
     SIMULADA: "Documento anterior",
+    SIMULADA: "Lista para enviar",
     BORRADOR: "Lista para enviar",
     ENVIANDO: `Procesando en ${proveedor}`,
     INCIERTO: "Resultado pendiente de conciliar · no reenviar",
@@ -420,7 +537,7 @@ function renderTablaFacturas() {
   const facturasVisibles = facturasSimuladasCache.filter((factura) => {
     if (!busqueda) return true;
     const solicitante = factura.cotizacion?.solicitante || {};
-    return `${solicitante.nombre || ""} ${solicitante.dni || ""}`.toLocaleUpperCase("es-PE").includes(busqueda);
+    return `${solicitante.nombre || ""} ${solicitante.dni || ""} ${factura.cliente?.razon_social || ""} ${factura.cliente?.ruc || ""} ${factura.numero || ""}`.toLocaleUpperCase("es-PE").includes(busqueda);
   });
 
   if (!facturasVisibles.length) {
@@ -438,32 +555,35 @@ function renderTablaFacturas() {
     const nubefact = factura.nubefact || {};
     const enviadaNubefact = Boolean(nubefact.enviado_en);
     const enviadaDirecta = Boolean(factura.sunat?.enviado_en);
-    const puedeEnviar = Boolean(configuracionNubefactCache?.lista) &&
-      ["BORRADOR", "ERROR"].includes(factura.estado) && !enviadaDirecta;
     const puedeEditar = !["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado) &&
       !enviadaDirecta && !enviadaNubefact;
-    const puedeConsultar = enviadaNubefact && ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(factura.estado);
     const tieneArtefactos = enviadaNubefact && ["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado);
     return `
     <tr>
       <td><strong>${esc(factura.numero || "---")}</strong></td>
+      <td>
+        <div class="nubefact-validacion">
+          <span class="facturacion-estado">
+            ${esc(textoEstadoFactura(factura))}
+            ${enviadaNubefact ? `<small>Nubefact ${esc(nubefact.modo || "")}</small>` : ""}
+          </span>
+          ${htmlAccionesNubefact(factura, {
+            id: factura._id, permiso: "FACTURACION_GESTIONAR",
+            enviar: "enviarFacturaNubefact", consultar: "consultarFacturaNubefact",
+          })}
+        </div>
+      </td>
       <td>${fechaCorta(factura.comprobante?.fecha_emision)}</td>
-      <td>${esc(factura.referencias?.numero_orden_servicio || "---")}</td>
+      <td>${esc(factura.referencias?.numero_orden_servicio || "---")}${factura.origen === "MANUAL" ? '<span class="doc-etiqueta-manual">Manual</span>' : ""}</td>
       <td>${esc(factura.cliente?.razon_social || "---")}${factura.cotizacion?.solicitante?.nombre ? `<small>${esc(factura.cotizacion.solicitante.nombre)} · ${esc(factura.cotizacion.solicitante.dni || "Sin código")}</small>` : ""}</td>
       <td><strong>${moneda(factura.totales?.total)}</strong></td>
       <td>${factura.detraccion?.aplica ? moneda(factura.detraccion?.monto) : "No aplica"}</td>
-      <td>
-        <span class="facturacion-estado">
-          ${esc(textoEstadoFactura(factura))}
-          ${enviadaNubefact ? `<small>Nubefact ${esc(nubefact.modo || "")}</small>` : ""}
-        </span>
-      </td>
       <td>
         <div class="facturacion-pdf-actions">
           ${puedeEditar ? `<button
             type="button"
             class="maestro-listado__btn-action facturacion-edit-action"
-            onclick="editarFacturaSimulada('${esc(factura._id)}')"
+            onclick="${factura.origen === "MANUAL" ? "editarFacturaManual" : "editarFacturaSimulada"}('${esc(factura._id)}')"
           >Editar</button>` : ""}
           <button
             class="maestro-listado__btn-action"
@@ -480,9 +600,7 @@ function renderTablaFacturas() {
             type="button"
             onclick="abrirPdfAutenticado('/api/facturas/${esc(factura._id)}/xml', true)"
           >XML</button>` : ""}
-          ${puedeEnviar ? `<button class="maestro-listado__btn-action nubefact-action" type="button" onclick="enviarFacturaNubefact('${esc(factura._id)}')">Enviar Nubefact</button>` : ""}
           ${["BORRADOR", "ERROR"].includes(factura.estado) && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="enviarFacturaSunat('${esc(factura._id)}')">SUNAT directo</button>` : ""}
-          ${puedeConsultar ? `<button class="maestro-listado__btn-action nubefact-action" type="button" onclick="consultarFacturaNubefact('${esc(factura._id)}')">Actualizar Nubefact</button>` : ""}
           ${tieneArtefactos ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoFacturaNubefact('${esc(factura._id)}','pdf')">PDF Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoFacturaNubefact('${esc(factura._id)}','xml')">XML Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoFacturaNubefact('${esc(factura._id)}','cdr')">CDR Nubefact</button>` : ""}
           ${["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(factura.estado) && factura.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/facturas/${esc(factura._id)}/sunat/cdr', true)">CDR</button>` : ""}
         </div>
@@ -575,6 +693,20 @@ function editarFacturaSimulada(id) {
   if (observacion) {
     observacion.value = factura.comprobante?.observacion || "";
   }
+  const preliquidacionOrigen = preliquidacionesFacturacionCache.find(
+    (item) => String(item._id) === String(preliquidacionId)
+  );
+  descripcionPredeterminadaFactura = preliquidacionOrigen
+    ? partesDescripcionFactura(preliquidacionOrigen)
+    : [];
+  const lineasGuardadas = String(factura.servicio?.descripcion || "")
+    .split(SEPARADOR_DESCRIPCION_FACTURA.trim())
+    .map((linea) => linea.trim())
+    .filter(Boolean);
+  cargarDescripcionFactura(
+    lineasGuardadas,
+    [...descripcionPredeterminadaFactura, ...lineasGuardadas]
+  );
   if (aplica) aplica.checked = Boolean(factura.detraccion?.aplica);
   if (valorReferencial) {
     valorReferencial.value = Math.max(
@@ -667,6 +799,17 @@ async function crearFacturaSimulada(event) {
     alert("La sesión no contiene un usuario válido.");
     return;
   }
+  const descripcionLineas = lineasDescripcionFactura();
+  const descripcionFinal = textoDescripcionFactura();
+  if (!descripcionLineas.length) {
+    alert("Agregue al menos un ítem a la descripción de la factura.");
+    document.querySelector(".fac-descripcion-linea")?.focus();
+    return;
+  }
+  if (descripcionFinal.length > LIMITE_DESCRIPCION_FACTURA) {
+    alert(`La descripción admite hasta ${LIMITE_DESCRIPCION_FACTURA} caracteres (tiene ${descripcionFinal.length}). Acórtela o quite ítems.`);
+    return;
+  }
 
   const boton = document.getElementById("btn-generar-factura");
   if (boton) {
@@ -689,6 +832,7 @@ async function crearFacturaSimulada(event) {
           responsable: usuarioActual.id,
           fecha_emision: document.getElementById("fac_fecha_emision")?.value,
           observacion: document.getElementById("fac_observacion")?.value.trim() || "",
+          descripcion_lineas: descripcionLineas,
           detraccion: {
             aplica: Boolean(document.getElementById("fac_detraccion_aplica")?.checked),
             valor_referencial: Number(

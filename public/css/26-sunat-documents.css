@@ -1,0 +1,46 @@
+/* Servicios · Guías y facturas emitidas en SUNAT adjuntadas al expediente */
+.sunat-apartado { margin-top: 26px; padding: 20px; border: 1px solid #d6e2ef; border-radius: 14px; background: #f7fafd; }
+.sunat-apartado-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.sunat-apartado-cabecera h3 { margin: 6px 0 4px; font-size: 18px; color: #173b63; }
+.sunat-apartado-cabecera p { margin: 0; color: #60718a; font-size: 13px; line-height: 1.5; }
+.sunat-apartado-cabecera .button-refresh { flex-shrink: 0; }
+.sunat-apartado-nota, .sunat-apartado-vacio { margin: 14px 0 0; color: #60718a; font-size: 14px; }
+.sunat-apartado-lista { display: grid; gap: 12px; margin-top: 16px; }
+.sunat-documento { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px; border: 1px solid #dfe7f0; border-radius: 12px; background: #fff; }
+.sunat-documento .servicios-doc-acciones, .sunat-documento-registro { grid-column: 1 / -1; }
+.sunat-documento .servicios-doc-acciones { margin-top: 10px; }
+.sunat-documento-principal { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sunat-documento-principal strong { font-size: 18px; color: #173b63; overflow-wrap: anywhere; }
+.sunat-documento-principal small { color: #60718a; font-size: 13px; line-height: 1.5; }
+.sunat-documento-tipo { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #708299; }
+.sunat-documento-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.sunat-documento-total { font-size: 17px; color: #173b63; font-variant-numeric: tabular-nums; }
+.sunat-documento-registro { margin: 6px 0 0; font-size: 12px; color: #8494a8; }
+.sunat-documento--retirado { background: #fafbfc; opacity: .75; }
+.sunat-documento--retirado .sunat-documento-principal strong { text-decoration: line-through; }
+.sunat-boton-retirar { color: #9b1c1c; }
+.sunat-retirados { margin-top: 14px; }
+.sunat-retirados summary { cursor: pointer; color: #435a74; font-size: 13px; font-weight: 600; }
+.sunat-retirados .sunat-documento { margin-top: 10px; }
+.servicios-doc-sunat { background: #eef4fb; color: #24527f; }
+
+.sunat-dialog { width: min(640px, calc(100vw - 32px)); }
+.sunat-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.sunat-campos label { margin: 14px 0 0; }
+.sunat-campos label[hidden] { display: none; }
+.sunat-campo-completo { grid-column: 1 / -1; }
+.sunat-campos input, .sunat-campos select, .sunat-campos textarea { display: block; width: 100%; margin-top: 6px; border: 1px solid #c7d6e5; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; font-weight: 400; background: #fff; box-sizing: border-box; }
+.sunat-campos input[type=file] { padding: 8px; }
+.sunat-campos small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: #708299; }
+.sunat-xml-estado { margin: 14px 0 0; font-size: 13px; color: #1f6b3a; }
+.sunat-xml-estado--error, .sunat-error { color: #9b1c1c; }
+.sunat-error { margin: 10px 0 0; font-size: 14px; }
+.sunat-error:empty, .sunat-xml-estado:empty { display: none; }
+
+@media (max-width: 640px) {
+  .sunat-apartado { padding: 14px; }
+  .sunat-apartado-cabecera { flex-direction: column; }
+  .sunat-documento { grid-template-columns: 1fr; }
+  .sunat-documento-meta { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+  .sunat-campos { grid-template-columns: 1fr; }
+}

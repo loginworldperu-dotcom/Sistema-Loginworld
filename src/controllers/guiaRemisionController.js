@@ -31,6 +31,8 @@ const {
 } = require("../services/nubefactConfigService");
 const { mapearGreTransportistaNubefact } = require("../services/nubefactMapperService");
 const {
+  ESTADOS_ENVIABLES_NUBEFACT,
+  aplicarConsultaNubefact,
   aplicarErrorNubefact,
   aplicarResultadoNubefact,
   crearIntentoNubefact,
@@ -38,13 +40,20 @@ const {
   resultadoPublicoNubefact,
 } = require("../services/nubefactDocumentService");
 const {
+  ESTADOS_GRE_VIGENTES,
   construirObservaciones,
+  diaLimaGre,
+  huellaTraslado,
   normalizarNumeroGuia,
   numeroGuiaRemitenteValido,
   redondearPeso,
 } = require("../services/guiaRemisionService");
 const { validarRuc } = require("../services/sunatService");
 const { esUbigeoValido } = require("../services/ubigeoService");
+const {
+  ORIGEN_MANUAL,
+  construirGuiaManual,
+} = require("../services/documentoManualService");
 
 const texto = (valor) =>
   typeof valor === "string" ? valor.trim() : "";
@@ -75,6 +84,25 @@ const fechaValida = (valor, campo, obligatoria = false) => {
   return fecha;
 };
 
+// SUNAT exige que el inicio del traslado sea igual o posterior a la fecha de
+// emisión y rechaza guías emitidas hace más de un día. Al enviar, la emisión se
+// fija en el momento real del envío y las fechas opcionales vacías o pasadas se
+// ajustan a ese mismo día.
+const fechasEfectivasGre = (transportista = {}, fechaEnvio = new Date()) => {
+  const diaEnvio = diaLimaGre(fechaEnvio);
+  const ajustar = (valor, respaldo) => {
+    const dia = diaLimaGre(valor);
+    return dia && dia >= diaEnvio ? new Date(valor) : respaldo;
+  };
+  const inicio = ajustar(transportista.fecha_inicio_traslado, fechaEnvio);
+  const entrega = ajustar(transportista.fecha_entrega_transportista, inicio);
+  return {
+    fecha_emision: fechaEnvio,
+    fecha_inicio_traslado: inicio,
+    fecha_entrega_transportista: entrega,
+  };
+};
+
 const emisorTransportista = () => ({
   ruc: texto(process.env.FACTURA_EMISOR_RUC),
   razon_social: texto(process.env.FACTURA_EMISOR_RAZON_SOCIAL),
@@ -91,9 +119,18 @@ const popularOperacion = (consulta) =>
     .populate("responsable");
 
 function responderError(res, error, mensajePredeterminado) {
+  if (error?.guiaRegistrada) {
+    return res.status(409).json({ mensaje: error.message, guia_registrada: error.guiaRegistrada });
+  }
   console.error(mensajePredeterminado, error);
 
   if (error?.code === 11000) {
+    if (error.keyPattern?.huella_traslado) {
+      return res.status(409).json({ mensaje: "Ya existe una GRE Transportista vigente para este traslado. Consulte el listado de guías registradas." });
+    }
+    if (error.keyPattern?.["transportista.numero"]) {
+      return res.status(409).json({ mensaje: "El correlativo de la GRE Transportista ya está registrado." });
+    }
     return res.status(409).json({
       mensaje: "La operacion ya tiene una guia de remision registrada.",
     });
@@ -200,31 +237,71 @@ function documentoRelacionado(operacion, reqBody = {}) {
   };
 }
 
-async function siguienteNumeroTransportista() {
-  const nubefact = configuracionNubefact();
-  if (nubefact.principal) {
-    const config = exigirConfiguracionNubefact();
+function datosCorrelativoTransportista(configNubefact) {
+  if (configNubefact || configuracionNubefact().principal) {
+    const config = configNubefact || exigirConfiguracionNubefact();
     const serie = config.series.greTransportista;
-    const id = `guia-transportista-nubefact-${config.modo}-${serie.toLowerCase()}`;
-    await Correlativo.updateOne(
-      { _id: id },
-      { $setOnInsert: { valor: config.correlativosIniciales.greTransportista } },
-      { upsert: true }
-    );
-    const correlativo = await Correlativo.findByIdAndUpdate(
-      id,
-      { $inc: { valor: 1 } },
-      { new: true }
-    );
-    return `${serie}-${String(correlativo.valor).padStart(4, "0")}`;
+    return {
+      serie,
+      id: `guia-transportista-nubefact-${config.modo}-${serie.toLowerCase()}`,
+      inicial: config.correlativosIniciales.greTransportista,
+    };
   }
   const serie = configuracionSunat().gre.serieTransportista;
+  return { serie, id: `guia-transportista-sunat-${serie.toLowerCase()}`, inicial: 0 };
+}
+
+async function prepararCorrelativoTransportista(configNubefact) {
+  const datos = datosCorrelativoTransportista(configNubefact);
+  try {
+    await Correlativo.updateOne(
+      { _id: datos.id },
+      { $setOnInsert: { valor: datos.inicial } },
+      { upsert: true, timestamps: { updatedAt: false } }
+    );
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+  }
+  return datos;
+}
+
+async function siguienteNumeroTransportista({ id, serie }, session) {
   const correlativo = await Correlativo.findByIdAndUpdate(
-    `guia-transportista-sunat-${serie.toLowerCase()}`,
+    id,
     { $inc: { valor: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", session }
   );
   return `${serie}-${String(correlativo.valor).padStart(4, "0")}`;
+}
+
+async function buscarGuiaDelTraslado(guia, huella, session) {
+  const filtro = {
+    _id: { $ne: guia._id },
+    "transportista.estado": { $in: ESTADOS_GRE_VIGENTES },
+    "transportista.numero": { $type: "string", $ne: "" },
+  };
+  const registrada = await GuiaRemision.findOne({ ...filtro, huella_traslado: huella }).session(session);
+  if (registrada) return registrada;
+
+  // Las guías anteriores no tienen huella. Se comparan los datos de traslado guardados.
+  const anteriores = GuiaRemision.find({
+    ...filtro,
+    huella_traslado: { $exists: false },
+    "remitente.emisor.ruc": guia.remitente.emisor?.ruc || "",
+    "remitente.destinatario.ruc": guia.remitente.destinatario?.ruc || "",
+    "remitente.punto_partida_ubigeo": guia.remitente.punto_partida_ubigeo,
+    "remitente.punto_llegada_ubigeo": guia.remitente.punto_llegada_ubigeo,
+  }).sort({ createdAt: 1 }).session(session).cursor();
+  for await (const anterior of anteriores) {
+    if (huellaTraslado(anterior) === huella) return anterior;
+  }
+  return null;
+}
+
+function errorTrasladoDuplicado(guia) {
+  return Object.assign(new Error(
+    `El traslado ya está registrado en la GRE Transportista ${guia.transportista.numero}. Consulte esa guía en el listado.`
+  ), { guiaRegistrada: guia._id });
 }
 
 function validarDatosTransporte(operacion, guia, entrada = {}) {
@@ -294,12 +371,126 @@ exports.listarOperaciones = async (req, res) => {
 
 exports.listar = async (req, res) => {
   try {
-    const guias = await GuiaRemision.find({
-      cotizacion: { $in: await Cotizacion.distinct("_id") },
-    }).sort({ updatedAt: -1 }).lean();
+    const filtro = req.query?.origen === ORIGEN_MANUAL
+      ? { origen: ORIGEN_MANUAL }
+      : {
+        $or: [
+          { origen: ORIGEN_MANUAL },
+          { cotizacion: { $in: await Cotizacion.distinct("_id") } },
+        ],
+      };
+    const guias = await GuiaRemision.find(filtro).sort({ updatedAt: -1 }).lean();
     return res.status(200).json(guias);
   } catch (error) {
     return responderError(res, error, "No fue posible listar las guias de remision.");
+  }
+};
+
+// ----------------------------------------------------------------
+// GRE TRANSPORTISTA MANUAL: sin operación vinculada.
+// ----------------------------------------------------------------
+
+const ESTADOS_GRE_BLOQUEADOS = ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"];
+
+exports.crearManual = async (req, res) => {
+  try {
+    if (!req.usuario?._id) throw Object.assign(new Error("La sesión no tiene un usuario responsable válido."), { status: 401 });
+    const datos = construirGuiaManual(req.body || {}, { emisor: emisorTransportista() });
+    const contador = await prepararCorrelativoTransportista();
+    const { guia, creada } = await GuiaRemision.db.transaction(async (session) => {
+      const nueva = new GuiaRemision({
+        origen: ORIGEN_MANUAL,
+        numero_orden_servicio: datos.numero_orden_servicio,
+        remitente: {
+          ...datos.remitente,
+          registrado_por: req.usuario._id,
+          fecha_registro: new Date(),
+        },
+        transportista: {
+          ...datos.transportista,
+          emitido_por: req.usuario._id,
+          sunat: { modo: configuracionSunat().modo },
+        },
+      });
+      const huella = huellaTraslado(nueva);
+      const existente = await buscarGuiaDelTraslado(nueva, huella, session);
+      if (existente) return { guia: existente, creada: false };
+
+      nueva.huella_traslado = huella;
+      nueva.transportista.numero = await siguienteNumeroTransportista(contador, session);
+      await guardarConAuditoria(nueva, { session });
+      return { guia: nueva, creada: true };
+    });
+
+    const numero = guia.transportista.numero;
+    return res.status(creada ? 201 : 200).json({
+      mensaje: creada
+        ? `GRE Transportista manual ${numero} preparada. Puede enviarla desde la tabla.`
+        : `El traslado ya está registrado en la GRE Transportista ${numero}.`,
+      guia,
+    });
+  } catch (error) {
+    return responderError(res, error, "No fue posible preparar la GRE manual.");
+  }
+};
+
+exports.actualizarManual = async (req, res) => {
+  try {
+    validarId(req.params.id, "La guia");
+    if (!req.usuario?._id) throw Object.assign(new Error("La sesión no tiene un usuario responsable válido."), { status: 401 });
+    const guia = await GuiaRemision.findById(req.params.id)
+      .select("+transportista.sunat.archivo_xml_base64 +transportista.sunat.cdr_zip_base64 +transportista.historial");
+    if (!guia || guia.origen !== ORIGEN_MANUAL) {
+      return res.status(404).json({ mensaje: "La GRE manual no existe." });
+    }
+    const actual = guia.transportista || {};
+    if (ESTADOS_GRE_BLOQUEADOS.includes(actual.estado) ||
+      (actual.estado !== "RECHAZADA" && (actual.sunat?.enviado_en || actual.nubefact?.enviado_en))) {
+      return res.status(409).json({ mensaje: "La GRE ya fue enviada y no puede modificarse." });
+    }
+
+    const datos = construirGuiaManual(req.body || {}, { emisor: emisorTransportista() });
+    const fueRechazada = actual.estado === "RECHAZADA";
+    const historial = [...(actual.historial || [])];
+    if (fueRechazada) {
+      const anterior = actual.toObject?.() || { ...actual };
+      delete anterior.historial;
+      historial.push({ ...anterior, archivado_en: new Date() });
+    }
+    const contador = fueRechazada ? await prepararCorrelativoTransportista() : null;
+
+    guia.numero_orden_servicio = datos.numero_orden_servicio;
+    guia.remitente = {
+      ...datos.remitente,
+      registrado_por: guia.remitente?.registrado_por || req.usuario._id,
+      fecha_registro: guia.remitente?.fecha_registro || new Date(),
+    };
+    guia.transportista = {
+      ...datos.transportista,
+      numero: actual.numero,
+      emitido_por: actual.emitido_por || req.usuario._id,
+      historial,
+      sunat: fueRechazada ? { modo: configuracionSunat().modo } : actual.sunat || { modo: configuracionSunat().modo },
+      nubefact: fueRechazada ? {} : actual.nubefact || {},
+    };
+    const huella = huellaTraslado(guia);
+    await GuiaRemision.db.transaction(async (session) => {
+      const existente = await buscarGuiaDelTraslado(guia, huella, session);
+      if (existente) throw errorTrasladoDuplicado(existente);
+      guia.huella_traslado = huella;
+      guia.transportista.numero = contador ? await siguienteNumeroTransportista(contador, session) : actual.numero;
+      await guardarConAuditoria(guia, { session });
+    });
+
+    const numero = guia.transportista.numero;
+    return res.status(200).json({
+      mensaje: fueRechazada
+        ? `La GRE anterior fue rechazada y quedó en el historial. Se preparó la nueva guía ${numero}.`
+        : `GRE manual ${numero} actualizada.`,
+      guia,
+    });
+  } catch (error) {
+    return responderError(res, error, "No fue posible actualizar la GRE manual.");
   }
 };
 
@@ -317,11 +508,23 @@ exports.registrarRemitente = async (req, res) => {
     }
 
     const existente = await GuiaRemision.findOne({ operacion: operacion._id });
-    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(existente?.transportista?.estado) || existente?.transportista?.sunat?.enviado_en) {
+    const anterior = existente?.transportista;
+    const fueRechazada = anterior?.estado === "RECHAZADA";
+    if (!fueRechazada && (ESTADOS_GRE_BLOQUEADOS.includes(anterior?.estado) ||
+      anterior?.sunat?.enviado_en || anterior?.nubefact?.enviado_en)) {
       return res.status(409).json({ mensaje: "La GRE Transportista está enviada o aceptada; su información vinculada no se puede modificar." });
     }
 
-    const cliente = entidadCliente(operacion);
+    const remitenteIngresado = req.body?.remitente;
+    const emisorRegistrado = existente?.remitente?.emisor;
+    const datosEmisor = remitenteIngresado === undefined
+      ? emisorRegistrado?.ruc ? emisorRegistrado : entidadCliente(operacion)
+      : remitenteIngresado;
+    const emisor = {
+      ruc: texto(datosEmisor?.ruc),
+      razon_social: texto(datosEmisor?.razon_social),
+      direccion: texto(datosEmisor?.direccion),
+    };
     const destinatario = entidadDestinatario(
       operacion,
       req.body?.destinatario || {}
@@ -342,10 +545,16 @@ exports.registrarRemitente = async (req, res) => {
     const puntoPartidaUbigeo = texto(req.body?.punto_partida_ubigeo);
     const puntoLlegadaUbigeo = texto(req.body?.punto_llegada_ubigeo);
 
-    if (!cliente.ruc || !cliente.razon_social) {
+    if (!emisor.ruc || !emisor.razon_social) {
       return res.status(400).json({
-        mensaje: "La cotizacion no contiene los datos completos del cliente.",
+        mensaje: "Registre el RUC o DNI y el nombre o razón social del remitente.",
       });
+    }
+    if (remitenteIngresado !== undefined && !validarRuc(emisor.ruc) && !/^\d{8}$/.test(emisor.ruc)) {
+      return res.status(400).json({ mensaje: "El remitente debe tener un RUC válido o un DNI de 8 dígitos." });
+    }
+    if (remitenteIngresado !== undefined && (emisor.razon_social.length > 100 || emisor.direccion.length > 100)) {
+      return res.status(400).json({ mensaje: "El nombre y la dirección del remitente admiten hasta 100 caracteres cada uno." });
     }
     if (!destinatario.ruc || !destinatario.razon_social) {
       return res.status(400).json({
@@ -378,7 +587,7 @@ exports.registrarRemitente = async (req, res) => {
       punto_llegada: puntoLlegada,
       punto_llegada_ubigeo: puntoLlegadaUbigeo,
       punto_llegada_codigo_local: texto(req.body?.punto_llegada_codigo_local) || "0000",
-      emisor: cliente,
+      emisor,
       destinatario,
       documento_relacionado_tipo: relacionado.tipo,
       documento_relacionado_numero: relacionado.numero,
@@ -399,34 +608,57 @@ exports.registrarRemitente = async (req, res) => {
       remitente,
     };
 
-    if (existente?.transportista?.numero) {
+    // Una corrección del remitente se aplica a la nueva GRE al prepararla.
+    if (anterior?.numero && !fueRechazada) {
       actualizaciones["transportista.punto_partida"] = puntoPartida;
       actualizaciones["transportista.punto_partida_ubigeo"] = puntoPartidaUbigeo;
       actualizaciones["transportista.punto_partida_codigo_local"] = remitente.punto_partida_codigo_local;
       actualizaciones["transportista.punto_llegada"] = puntoLlegada;
       actualizaciones["transportista.punto_llegada_ubigeo"] = puntoLlegadaUbigeo;
       actualizaciones["transportista.punto_llegada_codigo_local"] = remitente.punto_llegada_codigo_local;
-      actualizaciones["transportista.remitente"] = cliente;
+      actualizaciones["transportista.remitente"] = emisor;
       actualizaciones["transportista.destinatario"] = destinatario;
       actualizaciones["transportista.guia_remitente_numero"] = numero;
       actualizaciones["transportista.carga"] = carga;
+      const traslado = {
+        _id: existente._id,
+        numero_orden_servicio: actualizaciones.numero_orden_servicio,
+        remitente,
+        transportista: { ...anterior.toObject(), carga },
+      };
+      const huella = huellaTraslado(traslado);
+      const duplicada = await buscarGuiaDelTraslado(traslado, huella, null);
+      if (duplicada) throw errorTrasladoDuplicado(duplicada);
+      actualizaciones.huella_traslado = huella;
     }
 
-    const guia = await auditarConsulta(GuiaRemision.findOneAndUpdate(
-      { operacion: operacion._id },
-      {
-        $set: actualizaciones,
-        $setOnInsert: { operacion: operacion._id },
-      },
-      { new: true, upsert: true, runValidators: true }
-    ));
-
-    await auditarConsulta(Operacion.findByIdAndUpdate(operacion._id, {
-      $set: { "documentos.gr_remitente": numero },
-    }));
+    const filtro = existente
+      ? { _id: existente._id, __v: existente.__v ?? null }
+      : { operacion: operacion._id, "transportista.numero": { $in: [null, ""] } };
+    const guia = await GuiaRemision.db.transaction(async (session) => {
+      const actualizada = await auditarConsulta(GuiaRemision.findOneAndUpdate(
+        filtro,
+        {
+          $set: actualizaciones,
+          $setOnInsert: { operacion: operacion._id },
+        },
+        { returnDocument: "after", upsert: !existente, runValidators: true }
+      ), undefined, session);
+      if (actualizada) {
+        await auditarConsulta(Operacion.findByIdAndUpdate(operacion._id, {
+          $set: { "documentos.gr_remitente": numero },
+        }), undefined, session);
+      }
+      return actualizada;
+    });
+    if (!guia) {
+      return res.status(409).json({ mensaje: "La guía cambió mientras editaba. Actualice el listado antes de guardar." });
+    }
 
     return res.status(existente ? 200 : 201).json({
-      mensaje: existente
+      mensaje: fueRechazada
+        ? "GRE Remitente actualizada. Prepare una nueva GRE Transportista para usar los datos corregidos."
+        : existente
         ? "GRE Remitente actualizada correctamente."
         : "GRE Remitente registrada correctamente.",
       guia,
@@ -440,138 +672,132 @@ exports.emitirTransportista = async (req, res) => {
   try {
     if (!req.usuario?._id) throw Object.assign(new Error("La sesión no tiene un usuario responsable válido."), { status: 401 });
     const operacion = await obtenerOperacion(req.body?.operacion);
-    const guia = await GuiaRemision.findOne({ operacion: operacion._id })
-      .select("+transportista.sunat.archivo_xml_base64 +transportista.sunat.cdr_zip_base64 +transportista.historial");
+    const contador = await prepararCorrelativoTransportista();
+    const { guia, yaEmitida, fueRechazada } = await GuiaRemision.db.transaction(async (session) => {
+      const guia = await GuiaRemision.findOne({ operacion: operacion._id })
+        .select("+transportista.sunat.archivo_xml_base64 +transportista.sunat.cdr_zip_base64 +transportista.nubefact.intentos +transportista.nubefact.archivos.pdf_zip_base64 +transportista.nubefact.archivos.xml_zip_base64 +transportista.nubefact.archivos.cdr_zip_base64 +transportista.historial")
+        .session(session);
+      if (!guia?.remitente?.numero) {
+        throw Object.assign(new Error("Primero registre la GRE Remitente de la operación."), { status: 400 });
+      }
+      const anterior = guia.transportista;
+      const yaEmitida = Boolean(anterior?.numero);
+      const fueRechazada = anterior?.estado === "RECHAZADA";
+      if (ESTADOS_GRE_BLOQUEADOS.includes(anterior?.estado) ||
+        (!fueRechazada && (anterior?.sunat?.enviado_en || anterior?.nubefact?.enviado_en))) {
+        throw Object.assign(new Error("La GRE Transportista ya fue enviada a SUNAT y no puede modificarse."), { status: 409 });
+      }
 
-    if (!guia?.remitente?.numero) {
-      return res.status(400).json({
-        mensaje: "Primero registre la GRE Remitente de la operacion.",
-      });
-    }
-    const yaEmitida = Boolean(guia.transportista?.numero);
-    const fueRechazada = guia.transportista?.estado === "RECHAZADA";
+      validarDatosTransporte(operacion, guia, req.body);
+      guia.transportista = datosTransportistaOperacion(guia, operacion, req.body, req.usuario._id);
+      const huella = huellaTraslado(guia);
+      const duplicada = await buscarGuiaDelTraslado(guia, huella, session);
+      if (duplicada) throw errorTrasladoDuplicado(duplicada);
 
-    if (["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(guia.transportista?.estado)) {
-      return res.status(409).json({
-        mensaje: "La GRE Transportista ya fue enviada a SUNAT y no puede modificarse.",
-      });
-    }
-
-    validarDatosTransporte(operacion, guia, req.body);
-
-    const fechaInicio = fechaValida(
-      req.body?.fecha_inicio_traslado || operacion.fechas?.inicio,
-      "La fecha de inicio del traslado",
-      true
-    );
-    const fechaEntregaTransportista = fechaValida(
-      req.body?.fecha_entrega_transportista || req.body?.fecha_inicio_traslado || operacion.fechas?.inicio,
-      "La fecha de entrega al transportista",
-      true
-    );
-    if (
-      guia.remitente.fecha_emision &&
-      fechaInicio < new Date(guia.remitente.fecha_emision)
-    ) {
-      return res.status(400).json({
-        mensaje:
-          "El inicio del traslado no puede ser anterior a la emision de la GRE Remitente.",
-      });
-    }
-    const configNubefact = configuracionNubefact();
-    const serieActiva = configNubefact.principal
-      ? configNubefact.series.greTransportista
-      : configuracionSunat().gre.serieTransportista;
-    const numeroCompatible = guia.transportista?.numero?.startsWith(`${serieActiva}-`);
-    const numero = yaEmitida && !fueRechazada && numeroCompatible
-      ? guia.transportista.numero
-      : await siguienteNumeroTransportista();
-    const historialTransportista = [...(guia.transportista?.historial || [])];
-    if (fueRechazada) {
-      const anterior = guia.transportista.toObject?.() || { ...guia.transportista };
-      delete anterior.historial;
-      historialTransportista.push({ ...anterior, archivado_en: new Date() });
-    }
-    const unidad = operacion.unidad || {};
-    const conductor = operacion.conductor || {};
-    const observacionAdicional = texto(req.body?.observaciones);
-
-    guia.transportista = {
-      estado: "BORRADOR",
-      numero,
-      fecha_emision: guia.transportista?.fecha_emision || new Date(),
-      fecha_inicio_traslado: fechaInicio,
-      fecha_entrega_transportista: fechaEntregaTransportista,
-      punto_partida: guia.remitente.punto_partida,
-      punto_partida_ubigeo: guia.remitente.punto_partida_ubigeo,
-      punto_partida_codigo_local: guia.remitente.punto_partida_codigo_local || "0000",
-      punto_llegada: guia.remitente.punto_llegada,
-      punto_llegada_ubigeo: guia.remitente.punto_llegada_ubigeo,
-      punto_llegada_codigo_local: guia.remitente.punto_llegada_codigo_local || "0000",
-      emisor: emisorTransportista(),
-      remitente: guia.remitente.emisor,
-      destinatario: guia.remitente.destinatario,
-      guia_remitente_numero: guia.remitente.numero,
-      carga: guia.remitente.carga,
-      traslado: {
-        transbordo_programado: Boolean(req.body?.transbordo_programado),
-        retorno_vehiculo_vacio: Boolean(req.body?.retorno_vehiculo_vacio),
-        retorno_envases_vacios: Boolean(req.body?.retorno_envases_vacios),
-        transporte_subcontratado: Boolean(req.body?.transporte_subcontratado),
-        pagador_flete: texto(req.body?.pagador_flete).toUpperCase(),
-      },
-      vehiculo: req.body?.incluir_vehiculo === false ? {} : {
-        placa_principal: texto(unidad.placa),
-        placa_secundaria: texto(unidad.carreta_placa),
-        tipo: texto(unidad.tipo),
-        marca: texto(unidad.marca),
-        modelo: texto(unidad.modelo) || texto(unidad.marca_modelo),
-        registro_mtc: texto(unidad.mtc_registro),
-      },
-      conductor: req.body?.incluir_conductor === false ? {} : {
-        nombre: texto(conductor.nombre),
-        nombres: texto(conductor.nombres),
-        apellidos: texto(conductor.apellidos),
-        documento: texto(conductor.documento),
-        licencia: texto(conductor.licencia),
-      },
-      subcontratador: {
-        ruc: texto(operacion.sub_proveedor_ruc_contratado),
-        razon_social: texto(operacion.sub_proveedor_nombre_contratado),
-      },
-      pagador: {
-        ruc: texto(req.body?.pagador?.ruc),
-        razon_social: texto(req.body?.pagador?.razon_social),
-      },
-      historial: historialTransportista,
-      numero_orden_servicio: guia.numero_orden_servicio,
-      observaciones: construirObservaciones({
-        observacion: observacionAdicional,
-      }),
-      observacion_adicional: "",
-      emitido_por: guia.transportista?.emitido_por || req.usuario._id,
-      sunat: fueRechazada
-        ? { modo: configuracionSunat().modo }
-        : guia.transportista?.sunat || { modo: configuracionSunat().modo },
-    };
-
-    await guardarConAuditoria(guia);
-    await auditarConsulta(Operacion.findByIdAndUpdate(operacion._id, {
-      $set: { "documentos.gr_transportista_logistc_world": numero },
-    }));
+      guia.huella_traslado = huella;
+      guia.transportista.numero = yaEmitida && !fueRechazada
+        ? anterior.numero
+        : await siguienteNumeroTransportista(contador, session);
+      await guardarConAuditoria(guia, { session });
+      await auditarConsulta(Operacion.findByIdAndUpdate(operacion._id, {
+        $set: { "documentos.gr_transportista_logistc_world": guia.transportista.numero },
+      }), undefined, session);
+      return { guia, yaEmitida, fueRechazada };
+    });
 
     return res.status(yaEmitida && !fueRechazada ? 200 : 201).json({
       mensaje: yaEmitida && !fueRechazada
         ? "GRE Transportista actualizada correctamente."
         : fueRechazada
           ? "La GRE anterior fue rechazada y se conservó en el historial. Se preparó una nueva guía con numeración distinta."
-          : "GRE Transportista preparada correctamente. Revise los datos y envíela mediante Nubefact desde la tabla.",
+          : "GRE Transportista preparada correctamente. Puede enviarla mediante Nubefact desde la tabla.",
       guia,
     });
   } catch (error) {
     return responderError(res, error, "No fue posible emitir la GRE Transportista.");
   }
 };
+
+function datosTransportistaOperacion(guia, operacion, entrada, usuario) {
+  const anterior = guia.transportista;
+  const fueRechazada = anterior?.estado === "RECHAZADA";
+  const fechaInicio = fechaValida(
+    entrada.fecha_inicio_traslado,
+    "La fecha de inicio del traslado"
+  );
+  const fechaEntregaTransportista = fechaValida(
+    entrada.fecha_entrega_transportista,
+    "La fecha de entrega al transportista"
+  );
+  const historialTransportista = [...(anterior?.historial || [])];
+  if (fueRechazada) {
+    const previo = anterior.toObject();
+    delete previo.historial;
+    historialTransportista.push({ ...previo, archivado_en: new Date() });
+  }
+  const unidad = operacion.unidad || {};
+  const conductor = operacion.conductor || {};
+  const observacionAdicional = texto(entrada.observaciones);
+
+  return {
+    estado: "BORRADOR",
+    fecha_emision: anterior?.fecha_emision || new Date(),
+    fecha_inicio_traslado: fechaInicio,
+    fecha_entrega_transportista: fechaEntregaTransportista,
+    punto_partida: guia.remitente.punto_partida,
+    punto_partida_ubigeo: guia.remitente.punto_partida_ubigeo,
+    punto_partida_codigo_local: guia.remitente.punto_partida_codigo_local || "0000",
+    punto_llegada: guia.remitente.punto_llegada,
+    punto_llegada_ubigeo: guia.remitente.punto_llegada_ubigeo,
+    punto_llegada_codigo_local: guia.remitente.punto_llegada_codigo_local || "0000",
+    emisor: emisorTransportista(),
+    remitente: guia.remitente.emisor,
+    destinatario: guia.remitente.destinatario,
+    guia_remitente_numero: guia.remitente.numero,
+    carga: guia.remitente.carga,
+    traslado: {
+      transbordo_programado: Boolean(entrada.transbordo_programado),
+      retorno_vehiculo_vacio: Boolean(entrada.retorno_vehiculo_vacio),
+      retorno_envases_vacios: Boolean(entrada.retorno_envases_vacios),
+      transporte_subcontratado: Boolean(entrada.transporte_subcontratado),
+      pagador_flete: texto(entrada.pagador_flete).toUpperCase(),
+    },
+    vehiculo: entrada.incluir_vehiculo === false ? {} : {
+      placa_principal: texto(unidad.placa),
+      placa_secundaria: texto(unidad.carreta_placa),
+      tipo: texto(unidad.tipo),
+      marca: texto(unidad.marca),
+      modelo: texto(unidad.modelo) || texto(unidad.marca_modelo),
+      registro_mtc: texto(unidad.mtc_registro),
+    },
+    conductor: entrada.incluir_conductor === false ? {} : {
+      nombre: texto(conductor.nombre),
+      nombres: texto(conductor.nombres),
+      apellidos: texto(conductor.apellidos),
+      documento: texto(conductor.documento),
+      licencia: texto(conductor.licencia),
+    },
+    subcontratador: {
+      ruc: texto(operacion.sub_proveedor_ruc_contratado),
+      razon_social: texto(operacion.sub_proveedor_nombre_contratado),
+    },
+    pagador: {
+      ruc: texto(entrada.pagador?.ruc),
+      razon_social: texto(entrada.pagador?.razon_social),
+    },
+    historial: historialTransportista,
+    numero_orden_servicio: guia.numero_orden_servicio,
+    observaciones: construirObservaciones({
+      observacion: observacionAdicional,
+    }),
+    observacion_adicional: "",
+    emitido_por: anterior?.emitido_por || usuario,
+    sunat: fueRechazada
+      ? { modo: configuracionSunat().modo }
+      : anterior?.sunat || { modo: configuracionSunat().modo },
+    nubefact: fueRechazada ? {} : anterior?.nubefact || {},
+  };
+}
 
 exports.descargarPdf = async (req, res) => {
   try {
@@ -667,7 +893,12 @@ exports.enviarSunat = async (req, res) => {
       iniciado_en: fechaIntento,
     };
     const reservada = await auditarConsulta(GuiaRemision.findOneAndUpdate(
-      { _id: guia._id, "transportista.numero": numero, "transportista.estado": { $in: ["BORRADOR", "ERROR"] } },
+      {
+        _id: guia._id,
+        "transportista.numero": numero,
+        "transportista.estado": { $in: ["BORRADOR", "ERROR"] },
+        "transportista.nubefact.enviado_en": null,
+      },
       {
         $set: {
           "transportista.estado": "ENVIANDO",
@@ -762,19 +993,17 @@ exports.enviarNubefact = async (req, res) => {
       });
     }
 
-    if (!guia.transportista.numero.startsWith(`${config.series.greTransportista}-`)) {
-      guia.transportista.numero = await siguienteNumeroTransportista();
-      await guardarConAuditoria(guia);
-    }
-
-    const payload = mapearGreTransportistaNubefact(guia.toObject());
+    const numeroActual = guia.transportista.numero;
+    const requiereNuevoNumero = !guia.transportista.nubefact?.enviado_en &&
+      !numeroActual.startsWith(`${config.series.greTransportista}-`);
+    const contador = requiereNuevoNumero ? await prepararCorrelativoTransportista(config) : null;
     const fechaIntento = new Date();
-    const intento = crearIntentoNubefact({ config, payload, fecha: fechaIntento });
     const reservada = await auditarConsulta(GuiaRemision.findOneAndUpdate(
       {
         _id: guia._id,
-        "transportista.numero": guia.transportista.numero,
-        "transportista.estado": { $in: ["BORRADOR", "ERROR"] },
+        __v: guia.__v ?? null,
+        "transportista.numero": numeroActual,
+        "transportista.estado": { $in: ESTADOS_ENVIABLES_NUBEFACT },
         "transportista.sunat.enviado_en": null,
       },
       {
@@ -785,16 +1014,33 @@ exports.enviarNubefact = async (req, res) => {
           "transportista.nubefact.descripcion": "Envío a Nubefact en curso.",
           "transportista.nubefact.enviado_en": fechaIntento,
         },
-        $push: { "transportista.nubefact.intentos": intento },
       },
       { new: true }
-    ).select("+transportista.nubefact.intentos +transportista.nubefact.archivos.pdf_zip_base64 +transportista.nubefact.archivos.xml_zip_base64 +transportista.nubefact.archivos.cdr_zip_base64"));
+    ).select("+transportista.nubefact.intentos +transportista.nubefact.archivos.pdf_zip_base64 +transportista.nubefact.archivos.xml_zip_base64 +transportista.nubefact.archivos.cdr_zip_base64"), async (actualizacion, session) => {
+      const numero = contador ? await siguienteNumeroTransportista(contador, session) : numeroActual;
+      const datos = guia.toObject();
+      datos.transportista.numero = numero;
+      const fechas = fechasEfectivasGre(datos.transportista, fechaIntento);
+      Object.assign(datos.transportista, fechas);
+      const payload = mapearGreTransportistaNubefact(datos);
+      actualizacion.$set["transportista.numero"] = numero;
+      actualizacion.$set["transportista.fecha_emision"] = fechas.fecha_emision;
+      actualizacion.$set["transportista.fecha_inicio_traslado"] = fechas.fecha_inicio_traslado;
+      actualizacion.$set["transportista.fecha_entrega_transportista"] = fechas.fecha_entrega_transportista;
+      actualizacion.$push = { "transportista.nubefact.intentos": crearIntentoNubefact({ config, payload, fecha: fechaIntento }) };
+      if (numero !== numeroActual && guia.operacion) {
+        await auditarConsulta(Operacion.findByIdAndUpdate(guia.operacion, {
+          $set: { "documentos.gr_transportista_logistc_world": numero },
+        }), undefined, session);
+      }
+      return actualizacion;
+    });
     if (!reservada) {
       return res.status(409).json({ mensaje: "Otra solicitud reservó esta GRE o su estado ya cambió." });
     }
     guia = reservada;
 
-    const { resultado } = await emitirGreTransportistaNubefact(guia.toObject());
+    const { resultado } = await emitirGreTransportistaNubefact(guia.toObject(), { config });
     guia.transportista.estado = resultado.estado;
     aplicarResultadoNubefact(guia.transportista.nubefact, resultado, config);
     await guardarConAuditoria(guia);
@@ -842,9 +1088,14 @@ exports.consultarNubefact = async (req, res) => {
       });
     }
 
-    const { resultado } = await consultarGreTransportistaNubefact(guia.transportista.numero);
-    guia.transportista.estado = resultado.estado;
-    aplicarResultadoNubefact(guia.transportista.nubefact, resultado, config);
+    const consulta = await consultarGreTransportistaNubefact(guia.transportista.numero, { config });
+    if (consulta.resultado.estado === "RECHAZADA" &&
+      ["ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(guia.transportista.estado)) {
+      return res.status(409).json({
+        mensaje: "La consulta de Nubefact contradice el estado fiscal registrado de la GRE.",
+      });
+    }
+    const resultado = aplicarConsultaNubefact(guia.transportista, consulta.resultado, config);
     await guardarConAuditoria(guia);
     return res.status(200).json({
       mensaje: resultado.descripcion || `Nubefact respondió: ${resultado.estado}.`,

@@ -1,0 +1,487 @@
+/* ========================================================= */
+/* LOGIN WORLD · PANTALLA DE INICIO DE SESIÓN                */
+/* ========================================================= */
+/*
+   Se carga al final y reemplaza el aspecto del login definido
+   en 01-base-and-components.css (sección 3) y en
+   21-interface-polish.css (sección 7). Usa las mismas
+   variables de color de la paleta corporativa.
+
+   Estructura:
+   - PC: ocupa toda la ventana; panel de marca a la izquierda y
+     formulario a la derecha.
+   - Pantallas angostas: solo el formulario, a pantalla completa.
+*/
+
+
+/* ---------- Contenedor general ---------- */
+
+#modulo-login {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: stretch;
+    padding: 0;
+    background:
+        radial-gradient(circle at 12% 10%, rgba(244, 115, 33, 0.10), transparent 34%),
+        radial-gradient(circle at 90% 90%, rgba(37, 99, 235, 0.10), transparent 36%),
+        var(--bg-main);
+}
+
+.login-shell {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(460px, 1fr);
+    background: var(--surface);
+    overflow: hidden;
+    animation: lw-login-entrada 420ms var(--ease-out, ease-out) both;
+}
+
+@keyframes lw-login-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+    }
+}
+
+
+/* ---------- Panel de marca ---------- */
+
+.login-brand {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 26px;
+    padding: clamp(40px, 6vw, 96px) clamp(40px, 6vw, 104px) clamp(36px, 5vh, 64px);
+    color: #e2e8f0;
+    background:
+        radial-gradient(circle at 20% 0%, rgba(244, 115, 33, 0.22), transparent 45%),
+        linear-gradient(160deg, var(--primary) 0%, #13213a 100%);
+    overflow: hidden;
+}
+
+/* Cuadrícula sutil de fondo */
+.login-brand::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+
+/* Rutas decorativas */
+.login-brand__rutas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+}
+
+.login-brand__rutas path {
+    fill: none;
+    stroke: rgba(244, 115, 33, 0.55);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 8;
+    animation: lw-ruta 24s linear infinite;
+}
+
+.login-brand__rutas path + path {
+    stroke: rgba(148, 163, 184, 0.35);
+    animation-duration: 32s;
+}
+
+.login-brand__rutas circle {
+    fill: var(--accent);
+    stroke: rgba(244, 115, 33, 0.25);
+    stroke-width: 10;
+}
+
+@keyframes lw-ruta {
+    to {
+        stroke-dashoffset: -280;
+    }
+}
+
+.login-brand__eyebrow {
+    margin-top: auto;
+    color: #fdba8c;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.login-brand__titulo {
+    max-width: 18ch;
+    color: #ffffff;
+    font-size: clamp(2rem, 3.2vw, 3.25rem);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.login-brand__titulo span {
+    display: block;
+    color: var(--accent);
+}
+
+.login-brand__lista {
+    display: grid;
+    gap: 10px;
+    list-style: none;
+    font-size: clamp(0.9rem, 1vw, 1.05rem);
+    color: #cbd5e1;
+}
+
+.login-brand__lista li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.login-brand__lista li::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f47321' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+        center / 11px no-repeat,
+        rgba(244, 115, 33, 0.16);
+}
+
+.login-brand__pie {
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    color: #94a3b8;
+    font-size: 0.75rem;
+}
+
+
+/* ---------- Tarjeta del formulario ---------- */
+
+.login-card {
+    display: grid;
+    place-items: center;
+    width: auto;
+    padding: 48px clamp(40px, 5vw, 88px);
+    background: var(--surface);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: left;
+    animation: none;
+}
+
+#form-login {
+    width: min(380px, 100%);
+}
+
+.empresa-logo {
+    display: block;
+    width: 150px;
+    height: auto;
+    max-width: none;
+    margin: 0 0 28px;
+}
+
+.login-titulo {
+    color: var(--primary);
+    font-size: 1.5rem;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+}
+
+.login-card .login-subtitulo {
+    margin: 6px 0 26px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+
+/* ---------- Campos ---------- */
+
+.login-field {
+    margin-bottom: 16px;
+    text-align: left;
+}
+
+.login-field label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+.login-field input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--border-dark);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--text-dark);
+    font-size: 0.95rem;
+    transition:
+        border-color var(--duration-fast, 160ms) ease,
+        box-shadow var(--duration-fast, 160ms) ease;
+}
+
+.login-field input:hover {
+    border-color: #94a3b8;
+}
+
+.login-field input:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(244, 115, 33, 0.18);
+}
+
+/* Campo inválido solo después de que el usuario escribió algo */
+.login-field input:user-invalid {
+    border-color: var(--red) !important;
+}
+
+/* Contraseña con botón mostrar/ocultar */
+.login-password {
+    position: relative;
+}
+
+.login-password input {
+    padding-right: 48px;
+}
+
+.login-password__toggle {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    transform: translateY(-50%);
+}
+
+.login-password__toggle:hover {
+    background: var(--surface-soft);
+    color: var(--primary);
+}
+
+button.login-password__toggle:not(:disabled):active {
+    transform: translateY(-50%) scale(0.94);
+}
+
+.login-password__toggle svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.login-password__toggle .icono-ocultar,
+.login-password__toggle[aria-pressed="true"] .icono-ver {
+    display: none;
+}
+
+.login-password__toggle[aria-pressed="true"] .icono-ocultar {
+    display: block;
+}
+
+.login-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 7px;
+    color: #a15c07;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.login-hint::before {
+    content: "⇪";
+    font-size: 0.9rem;
+}
+
+.login-hint[hidden] {
+    display: none;
+}
+
+
+/* ---------- Mensaje de error ---------- */
+
+.login-card .login-error {
+    margin: 2px 0 14px;
+    padding: 11px 13px;
+    border: 1px solid #fecdca;
+    border-left: 3px solid var(--red);
+    border-radius: 9px;
+    background: #fef3f2;
+    color: #b42318;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.login-card .login-error[hidden] {
+    display: none;
+}
+
+
+/* ---------- Botón ---------- */
+
+.login-button {
+    position: relative;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--primary);
+    color: var(--white);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .login-button:not(:disabled):hover {
+        background: var(--accent-strong, #bd5313);
+        border-color: var(--accent-strong, #bd5313);
+        box-shadow: 0 8px 22px rgba(189, 83, 19, 0.28);
+    }
+}
+
+/* Indicador de carga mientras se valida (aria-busy lo pone el JS) */
+.login-button[aria-busy="true"] {
+    opacity: 1;
+    padding-left: 26px;
+}
+
+.login-button[aria-busy="true"]::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: calc(50% - 72px);
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: lw-girar 700ms linear infinite;
+}
+
+@keyframes lw-girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.login-footer {
+    display: block;
+    margin-top: 22px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+
+/* ---------- Pantallas medianas y móviles ---------- */
+
+@media (max-width: 860px) {
+
+    #modulo-login {
+        padding: 20px;
+    }
+
+    #modulo-login {
+        place-items: center;
+    }
+
+    .login-shell {
+        width: min(440px, 100%);
+        min-height: 0;
+        grid-template-columns: 1fr;
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        box-shadow: var(--shadow-large);
+    }
+
+    .login-brand {
+        display: none;
+    }
+
+    .login-card {
+        padding: 40px 32px;
+    }
+
+    #form-login {
+        width: 100%;
+    }
+
+    .empresa-logo {
+        margin-inline: auto;
+        width: 150px;
+    }
+
+    .login-titulo,
+    .login-card .login-subtitulo {
+        text-align: center;
+    }
+}
+
+@media (max-width: 480px) {
+
+    #modulo-login {
+        padding: 0;
+        place-items: stretch;
+        background: var(--surface);
+    }
+
+    .login-shell {
+        width: 100%;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .login-card {
+        padding: 40px 22px;
+        align-content: center;
+    }
+}
+
+
+/* ---------- Movimiento reducido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .login-shell,
+    .login-brand__rutas path {
+        animation: none;
+    }
+
+    .login-button[aria-busy="true"]::before {
+        animation-duration: 1.6s;
+    }
+}

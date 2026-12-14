@@ -13,6 +13,10 @@ const dinero = () => ({
   default: 0,
 });
 
+function esDeServicio() {
+  return this.origen !== "MANUAL";
+}
+
 const facturaSchema = new mongoose.Schema(
   {
     numero: {
@@ -22,12 +26,18 @@ const facturaSchema = new mongoose.Schema(
       index: true,
       match: /^(?:SIM-E001-\d{6}|F[A-Z0-9]{3}-\d{1,8})$/,
     },
+    // SERVICIO: generada desde una preliquidación aprobada.
+    // MANUAL: ingresada a mano, sin operación ni preliquidación vinculada.
+    origen: {
+      type: String,
+      enum: ["SERVICIO", "MANUAL"],
+      default: "SERVICIO",
+      index: true,
+    },
     preliquidacion: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Preliquidacion",
-      required: true,
-      unique: true,
-      index: true,
+      required: esDeServicio,
     },
     version_preliquidacion: { type: Number, min: 0 },
     revision_preliquidacion: { type: Number, min: 1 },
@@ -39,14 +49,12 @@ const facturaSchema = new mongoose.Schema(
     operacion: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Operacion",
-      required: true,
-      unique: true,
-      index: true,
+      required: esDeServicio,
     },
     cotizacion: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Cotizacion",
-      required: true,
+      required: esDeServicio,
     },
     responsable: {
       type: mongoose.Schema.Types.ObjectId,
@@ -205,6 +213,17 @@ const facturaSchema = new mongoose.Schema(
     timestamps: true,
     collection: "facturas_simuladas",
   }
+);
+
+// Una factura por preliquidación y por operación. Los índices son parciales
+// para que las facturas manuales (sin esos vínculos) no colisionen entre sí.
+facturaSchema.index(
+  { preliquidacion: 1 },
+  { unique: true, partialFilterExpression: { preliquidacion: { $type: "objectId" } } }
+);
+facturaSchema.index(
+  { operacion: 1 },
+  { unique: true, partialFilterExpression: { operacion: { $type: "objectId" } } }
 );
 
 facturaSchema.plugin(require("./plugins/protegerHistorial"));

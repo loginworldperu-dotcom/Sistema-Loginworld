@@ -1,0 +1,27 @@
+/* =========================================================
+   CONTADOR VISUAL DE REGISTROS JUNTO AL TÍTULO DE CADA TABLA
+   ========================================================= */
+
+.tabla-contador {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.7em;
+    height: 1.5em;
+    margin-left: 0.5em;
+    padding: 0 0.5em;
+    border-radius: 999px;
+    background: #fff1e8;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+    font-size: 0.75em;
+    font-weight: 750;
+    line-height: 1;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+}
+
+.tabla-contador[hidden] {
+    display: none;
+}

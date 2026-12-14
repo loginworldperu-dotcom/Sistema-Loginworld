@@ -3,6 +3,9 @@ const router = express.Router();
 const auditoriaController = require("../controllers/auditoriaController");
 const { contextoAuditoria } = require("../services/auditoriaService");
 const servicioController = require("../controllers/servicioController");
+const documentoSunatController = require("../controllers/documentoSunatController");
+const archivoServicioController = require("../controllers/archivoServicioController");
+const condicionPagoServicioController = require("../controllers/condicionPagoServicioController");
 const cobroController = require("../controllers/cobroController");
 const pagoProveedorController = require("../controllers/pagoProveedorController");
 const resumenFinancieroController = require('../controllers/resumenFinancieroController');
@@ -112,6 +115,21 @@ router.post("/servicios/:id/archivar", autorizar(PERMISOS.COTIZACIONES_ELIMINAR)
 router.post("/servicios/:id/desarchivar", autorizar(PERMISOS.COTIZACIONES_ELIMINAR), servicioController.desarchivar);
 router.post("/servicios/:id/eliminar", autorizar(PERMISOS.COTIZACIONES_ELIMINAR), servicioController.eliminar);
 router.post("/servicios/:id/recuperar", autorizar(PERMISOS.COTIZACIONES_ELIMINAR), servicioController.recuperar);
+// Guías y facturas emitidas en SUNAT adjuntadas al servicio de la cotización.
+// El controlador valida además el permiso según el tipo de documento.
+router.post("/servicios/:id/documentos-sunat", autorizar(PERMISOS.GUIAS_GESTIONAR, PERMISOS.FACTURACION_GESTIONAR), documentoSunatController.subir);
+router.get("/documentos-sunat/:id/archivo/:formato", autorizar(PERMISOS.GUIAS_VER, PERMISOS.FACTURACION_VER), documentoSunatController.archivo);
+router.post("/documentos-sunat/:id/retirar", autorizar(PERMISOS.GUIAS_GESTIONAR, PERMISOS.FACTURACION_GESTIONAR), documentoSunatController.retirar);
+// Cargos (guías y facturas firmadas) y evidencia fotográfica del expediente.
+// Los permisos de subida por categoría se validan en el controlador.
+router.get("/servicios/:id/archivos", autorizar(PERMISOS.SERVICIOS_VER), archivoServicioController.listar);
+router.post("/servicios/:id/archivos", autorizar(PERMISOS.SERVICIOS_VER), archivoServicioController.subir);
+router.get("/archivos-servicio/:id/contenido", autorizar(PERMISOS.SERVICIOS_VER), archivoServicioController.contenido);
+router.patch("/archivos-servicio/:id/titulo", autorizar(PERMISOS.SERVICIOS_VER), archivoServicioController.actualizarTitulo);
+router.post("/archivos-servicio/:id/retirar", autorizar(PERMISOS.SERVICIOS_VER), archivoServicioController.retirar);
+// Condición de pago del servicio: nace en Contado y se corrige aquí antes de facturar.
+router.get("/servicios/:id/condicion-pago", autorizar(PERMISOS.SERVICIOS_VER), condicionPagoServicioController.obtener);
+router.post("/servicios/:id/condicion-pago", autorizar(PERMISOS.COTIZACIONES_GESTIONAR, PERMISOS.FACTURACION_GESTIONAR), condicionPagoServicioController.cambiar);
 router.get("/auditoria", autorizar(PERMISOS.AUDITORIA_VER), auditoriaController.listar);
 router.get("/auditoria/:id", autorizar(PERMISOS.AUDITORIA_VER), auditoriaController.obtener);
 router.get("/historial/cotizaciones-archivadas", autorizar(PERMISOS.AUDITORIA_VER), auditoriaController.archivadas);
@@ -148,6 +166,13 @@ router.get(
 );
 
 
+router.put(
+  "/entidades/:id",
+  autorizar(PERMISOS.ENTIDADES_CREAR),
+  entidadController.actualizar
+);
+
+
 router.delete(
   "/entidades/:id",
   autorizar(PERMISOS.ENTIDADES_ELIMINAR),
@@ -175,8 +200,15 @@ router.get(
 
 router.get(
   "/sunat/ubigeos",
-  autorizar(PERMISOS.GUIAS_VER),
+  autorizar(PERMISOS.GUIAS_VER, PERMISOS.FACTURACION_VER),
   sunatController.listarUbigeos
+);
+
+// Datos del emisor para la vista previa de documentos manuales.
+router.get(
+  "/documentos-manuales/emisor",
+  autorizar(PERMISOS.FACTURACION_VER, PERMISOS.GUIAS_VER),
+  facturaController.emisor
 );
 
 
@@ -199,6 +231,12 @@ router.get(
   "/puntos-partida",
   autorizar(PERMISOS.ENTIDADES_VER, PERMISOS.COTIZACIONES_VER, PERMISOS.OPERACIONES_VER),
   puntoPartidaController.listar
+);
+
+router.put(
+  "/puntos-partida/:id",
+  autorizar(PERMISOS.ENTIDADES_CREAR),
+  puntoPartidaController.guardar
 );
 
 router.delete(
@@ -389,6 +427,18 @@ router.get(
 );
 
 router.post(
+  "/guias-remision/manual",
+  autorizar(PERMISOS.GUIAS_GESTIONAR),
+  guiaRemisionController.crearManual
+);
+
+router.put(
+  "/guias-remision/manual/:id",
+  autorizar(PERMISOS.GUIAS_GESTIONAR),
+  guiaRemisionController.actualizarManual
+);
+
+router.post(
   "/guias-remision/remitente",
   autorizar(PERMISOS.GUIAS_GESTIONAR),
   guiaRemisionController.registrarRemitente
@@ -520,6 +570,18 @@ router.post(
   facturaController.crear
 );
 
+router.post(
+  "/facturas/manual",
+  autorizar(PERMISOS.FACTURACION_GESTIONAR),
+  facturaController.crearManual
+);
+
+router.put(
+  "/facturas/manual/:id",
+  autorizar(PERMISOS.FACTURACION_GESTIONAR),
+  facturaController.actualizarManual
+);
+
 router.put(
   "/facturas/:id",
   autorizar(PERMISOS.FACTURACION_GESTIONAR),
@@ -599,7 +661,7 @@ router.get(
 
 router.get(
   "/reportes/ventas-credito",
-  autorizar(PERMISOS.FACTURACION_VER),
+  autorizar(PERMISOS.BI_VER),
   reporteCreditoController.listar
 );
 

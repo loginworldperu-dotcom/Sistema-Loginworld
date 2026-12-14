@@ -8,7 +8,12 @@ exports.listar = async (req, res) => {
   try {
     const facturas = await Factura.find(filtroFacturaFiscalProduccion({
       "comprobante.forma_pago": "CREDITO",
-      cotizacion: { $in: await Cotizacion.distinct("_id") },
+      $and: [{
+        $or: [
+          { origen: "MANUAL" },
+          { cotizacion: { $in: await Cotizacion.distinct("_id") } },
+        ],
+      }],
     }))
       .select([
         "numero",

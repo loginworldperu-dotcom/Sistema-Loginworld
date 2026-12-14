@@ -141,21 +141,26 @@ function estadoTributarioExterno(datos) {
   return "";
 }
 
-function clasificarRespuestaNubefact(datos) {
+function clasificarRespuestaNubefact(datos, operacion) {
   const codigo = texto(datos?.sunat_responsecode);
   const descripcion = texto(datos?.sunat_description || datos?.nota_importante);
   const soapError = texto(datos?.sunat_soap_error);
+  // Nubefact devuelve el rechazo GRE 3433 dentro del detalle SOAP como un hash de Ruby.
+  const rechazoRemitenteInexistente = ["generar_guia", "consultar_guia"].includes(operacion) &&
+    datos?.aceptada_por_sunat !== true && (!codigo || codigo === "3433") &&
+    /\bnumError["']?\s*(?:=>|:)\s*["']?3433(?=["'\s,}\]]|$)/.test(soapError);
   const observaciones = observacionesRespuesta(datos);
   const estadoFinal = estadoTributarioExterno(datos);
   let estado = estadoFinal || "ENVIANDO";
-  if (!estadoFinal && soapError) estado = "ERROR";
+  if (!estadoFinal && rechazoRemitenteInexistente) estado = "RECHAZADA";
+  else if (!estadoFinal && soapError) estado = "ERROR";
   else if (!estadoFinal && datos?.aceptada_por_sunat === true) {
     estado = observaciones.length ? "OBSERVADA" : "ACEPTADA";
   } else if (!estadoFinal && codigo && codigo !== "0") estado = "RECHAZADA";
 
   return {
     estado,
-    codigo: codigo || (soapError ? "SOAP_ERROR" : ""),
+    codigo: codigo || (rechazoRemitenteInexistente && !estadoFinal ? "3433" : "") || (soapError ? "SOAP_ERROR" : ""),
     descripcion: soapError || descripcion || (estadoFinal
       ? `Estado confirmado por SUNAT: ${estadoFinal}.`
       : "Nubefact continúa procesando el documento."),
@@ -180,7 +185,7 @@ async function ejecutarOperacion(payload, opciones = {}) {
   return {
     payload,
     respuesta,
-    resultado: clasificarRespuestaNubefact(respuesta),
+    resultado: clasificarRespuestaNubefact(respuesta, payload.operacion),
   };
 }
 

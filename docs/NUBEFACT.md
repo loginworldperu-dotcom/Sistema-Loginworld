@@ -29,19 +29,21 @@ El diagnóstico `GET /api/nubefact/configuracion` informa modo, host y campos fa
 
 ## Uso en LoginWorld
 
+En Facturación y Guías de remisión se muestran el ambiente configurado y las series. El enlace **Ir a validación SUNAT** abre el listado del módulo. En Facturación, la columna **Validación SUNAT** muestra los botones. En Guías de remisión, la columna **Validación SUNAT** muestra solo el estado y los botones (**Enviar vía Nubefact**, **Consultar estado**, **PDF/XML/CDR Nubefact**, vista previa PDF/XML y **Editar**) están en la columna **Acciones**, para documentos de servicio y de la pestaña **Manual**.
+
 ### Facturas
 
 1. Prepare y revise la factura.
-2. Pulse **Enviar Nubefact** y confirme el ambiente mostrado.
-3. Si queda procesando, pulse **Actualizar Nubefact**.
+2. Pulse **Enviar vía Nubefact** y confirme el ambiente mostrado.
+3. Si queda procesando, pulse **Consultar estado**.
 4. Cuando SUNAT responda, descargue **PDF Nubefact**, **XML Nubefact** y **CDR Nubefact**.
 
 ### GRE Transportista
 
-1. Registre la GRE Remitente externa.
+1. Si la guía proviene de una operación, registre la GRE Remitente externa.
 2. Prepare la GRE Transportista, incluida la fecha de entrega al transportista.
-3. Pulse **Enviar Nubefact**.
-4. Use **Actualizar Nubefact** hasta recibir la respuesta SUNAT.
+3. Pulse **Enviar vía Nubefact**.
+4. Use **Consultar estado** hasta recibir la respuesta SUNAT.
 5. Conserve PDF, XML y CDR. Nubefact solo genera estos archivos cuando SUNAT acepta la GRE.
 
 Nubefact admite un solo `sunat_envio_indicador`. LoginWorld mapea pagador, retorno de vehículo, retorno con envases y transporte subcontratado; bloquea combinaciones que perderían información. El transbordo programado permanece disponible para el canal SUNAT directo porque el manual JSON de Nubefact no publica un indicador equivalente.
@@ -52,6 +54,7 @@ Nubefact admite un solo `sunat_envio_indicador`. LoginWorld mapea pagador, retor
 - Los archivos base64 y los intentos están excluidos de consultas normales y de auditoría.
 - Un documento iniciado por Nubefact no puede enviarse también por el canal SUNAT directo, ni al revés.
 - Ante timeout o respuesta ambigua, LoginWorld consulta primero el mismo número antes de permitir otro intento.
+- El correlativo de Nubefact y la reserva de envío se guardan en una sola transacción, incluso al recuperar un borrador histórico con otra serie.
 - Una factura o GRE rechazada no se reenvía con el mismo correlativo.
 - Solo los roles con permisos de gestión pueden emitir; los permisos de lectura permiten consultar estado y descargar archivos.
 

@@ -18,8 +18,8 @@ function filtroFacturaFiscalProduccion(extra = {}) {
     ...extra,
     estado: { $in: ["ACEPTADA", "OBSERVADA"] },
     $or: [
-      { "sunat.modo": "produccion" },
       { "nubefact.modo": "produccion" },
+      { "sunat.modo": "produccion", "nubefact.modo": { $in: [null, ""] } },
     ],
   };
 }

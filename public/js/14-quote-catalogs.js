@@ -58,6 +58,8 @@ async function cargarProveedoresMaestros() {
 function renderFilasConductores(conductores) {
   const cuerpo = document.getElementById("tabla-conductores");
   if (!cuerpo) return;
+  const puedeGestionar = tienePermiso("CONDUCTORES_GESTIONAR");
+  const puedeEditar = puedeGestionar && puedeVerModulo("entidades");
 
   cuerpo.innerHTML = conductores.length
     ? conductores.map((conductor) => `
@@ -68,8 +70,8 @@ function renderFilasConductores(conductores) {
           <td>${esc(conductor.licencia || "---")}</td>
           <td>${esc(conductor.telefono || "---")}</td>
           <td>
-            <button type="button" class="maestro-listado__btn-action" onclick="editarConductorMaestro('${esc(conductor._id)}')">Editar</button>
-            <button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarConductorMaestro('${esc(conductor._id)}')">Eliminar</button>
+            ${puedeEditar ? `<button type="button" class="maestro-listado__btn-action" onclick="editarConductorMaestro('${esc(conductor._id)}')">Editar</button>` : ""}
+            ${puedeGestionar ? `<button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarConductorMaestro('${esc(conductor._id)}')">Eliminar</button>` : "—"}
           </td>
         </tr>
       `).join("")
@@ -141,11 +143,10 @@ async function editarConductorMaestro(id) {
   const conductor = conductoresCache.find((item) => item._id === id);
   if (!conductor) return;
 
-  mostrarModulo("entidades");
-  await cargarProveedoresMaestros();
+  const carga = mostrarModulo("entidades");
+  const formulario = document.getElementById("form-conductor-maestro");
+  if (!formulario) return;
   conductorEditandoId = id;
-  document.getElementById("con_proveedor").value =
-    conductor.proveedor?._id || conductor.proveedor || "";
   document.getElementById("con_nombre").value = conductor.nombre || "";
   document.getElementById("con_nombres").value = conductor.nombres || "";
   document.getElementById("con_apellidos").value = conductor.apellidos || "";
@@ -154,7 +155,11 @@ async function editarConductorMaestro(id) {
   document.getElementById("con_telefono").value = conductor.telefono || "";
   document.getElementById("btn-guardar-conductor").textContent = "ACTUALIZAR CONDUCTOR";
   document.getElementById("btn-cancelar-conductor").hidden = false;
-  document.getElementById("form-conductor-maestro")?.scrollIntoView({ behavior: "smooth" });
+  await carga;
+  if (!formulario.isConnected || conductorEditandoId !== id) return;
+  document.getElementById("con_proveedor").value =
+    conductor.proveedor?._id || conductor.proveedor || "";
+  formulario.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function limpiarConductorMaestro() {
@@ -180,6 +185,8 @@ async function eliminarConductorMaestro(id) {
 function renderFilasUnidades(unidades) {
   const cuerpo = document.getElementById("tabla-unidades");
   if (!cuerpo) return;
+  const puedeGestionar = tienePermiso("UNIDADES_GESTIONAR");
+  const puedeEditar = puedeGestionar && puedeVerModulo("entidades");
 
   cuerpo.innerHTML = unidades.length
     ? unidades.map((unidad) => `
@@ -192,8 +199,8 @@ function renderFilasUnidades(unidades) {
           <td>${esc(unidad.mtc_registro || "---")}</td>
           <td>${unidad.gps_monitoreo ? "Sí" : "No"}</td>
           <td>
-            <button type="button" class="maestro-listado__btn-action" onclick="editarUnidadMaestro('${esc(unidad._id)}')">Editar</button>
-            <button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarUnidadMaestro('${esc(unidad._id)}')">Eliminar</button>
+            ${puedeEditar ? `<button type="button" class="maestro-listado__btn-action" onclick="editarUnidadMaestro('${esc(unidad._id)}')">Editar</button>` : ""}
+            ${puedeGestionar ? `<button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarUnidadMaestro('${esc(unidad._id)}')">Eliminar</button>` : "—"}
           </td>
         </tr>
       `).join("")
@@ -269,11 +276,10 @@ async function editarUnidadMaestro(id) {
   const unidad = unidadesCache.find((item) => item._id === id);
   if (!unidad) return;
 
-  mostrarModulo("entidades");
-  await cargarProveedoresMaestros();
+  const carga = mostrarModulo("entidades");
+  const formulario = document.getElementById("form-unidad-maestro");
+  if (!formulario) return;
   unidadEditandoId = id;
-  document.getElementById("uni_proveedor").value =
-    unidad.proveedor?._id || unidad.proveedor || "";
   document.getElementById("uni_placa").value = unidad.placa || "";
   document.getElementById("uni_carreta").value = unidad.carreta_placa || "";
   document.getElementById("uni_tipo").value = unidad.tipo || "";
@@ -284,7 +290,11 @@ async function editarUnidadMaestro(id) {
   document.getElementById("uni_gps").checked = Boolean(unidad.gps_monitoreo);
   document.getElementById("btn-guardar-unidad").textContent = "ACTUALIZAR UNIDAD";
   document.getElementById("btn-cancelar-unidad").hidden = false;
-  document.getElementById("form-unidad-maestro")?.scrollIntoView({ behavior: "smooth" });
+  await carga;
+  if (!formulario.isConnected || unidadEditandoId !== id) return;
+  document.getElementById("uni_proveedor").value =
+    unidad.proveedor?._id || unidad.proveedor || "";
+  formulario.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function limpiarUnidadMaestro() {

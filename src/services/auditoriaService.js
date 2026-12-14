@@ -3,7 +3,7 @@ const Auditoria = require("../models/auditoriaModel");
 const { normalizarAcuerdoCobro } = require("./condicionesCobroService");
 
 const contexto = new AsyncLocalStorage();
-const MODULOS = Object.freeze({ Cotizacion: "COTIZACIONES", Operacion: "OPERACIONES", GuiaRemision: "GUIAS", Preliquidacion: "PRELIQUIDACIONES", Factura: "FACTURAS", Cobro: "COBROS", CuentaProveedor: "CUENTAS_PROVEEDORES", PagoProveedor: "PAGOS_PROVEEDORES" });
+const MODULOS = Object.freeze({ Cotizacion: "COTIZACIONES", Operacion: "OPERACIONES", GuiaRemision: "GUIAS", Preliquidacion: "PRELIQUIDACIONES", Factura: "FACTURAS", Cobro: "COBROS", CuentaProveedor: "CUENTAS_PROVEEDORES", PagoProveedor: "PAGOS_PROVEEDORES", DocumentoSunat: "DOCUMENTOS_SUNAT" });
 const OMITIDOS = new Set(["__v", "updatedAt", "revision_historial", "archivo_xml_base64", "pdf_zip_base64", "xml_zip_base64", "cdr_zip_base64", "intentos", "valor_firma", "resumen_firma", "pass", "password", "token", "secret", "clave"]);
 OMITIDOS.add("revision_facturacion");
 OMITIDOS.add("revision_cobranza");
@@ -11,6 +11,8 @@ OMITIDOS.add("revision_pagos");
 OMITIDOS.add("clave_alta");
 OMITIDOS.add("archivo_sustento");
 OMITIDOS.add("huella_solicitud");
+OMITIDOS.add("archivo_pdf");
+OMITIDOS.add("archivo_xml");
 
 function contextoAuditoria(req, _res, next) {
   return contexto.run({ usuario: req.usuario }, next);
@@ -86,7 +88,7 @@ async function guardarConAuditoria(documento, opciones = {}) {
   const Modelo = documento.constructor;
   const sesionAnterior = documento.$session();
   try {
-    return await Modelo.db.transaction(async (session) => {
+    const guardar = async (session) => {
       const anterior = documento.isNew ? null : await Modelo.findById(documento._id).session(session).lean();
       if (!documento.isNew && !anterior) throw errorConflicto("El registro ya no existe.");
       if (anterior && Number(anterior.__v || 0) !== Number(documento.__v || 0)) {
@@ -122,7 +124,8 @@ async function guardarConAuditoria(documento, opciones = {}) {
       }
       await registrarCambio(Modelo, anterior, posterior, session, opciones);
       return documento;
-    });
+    };
+    return opciones.session ? await guardar(opciones.session) : await Modelo.db.transaction(guardar);
   } finally {
     documento.$session(sesionAnterior);
   }
@@ -130,6 +133,8 @@ async function guardarConAuditoria(documento, opciones = {}) {
 
 async function protegerAprobacionFacturada(documento, session) {
   if (documento.constructor.modelName !== "Factura" || !documento.isNew) return;
+  // Las facturas manuales no provienen de una preliquidación.
+  if (documento.origen === "MANUAL") return;
   const Preliquidacion = documento.constructor.db.model("Preliquidacion");
   const preliquidacion = await Preliquidacion.findById(documento.preliquidacion).session(session);
   if (!preliquidacion || preliquidacion.estado !== "APROBADA") throw errorConflicto("La preliquidación debe permanecer aprobada para generar una factura.");
@@ -160,6 +165,9 @@ async function protegerAcuerdoCobro(documento, anterior, session) {
       }
     }
     documento.acuerdo_cobro = acuerdo;
+  } else if (documento.isNew && documento.origen === "MANUAL") {
+    // Sin cotización de origen: cobro en una sola cuota, sin fraccionamiento.
+    documento.acuerdo_cobro = normalizarAcuerdoCobro(null);
   } else if (documento.isNew) {
     const Cotizacion = require("../models/cotizacionModel");
     const origen = await Cotizacion.findById(documento.cotizacion).session(session);
@@ -175,7 +183,7 @@ function crearConAuditoria(Modelo, datos) {
   return guardarConAuditoria(new Modelo(datos));
 }
 
-async function auditarConsulta(consulta) {
+async function auditarConsulta(consulta, prepararActualizacion, sesionExterna) {
   const Modelo = consulta.model;
   // Las reservas SUNAT siguen siendo actualizaciones condicionales atómicas.
   // La comunicación externa ocurre después de confirmar esta transacción.
@@ -183,14 +191,20 @@ async function auditarConsulta(consulta) {
   actualizacion.$inc = { ...actualizacion.$inc, __v: 1 };
   if (actualizacion.$setOnInsert) delete actualizacion.$setOnInsert.__v;
   consulta.setUpdate(actualizacion);
-  const resultado = await Modelo.db.transaction(async (session) => {
+  const ejecutar = async (session) => {
     const anterior = await Modelo.findOne(consulta.getFilter()).session(session).lean();
-    const resultado = await consulta.clone().session(session);
+    const consultaTransaccional = consulta.clone().session(session);
+    if (prepararActualizacion) {
+      if (!anterior) return null;
+      consultaTransaccional.setUpdate(await prepararActualizacion(consultaTransaccional.getUpdate(), session));
+    }
+    const resultado = await consultaTransaccional;
     if (!resultado) return resultado;
     const posterior = await Modelo.findById(resultado._id).session(session).lean();
     await registrarCambio(Modelo, anterior, posterior, session);
     return resultado;
-  });
+  };
+  const resultado = sesionExterna ? await ejecutar(sesionExterna) : await Modelo.db.transaction(ejecutar);
   if (resultado?.$session) resultado.$session(null);
   return resultado;
 }

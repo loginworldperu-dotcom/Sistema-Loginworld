@@ -292,6 +292,57 @@
     margin-top: 18px;
 }
 
+.facturacion-descripcion {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--border-dark);
+}
+
+.facturacion-descripcion__cabecera {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.facturacion-descripcion__cabecera small {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+}
+
+.facturacion-descripcion__contador--excede {
+    color: #a03333;
+    font-weight: 700;
+    opacity: 1 !important;
+}
+
+.facturacion-descripcion__lineas {
+    display: grid;
+    gap: 8px;
+}
+
+.facturacion-descripcion__linea {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.facturacion-descripcion__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.facturacion-descripcion__vista {
+    margin: 10px 0 0;
+    font-size: 0.72rem;
+    opacity: 0.8;
+    overflow-wrap: anywhere;
+}
+
 .facturacion-form__actions {
     display: flex;
     align-items: center;

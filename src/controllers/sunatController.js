@@ -7,8 +7,8 @@ const { respuestaCatalogo } = require("../services/ubigeoService");
 
 exports.consultarRuc = async (req, res) => {
   try {
-    const empresa = await consultarRuc(req.params.ruc);
-    return res.status(200).json(empresa);
+    const contribuyente = await consultarRuc(req.params.ruc);
+    return res.status(200).json(contribuyente);
   } catch (error) {
     console.error("Error al consultar RUC:", error.message);
     return res.status(error.status || 500).json({

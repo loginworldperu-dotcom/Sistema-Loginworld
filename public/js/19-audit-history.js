@@ -15,7 +15,7 @@ function renderAuditoria(area) {
           <label>Módulo<select id="auditoria-modulo">
             <option value="">Todos</option><option value="COTIZACIONES">Cotizaciones</option>
             <option value="OPERACIONES">Operaciones</option><option value="GUIAS">Guías</option>
-            <option value="PRELIQUIDACIONES">Preliquidaciones</option><option value="FACTURAS">Facturas</option><option value="COBROS">Cobros</option><option value="CUENTAS_PROVEEDORES">Cuentas de proveedores</option><option value="PAGOS_PROVEEDORES">Pagos a proveedores</option>
+            <option value="PRELIQUIDACIONES">Preliquidaciones</option><option value="FACTURAS">Facturas</option><option value="COBROS">Cobros</option><option value="CUENTAS_PROVEEDORES">Cuentas de proveedores</option><option value="PAGOS_PROVEEDORES">Pagos a proveedores</option><option value="DOCUMENTOS_SUNAT">Documentos SUNAT</option>
           </select></label>
           <label>Identificador del registro<input id="auditoria-registro" placeholder="Opcional: ID de 24 caracteres" pattern="[a-fA-F0-9]{24}"></label>
           <button type="submit" class="button-refresh">Consultar</button>

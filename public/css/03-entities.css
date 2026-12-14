@@ -1074,3 +1074,306 @@ ELIMINAR
 }
 
 
+
+/* ========================================================= */
+/* FILTROS Y LISTADO DE PROVEEDORES                          */
+/* ========================================================= */
+
+.maestro-filtros {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.6fr) minmax(200px, 1.4fr) minmax(150px, 0.8fr) minmax(190px, 1fr);
+    gap: 14px 16px;
+    align-items: end;
+    padding: 16px 24px 18px;
+    border-bottom: 1px solid #edf1f5;
+    background: #fcfdfe;
+}
+
+.maestro-filtros__campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.maestro-filtros__label {
+    color: #64748b;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.maestro-filtros__control {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid #dbe3ed;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font: inherit;
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.maestro-filtros__control:focus {
+    outline: none;
+    border-color: #f47321;
+    box-shadow: 0 0 0 3px rgba(244, 115, 33, 0.15);
+}
+
+.maestro-filtros__resumen {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #64748b;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.maestro-filtros__limpiar {
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: #f47321;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.maestro-filtros__limpiar:hover {
+    text-decoration: underline;
+}
+
+.maestro-listado__table--proveedores {
+    min-width: 980px;
+}
+
+.maestro-listado__table--proveedores td {
+    vertical-align: top;
+}
+
+.maestro-listado__table--proveedores td:first-child,
+.maestro-listado__table--proveedores td:nth-child(4) {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.maestro-listado__principal {
+    display: block;
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.maestro-listado__secundario {
+    display: block;
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.maestro-listado__actividad {
+    display: -webkit-box;
+    max-width: 280px;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.maestro-listado__vacio {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.maestro-listado__badge--subproveedor {
+    color: #7c2d12;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+}
+
+@media (max-width: 900px) {
+    .maestro-filtros {
+        grid-template-columns: 1fr 1fr;
+        padding: 16px;
+    }
+
+    .maestro-filtros__campo--busqueda {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
+    .maestro-filtros {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================================= */
+/* EDICIÓN DE ENTIDADES                                      */
+/* ========================================================= */
+
+.maestro-listado__acciones {
+    display: flex;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.entidad-editor {
+    margin: auto;
+    width: min(640px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: none;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+
+.entidad-editor::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+.entidad-editor__form {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+}
+
+.entidad-editor__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #edf1f5;
+}
+
+.entidad-editor__header .eyebrow {
+    display: block;
+    margin-bottom: 4px;
+    color: #f47321;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.entidad-editor__titulo {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.entidad-editor__cerrar {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: 1px solid #dbe3ed;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.entidad-editor__cerrar:hover {
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+.entidad-editor__cuerpo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+    padding: 20px 24px;
+    overflow-y: auto;
+}
+
+.entidad-editor__ancho {
+    grid-column: 1 / -1;
+}
+
+.entidad-editor__textarea {
+    min-height: 72px;
+    padding: 10px 12px;
+    resize: vertical;
+}
+
+.entidad-editor__tipos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    font-size: 0.88rem;
+}
+
+.entidad-editor__tipos legend {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 0;
+}
+
+.entidad-editor__tipos label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.entidad-editor__tipos input {
+    accent-color: #f47321;
+}
+
+.entidad-editor [hidden] {
+    display: none !important;
+}
+
+.entidad-editor__pie {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 24px 20px;
+    border-top: 1px solid #edf1f5;
+}
+
+.entidad-editor__guardar {
+    min-height: 40px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 8px;
+    background: #f47321;
+    color: #ffffff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.entidad-editor__guardar:hover {
+    background: #dc6218;
+}
+
+.entidad-editor__guardar:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+@media (max-width: 560px) {
+    .entidad-editor__cuerpo {
+        grid-template-columns: 1fr;
+        padding: 16px;
+    }
+
+    .entidad-editor__header,
+    .entidad-editor__pie {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+}

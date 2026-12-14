@@ -11,6 +11,8 @@ const entidadSchema = new mongoose.Schema({
     },
     razon_social: { type: String, required: true, uppercase: true, trim: true },
     direccion_fiscal: { type: String, trim: true },
+    fecha_inicio_actividades: { type: Date, default: null },
+    actividades_economicas: { type: String, trim: true, default: "" },
     tipo: {
         type: [{
             type: String,

@@ -13,6 +13,13 @@ function booleano(valor, predeterminado = false) {
   );
 }
 
+// Cuenta de detracciones del emisor en el Banco de la Nación (se puede sobrescribir por entorno).
+const CUENTA_DETRACCION_PREDETERMINADA = "00074278027";
+
+function cuentaDetraccionEmisor() {
+  return texto(process.env.FACTURA_EMISOR_CUENTA_DETRACCION) || CUENTA_DETRACCION_PREDETERMINADA;
+}
+
 function modoSunat() {
   const modo = texto(process.env.SUNAT_MODO).toLowerCase();
   if (["produccion", "producción"].includes(modo)) return "produccion";
@@ -69,7 +76,7 @@ function configuracionSunat() {
       departamento: texto(process.env.FACTURA_EMISOR_DEPARTAMENTO),
       provincia: texto(process.env.FACTURA_EMISOR_PROVINCIA),
       distrito: texto(process.env.FACTURA_EMISOR_DISTRITO),
-      cuentaDetraccion: texto(process.env.FACTURA_EMISOR_CUENTA_DETRACCION),
+      cuentaDetraccion: cuentaDetraccionEmisor(),
     },
     certificado: {
       ruta: resolverRutaCertificado(),
@@ -196,6 +203,8 @@ function exigirConfiguracion(tipo) {
 }
 
 module.exports = {
+  CUENTA_DETRACCION_PREDETERMINADA,
+  cuentaDetraccionEmisor,
   configuracionSunat,
   diagnosticarConfiguracion,
   exigirConfiguracion,

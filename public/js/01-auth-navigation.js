@@ -56,6 +56,29 @@ async function ejecutarLogin(event) {
   }
 }
 
+// Muestra u oculta la contraseña en la pantalla de inicio de sesión.
+function alternarPasswordLogin(boton) {
+  const campo = document.getElementById("login_pass");
+  if (!campo || !boton) return;
+
+  const mostrar = campo.type === "password";
+  campo.type = mostrar ? "text" : "password";
+  boton.setAttribute("aria-pressed", String(mostrar));
+  boton.setAttribute(
+    "aria-label",
+    mostrar ? "Ocultar contraseña" : "Mostrar contraseña"
+  );
+  campo.focus();
+}
+
+// Avisa si Bloq Mayús está activo mientras se escribe la contraseña.
+function avisarMayusculasLogin(event) {
+  const aviso = document.getElementById("login-mayusculas");
+  if (!aviso) return;
+
+  aviso.hidden = !(event && event.getModifierState?.("CapsLock"));
+}
+
 function moduloInicialUsuario(usuario) {
   const correo = String(usuario?.email || "").trim().toLowerCase();
   return correo === "ventas@loginworldperu.com" && puedeVerModulo("cotizaciones")
@@ -93,7 +116,12 @@ window.addEventListener("DOMContentLoaded", async () => {
 
     renderizarDashboard(usuarioActual);
 
-    mostrarModulo(moduloInicialUsuario(usuarioActual));
+    // Tras recargar se vuelve al módulo en el que se estaba trabajando
+    // (y se recupera su borrador; ver 33-form-drafts.js).
+    const moduloRecordado = typeof moduloRecordadoTrasRecarga === "function"
+      ? moduloRecordadoTrasRecarga()
+      : null;
+    mostrarModulo(moduloRecordado || moduloInicialUsuario(usuarioActual));
 
   } catch {
     sessionStorage.removeItem("loginworld_usuario");

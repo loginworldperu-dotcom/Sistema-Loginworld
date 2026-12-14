@@ -143,12 +143,8 @@ function renderOperaciones(area) {
 
         <div class="operacion-fechas-grid">
           <div class="maestro-form__field-group">
-            <label class="maestro-form__label" for="op_inicio">Fecha y hora de inicio del servicio</label>
-            <input type="datetime-local" id="op_inicio" class="maestro-form__input" required>
-          </div>
-          <div class="maestro-form__field-group">
-            <label class="maestro-form__label" for="op_fin">Fecha y hora de término del servicio</label>
-            <input type="datetime-local" id="op_fin" class="maestro-form__input">
+            <label class="maestro-form__label" for="op_inicio">Fecha de inicio del servicio</label>
+            <input type="date" id="op_inicio" class="maestro-form__input" required>
           </div>
         </div>
 
@@ -156,37 +152,37 @@ function renderOperaciones(area) {
         </details>
 
 
-        ${renderBloqueAsignacionesOperacion()}
-
-
         <details class="operacion-bloque" open>
           <summary>
             <span>Trayecto del servicio</span>
           </summary>
           <div class="operacion-bloque__contenido">
-            <p class="field-help">El trayecto de Cotizaciones se carga automáticamente. Si quedó pendiente, complétalo aquí.</p>
+            <p class="field-help">El trayecto se hereda de Cotizaciones con el nombre y la dirección de cada punto. Si quedó pendiente, complétalo aquí.</p>
             <div class="form-grid form-grid--3">
               <div class="form-field">
                 <label for="op_trayecto_inicio">Punto de partida</label>
                 <select id="op_almacen_inicio" onchange="seleccionarAlmacenOperacion('inicio')">
                   <option value="">Almacén guardado (opcional)</option>
                 </select>
-                <input id="op_trayecto_inicio" type="text" list="op_puntos_partida" placeholder="Escriba o seleccione un punto">
+                <input id="op_trayecto_inicio" type="text" list="op_puntos_partida" placeholder="Escriba o seleccione un punto" oninput="mostrarAlmacenesTrayectoOperacion()">
                 <datalist id="op_puntos_partida"></datalist>
+                <small id="op_trayecto_inicio_detalle" class="operacion-trayecto__detalle"></small>
               </div>
               <div class="form-field">
                 <label for="op_trayecto_final">Punto de llegada</label>
                 <select id="op_almacen_final" onchange="seleccionarAlmacenOperacion('final')">
                   <option value="">Almacén guardado (opcional)</option>
                 </select>
-                <input id="op_trayecto_final" type="text" list="op_puntos_partida" placeholder="Escriba o seleccione un punto">
+                <input id="op_trayecto_final" type="text" list="op_puntos_partida" placeholder="Escriba o seleccione un punto" oninput="mostrarAlmacenesTrayectoOperacion()">
+                <small id="op_trayecto_final_detalle" class="operacion-trayecto__detalle"></small>
               </div>
               <div class="form-field">
                 <label for="op_trayecto_devolucion">Punto de devolución</label>
                 <select id="op_almacen_devolucion" onchange="seleccionarAlmacenOperacion('devolucion')">
                   <option value="">Almacén guardado (opcional)</option>
                 </select>
-                <input id="op_trayecto_devolucion" type="text" list="op_puntos_partida" placeholder="Opcional">
+                <input id="op_trayecto_devolucion" type="text" list="op_puntos_partida" placeholder="Opcional" oninput="mostrarAlmacenesTrayectoOperacion()">
+                <small id="op_trayecto_devolucion_detalle" class="operacion-trayecto__detalle"></small>
               </div>
             </div>
             <button id="btn-nuevo-almacen-operacion" class="registro-rapido-inline" type="button" onclick="abrirRegistroRapido('OPERACION', 'ALMACEN')">+ Nuevo almacén</button>
@@ -473,6 +469,9 @@ function renderOperaciones(area) {
         </details>
 
 
+        ${renderBloqueAsignacionesOperacion()}
+
+
         ${renderTrazabilidadOperacion()}
 
 
@@ -700,6 +699,10 @@ function renderOperaciones(area) {
 
   agregarIncidenciaOperacion();
 
+  if (typeof iniciarNavegadorOperacion === "function") {
+    iniciarNavegadorOperacion();
+  }
+
 
   return Promise.all([
     cargarDatosInicialesOperacion(),
@@ -742,7 +745,6 @@ function renderBloqueAsignacionesOperacion() {
         <div id="op_asignaciones_unidades" class="operacion-asignaciones" aria-live="polite">
           <p class="field-help">Seleccione una orden de servicio para cargar sus contenedores o unidades.</p>
         </div>
-        <p id="op_asignaciones_resumen" class="operacion-asignaciones__resumen"></p>
         <div class="operacion-asignaciones__acciones">
           <button type="button" class="registro-rapido-inline" onclick="agregarFilaAsignacionOperacion()">
             + Agregar contenedor / unidad
@@ -815,6 +817,9 @@ function crearFilaAsignacionOperacion(datos = {}) {
   fila.className = "operacion-asignacion";
   fila.dataset.tipo = tipo;
   fila.dataset.descripcion = datos.descripcion || "";
+  // El costo ya no se edita en Operaciones; se conserva el valor guardado
+  // para no borrarlo al actualizar (Preliquidación usa el de la cotización).
+  fila.dataset.costo = String(Number(datos.costo || 0) > 0 ? Number(datos.costo) : 0);
   fila.innerHTML = `
     <div class="maestro-form__field-group operacion-asignacion__ref">
       <label class="maestro-form__label">Referencia</label>
@@ -834,10 +839,6 @@ function crearFilaAsignacionOperacion(datos = {}) {
       </select>
     </div>
     <div class="maestro-form__field-group">
-      <label class="maestro-form__label">Costo S/ (sin IGV)</label>
-      <input type="number" class="maestro-form__input" data-campo="costo" min="0" step="0.01" placeholder="0.00">
-    </div>
-    <div class="maestro-form__field-group">
       <label class="maestro-form__label">Placa</label>
       <input type="text" class="maestro-form__input" data-campo="placa" maxlength="15" placeholder="Opcional">
     </div>
@@ -851,7 +852,6 @@ function crearFilaAsignacionOperacion(datos = {}) {
   const valores = {
     referencia: datos.referencia || "",
     contenedor_numero: datos.contenedor_numero || "",
-    costo: Number(datos.costo || 0) > 0 ? Number(datos.costo) : "",
     placa: datos.placa || "",
     conductor_nombre: datos.conductor_nombre || "",
   };
@@ -865,7 +865,6 @@ function crearFilaAsignacionOperacion(datos = {}) {
     actualizarResumenAsignacionesOperacion();
   });
   fila.querySelector('[data-campo="proveedor"]')?.addEventListener("change", actualizarResumenAsignacionesOperacion);
-  fila.querySelector('[data-campo="costo"]')?.addEventListener("input", actualizarResumenAsignacionesOperacion);
 
   lista.appendChild(fila);
   actualizarResumenAsignacionesOperacion();
@@ -902,25 +901,16 @@ function obtenerAsignacionesOperacion() {
       referencia: fila.querySelector('[data-campo="referencia"]')?.value.trim() || "",
       contenedor_numero: fila.querySelector('[data-campo="contenedor_numero"]')?.value.trim().toUpperCase() || "",
       proveedor: fila.querySelector('[data-campo="proveedor"]')?.value || "",
-      costo: Number(fila.querySelector('[data-campo="costo"]')?.value || 0),
+      costo: Number(fila.dataset.costo || 0),
       placa: fila.querySelector('[data-campo="placa"]')?.value.trim().toUpperCase() || "",
       conductor_nombre: fila.querySelector('[data-campo="conductor_nombre"]')?.value.trim() || "",
     }));
 }
 
 function actualizarResumenAsignacionesOperacion() {
+  // El resumen de cantidades y costos se retiró de la vista de Operaciones.
   const resumen = document.getElementById("op_asignaciones_resumen");
-  if (!resumen) return;
-
-  const asignaciones = obtenerAsignacionesOperacion();
-  const proveedores = new Set(asignaciones.map((item) => item.proveedor).filter(Boolean));
-  const costoTotal = asignaciones.reduce((total, item) => total + (Number(item.costo) || 0), 0);
-  resumen.textContent = asignaciones.length
-    ? `${asignaciones.length} contenedor(es)/unidad(es) · ${proveedores.size} proveedor(es)` +
-      (costoTotal > 0
-        ? ` · Costo registrado: ${moneda(costoTotal)} sin IGV`
-        : " · Sin costos por fila: Preliquidación usará el costo de la cotización")
-    : "";
+  if (resumen) resumen.textContent = "";
 }
 
 async function cargarDatosInicialesOperacion() {
@@ -1205,6 +1195,48 @@ function seleccionarAlmacenOperacion(punto) {
   );
   const campo = document.getElementById(`op_trayecto_${punto}`);
   if (campo && almacen) campo.value = almacen.ubicacion || almacen.nombre || "";
+  mostrarAlmacenesTrayectoOperacion();
+}
+
+function normalizarTextoTrayectoOperacion(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+}
+
+// Cotizaciones guarda la dirección del punto; aquí se reconoce el almacén
+// guardado para mostrar su nombre junto a la dirección.
+function almacenDeTextoTrayectoOperacion(texto) {
+  const clave = normalizarTextoTrayectoOperacion(texto);
+  if (!clave) return null;
+  const almacenes = Array.isArray(almacenesCache) ? almacenesCache : [];
+  return almacenes.find((item) => normalizarTextoTrayectoOperacion(item.ubicacion) === clave) ||
+    almacenes.find((item) => normalizarTextoTrayectoOperacion(item.nombre) === clave) ||
+    almacenes.find((item) =>
+      normalizarTextoTrayectoOperacion(`${item.nombre} · ${item.ubicacion}`) === clave
+    ) ||
+    null;
+}
+
+function mostrarAlmacenesTrayectoOperacion() {
+  ["inicio", "final", "devolucion"].forEach((punto) => {
+    const texto = document.getElementById(`op_trayecto_${punto}`)?.value || "";
+    const almacen = almacenDeTextoTrayectoOperacion(texto);
+    const selector = document.getElementById(`op_almacen_${punto}`);
+    if (selector) selector.value = almacen ? String(almacen._id) : "";
+    const detalle = document.getElementById(`op_trayecto_${punto}_detalle`);
+    if (!detalle) return;
+    if (almacen) {
+      detalle.innerHTML = `<strong>${esc(almacen.nombre || "")}</strong> · ${esc(almacen.ubicacion || "")}`;
+    } else if (texto.trim()) {
+      detalle.innerHTML = `<strong>Dirección:</strong> ${esc(texto.trim())}`;
+    } else {
+      detalle.textContent = "";
+    }
+  });
 }
 
 function proveedorIdDeMaestro(maestro) {
@@ -1348,6 +1380,11 @@ function precargarProveedorOperacion() {
 
   if (!cotizacion) {
     cargarAsignacionesOperacion([]);
+    ["inicio", "final", "devolucion"].forEach((punto) => {
+      const campo = document.getElementById(`op_trayecto_${punto}`);
+      if (campo) campo.value = "";
+    });
+    mostrarAlmacenesTrayectoOperacion();
     precargarDatosCotizadosOperacion();
     return;
   }
@@ -1398,12 +1435,14 @@ function precargarProveedorOperacion() {
 
   if (inputInicio) {
     inputInicio.value = "";
+    inputInicio.dataset.original = "";
   }
 
   ["inicio", "final", "devolucion"].forEach((punto) => {
     const campo = document.getElementById(`op_trayecto_${punto}`);
     if (campo) campo.value = cotizacion.ruta?.[`punto_${punto}`] || "";
   });
+  mostrarAlmacenesTrayectoOperacion();
 
 
   precargarDatosCotizadosOperacion();
@@ -1444,6 +1483,25 @@ function fechaHoraParaInput(valor) {
   )
     .toISOString()
     .slice(0, 16);
+}
+
+// La operación solo registra la FECHA de inicio (sin hora).
+// Se muestra en la zona horaria del navegador (Lima).
+function fechaInicioOperacionParaInput(valor) {
+  return fechaHoraParaInput(valor).slice(0, 10);
+}
+
+// Si la fecha no cambió, se reenvía el valor original (conserva su hora);
+// si es una fecha nueva, se registra a las 00:00 hora de Lima.
+function fechaInicioOperacionParaEnvio() {
+  const input = document.getElementById("op_inicio");
+  const fecha = input?.value || "";
+  if (!fecha) return null;
+  const original = input.dataset.original || "";
+  if (original && fechaInicioOperacionParaInput(original) === fecha) {
+    return original;
+  }
+  return `${fecha}T00:00:00-05:00`;
 }
 
 function fechaHoraCotizadaParaInput(cotizacion) {
@@ -1509,8 +1567,10 @@ function numeroInputSeguro(valor) {
 }
 
 function construirBloqueCamposOperacion(campos, prefijo) {
+  // Los campos autocompletados (p. ej. guías) los gestiona otro módulo
+  // y no se envían desde el formulario para no sobrescribirlos.
   return Object.fromEntries(
-    campos.map((campo) => [
+    campos.filter((campo) => !campo.autocompletado).map((campo) => [
       campo.nombre,
       leerCampoConfiguradoOperacion(campo, prefijo),
     ])
@@ -2038,7 +2098,13 @@ function mostrarDetalleOperacion(operacion) {
           <section class="operacion-detalle__grupo">
             <h4>Encabezado, transporte, cliente y carga</h4>
             <dl class="operacion-detalle__grid">
-              ${filaDetalleOperacion(1, "Inicio del servicio", operacion.fechas?.inicio ? new Date(operacion.fechas.inicio).toLocaleString("es-PE") : "---")}
+              ${filaDetalleOperacion(1, "Inicio del servicio", operacion.fechas?.inicio ? new Date(operacion.fechas.inicio).toLocaleDateString("es-PE") : "---")}
+              ${["inicio", "final", "devolucion"].map((punto) => {
+                const texto = operacion.trayecto?.[`punto_${punto}`] || cotizacion.ruta?.[`punto_${punto}`] || "";
+                const almacen = almacenDeTextoTrayectoOperacion(texto);
+                const etiqueta = { inicio: "Punto de partida", final: "Punto de llegada", devolucion: "Punto de devolución" }[punto];
+                return filaDetalleOperacion("", etiqueta, almacen ? `${almacen.nombre} · ${almacen.ubicacion}` : texto);
+              }).join("")}
               ${filasConfiguradasDetalleOperacion(CAMPOS_DATOS_COTIZADOS_OPERACION, datosCotizados)}
               ${filaDetalleOperacion(5, "Subproveedor", operacion.sub_proveedor_nombre_contratado || "---")}
               ${filaDetalleOperacion("5A", "RUC del subproveedor", operacion.sub_proveedor_ruc_contratado)}
@@ -2064,7 +2130,6 @@ function mostrarDetalleOperacion(operacion) {
                   [item.referencia, item.contenedor_numero, item.descripcion].filter(Boolean).join(" · "),
                   [
                     item.proveedor_nombre || "Proveedor sin nombre",
-                    Number(item.costo || 0) > 0 ? `${moneda(item.costo)} sin IGV` : "",
                     item.placa ? `Placa ${item.placa}` : "",
                     item.conductor_nombre,
                   ].filter(Boolean).join(" · ")
@@ -2094,7 +2159,6 @@ function mostrarDetalleOperacion(operacion) {
                 CAMPOS_DOCUMENTOS_OPERACION,
                 operacion.documentos || {}
               )}
-              ${filaDetalleOperacion(74, "Término del servicio", operacion.fechas?.fin ? new Date(operacion.fechas.fin).toLocaleString("es-PE") : "---")}
             </dl>
           </section>
 

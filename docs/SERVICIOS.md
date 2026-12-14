@@ -21,7 +21,7 @@ No se agrega un estado de cancelación.
 | Eliminar | ADMIN, cotización activa sin registros derivados | Envía a Papelera; no borra físicamente. |
 | Restaurar | ADMIN, registro archivado o en papelera | Devuelve al listado activo con sus datos originales. |
 
-Si existen operaciones, guías, preliquidaciones o facturas, Eliminar aparece deshabilitado y explica que debe usarse Archivar. El servidor vuelve a comprobar las dependencias dentro de una transacción, incluso si la pantalla está desactualizada.
+Si existen operaciones, guías, preliquidaciones, facturas o documentos SUNAT adjuntados, Eliminar aparece deshabilitado y explica que debe usarse Archivar. El servidor vuelve a comprobar las dependencias dentro de una transacción, incluso si la pantalla está desactualizada.
 
 Las acciones de gestión requieren un motivo de 5 a 500 caracteres y dejan auditoría. No se permite vaciar la papelera ni borrar documentos en cascada.
 
@@ -45,6 +45,7 @@ Enviar a papelera retira una cotización sin derivados de los listados activos y
 | `POST /api/servicios/:id/desarchivar` | Restaurar un archivo. |
 | `POST /api/servicios/:id/eliminar` | Enviar a papelera. |
 | `POST /api/servicios/:id/recuperar` | Restaurar desde papelera. |
+| `POST /api/servicios/:id/documentos-sunat` | Adjuntar una guía o factura emitida en SUNAT. Ver `DOCUMENTOS_SUNAT.md`. |
 
 Los POST reciben `{ "motivo": "..." }`. La ruta DELETE histórica continúa bloqueada. Los endpoints anteriores de archivo/restauración siguen disponibles por compatibilidad.
 

@@ -1,0 +1,8 @@
+{
+  "celular": "942449267",
+  "correos": [
+    { "area": "Jefe de operaciones", "correo": "operaciones@loginworldperu.com" },
+    { "area": "Ventas", "correo": "ventas@loginworldperu.com" },
+    { "area": "Compras", "correo": "compras@loginworldperu.com" }
+  ]
+}

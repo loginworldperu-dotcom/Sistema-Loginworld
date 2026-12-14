@@ -19,6 +19,16 @@ test("la lectura operativa depende del usuario, la revisión y el contenido vige
   assert.equal(estadoLecturaOperativa({ ...documento, operacion: { ...operacion, observaciones: "Nota corregida" } }, usuario).confirmada, false);
 });
 
+test("sin notas ni incidencias reales no se exige abrir ni confirmar la lectura operativa", () => {
+  const usuario = { _id: "preparador" };
+  for (const observaciones of ["", "   ", "-", "N/A", "Sin observaciones", "ninguna", "Sin novedad.", "OK"]) {
+    const lectura = estadoLecturaOperativa({ revision: 1, operacion: { observaciones, incidencias: [{ tipo: "OTRO", descripcion: "-" }] }, lecturas_operativas: [] }, usuario);
+    assert.equal(lectura.requerida, false, `"${observaciones}" no debería exigir lectura`);
+    assert.equal(lectura.confirmada, true);
+  }
+  assert.equal(estadoLecturaOperativa({ revision: 1, operacion: { observaciones: "Sin acceso por la puerta 2" }, lecturas_operativas: [] }, usuario).requerida, true);
+});
+
 test("ADMIN y DEVELOPER conservan acciones de revisión financiera", () => {
   const pendiente = { estado: "PENDIENTE", responsable: "autor", preparadores: ["editor"] };
   assert.equal(accionesPreliquidacion(pendiente, { _id: "revisor", rol: "OPERACIONES" }, false).aprobar, false);

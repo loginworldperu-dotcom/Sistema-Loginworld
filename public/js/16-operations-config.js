@@ -107,11 +107,12 @@ const CAMPOS_DOCUMENTOS_OPERACION = [
   { numero: "BL", nombre: "documento_bl", etiqueta: "Documento BL" },
   { numero: "BK", nombre: "documento_bk", etiqueta: "Documento BK" },
   { numero: 68, nombre: "contenedor_numero", etiqueta: "Número de contenedor" },
-  { numero: 69, nombre: "dua_numero", etiqueta: "Número de DUA" },
   { numero: 70, nombre: "dam_numero", etiqueta: "Número de DAM" },
-  { numero: 71, nombre: "gr_remitente", etiqueta: "Guía de remisión del remitente" },
+  // Las guías de remitente y transportista se completan automáticamente
+  // desde el módulo "Guías de remisión"; aquí son de solo lectura.
+  { numero: 71, nombre: "gr_remitente", etiqueta: "Guía de remisión del remitente", soloLectura: true, autocompletado: true, ayuda: "Se completa desde Guías de remisión" },
+  { numero: 73, nombre: "gr_transportista_logistc_world", etiqueta: "Guía de remisión del transportista", soloLectura: true, autocompletado: true, ayuda: "Se completa desde Guías de remisión" },
   { numero: 72, nombre: "gr_transportista_proveedor", etiqueta: "Guía del transportista proveedor" },
-  { numero: 73, nombre: "gr_transportista_logistc_world", etiqueta: "Guía de LOGIN WORLD" },
 ];
 
 const CAMPOS_FACTURACION_OPERACION = [
@@ -181,6 +182,7 @@ function renderCampoConfiguradoOperacion(campo, prefijo) {
         ${campo.paso ? `step="${campo.paso}"` : ""}
         ${campo.minimo ? `min="${campo.minimo}"` : ""}
         ${campo.soloLectura ? "readonly" : ""}
+        ${campo.ayuda ? `placeholder="${campo.ayuda}" title="${campo.ayuda}"` : ""}
       >
     </div>
   `;

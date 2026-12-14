@@ -64,7 +64,7 @@ const PERMISO_MODULO = Object.freeze({
   'bot-cobranza': 'BOT_COBRANZA_VER',
   bi: "BI_VER",
   'resumen-financiero':'RESUMEN_FINANCIERO_VER',
-  "reportes-credito": "FACTURACION_VER",
+  "reportes-credito": "BI_VER",
   usuarios: "USUARIOS_GESTIONAR",
   mantenimiento: "HERRAMIENTAS_DEVELOPER",
   auditoria: "AUDITORIA_VER",
@@ -350,7 +350,7 @@ async function api(url, opciones = {}) {
   if (!respuesta.ok) {
     throw Object.assign(new Error(
       contenido.mensaje || "No fue posible completar la operación"
-    ), { status: respuesta.status });
+    ), { status: respuesta.status, guiaRegistrada: contenido.guia_registrada });
   }
 
   return contenido;
@@ -381,31 +381,59 @@ async function cargarEstadoConfiguracionSunat(canal, elementoId) {
   }
 }
 
-async function cargarEstadoConfiguracionNubefact(elementoId) {
+async function cargarEstadoConfiguracionNubefact(elementoId, listadoId) {
   const contenedor = document.getElementById(elementoId);
   if (!contenedor) return null;
+  const accesoListado = `<a class="nubefact-acceso-listado" href="#${esc(listadoId)}">Ir a validación SUNAT</a>`;
+  configuracionNubefactCache = null;
+  contenedor.hidden = false;
   try {
     const estado = await api("/api/nubefact/configuracion");
     configuracionNubefactCache = estado;
     const modo = estado.modo === "produccion" ? "PRODUCCIÓN" : "DEMO";
     contenedor.classList.toggle("integracion-lista", Boolean(estado.lista));
-    contenedor.hidden = Boolean(estado.lista);
-    contenedor.innerHTML = estado.lista
-      ? `<strong>Nubefact ${esc(modo)} conectado</strong><span>Factura ${esc(estado.series?.factura || "-")} · GRE ${esc(estado.series?.gre_transportista || "-")}</span>`
+    const mensaje = estado.lista
+      ? `<strong>Nubefact ${esc(modo)} configurado</strong><span>Factura ${esc(estado.series?.factura || "-")} · GRE ${esc(estado.series?.gre_transportista || "-")}</span>`
       : `<strong>Nubefact pendiente de configuración</strong><span>Revise en el servidor: ${esc((estado.faltantes || []).join(", "))}.</span>`;
+    contenedor.innerHTML = mensaje + accesoListado;
     return estado;
   } catch (error) {
     configuracionNubefactCache = null;
-    contenedor.hidden = false;
-    contenedor.innerHTML = `<strong>No se pudo verificar Nubefact</strong><span>${esc(error.message)}</span>`;
+    contenedor.classList.remove("integracion-lista");
+    contenedor.innerHTML = `<strong>No se pudo verificar Nubefact</strong><span>${esc(error.message)}</span>${accesoListado}`;
     return null;
   }
+}
+
+function htmlAccionesNubefact(documento, { id, permiso, enviar, consultar, mostrarControles = false }) {
+  const admiteEnvio = ["SIMULADA", "BORRADOR", "ERROR"].includes(documento.estado) &&
+    !documento.sunat?.enviado_en;
+  const admiteConsulta = Boolean(documento.nubefact?.enviado_en) &&
+    (mostrarControles || ["ENVIANDO", "INCIERTO", "ERROR", "ACEPTADA", "OBSERVADA", "RECHAZADA"].includes(documento.estado));
+  if (!mostrarControles && !admiteEnvio && !admiteConsulta) return "";
+
+  const modoDocumento = documento.nubefact?.modo;
+  let bloqueo = "";
+  if (!configuracionNubefactCache?.lista) {
+    bloqueo = "Revise la configuración de Nubefact.";
+  } else if (modoDocumento && modoDocumento !== configuracionNubefactCache.modo) {
+    bloqueo = `Este documento corresponde al ambiente ${modoDocumento}.`;
+  }
+  const motivoEnvio = admiteEnvio && !tienePermiso(permiso) ? "Se requiere permiso de emisión." : "";
+  const motivo = bloqueo || motivoEnvio;
+  return `
+    ${(admiteEnvio || mostrarControles) ? `<button type="button" class="maestro-listado__btn-action nubefact-action" ${!admiteEnvio || motivo ? "disabled" : `onclick="${enviar}('${esc(id)}')"`}>Enviar vía Nubefact</button>` : ""}
+    ${(admiteConsulta || mostrarControles) ? `<button type="button" class="maestro-listado__btn-action" ${!admiteConsulta || bloqueo ? "disabled" : `onclick="${consultar}('${esc(id)}')"`}>Consultar estado</button>` : ""}
+    ${motivo ? `<small class="nubefact-validacion__detalle">${esc(motivo)}</small>` : ""}
+  `;
 }
 
 function abrirEnlaceNubefactSeguro(enlace) {
   try {
     const url = new URL(String(enlace || ""));
-    if (url.protocol !== "https:") throw new Error("El enlace entregado por Nubefact no es seguro.");
+    if (url.protocol !== "https:" || url.username || url.password) {
+      throw new Error("El enlace entregado por Nubefact no es seguro.");
+    }
     const ventana = window.open(url.toString(), "_blank", "noopener,noreferrer");
     if (ventana) ventana.opener = null;
   } catch (error) {
@@ -607,7 +635,7 @@ function formularioRegistroRapido(tipo) {
           </small>
         </label>
         <label class="registro-rapido-campo">
-          <span>Razón social *</span>
+          <span>Nombre o razón social *</span>
           <input id="rr_cli_nombre" maxlength="180" required>
         </label>
         <label class="registro-rapido-campo registro-rapido-campo--ancho">
@@ -700,6 +728,33 @@ function limpiarResultadoSunatRegistroRapidoSiCambio() {
 }
 
 
+function mostrarResultadoConsultaRuc(estado, contribuyente, direccionIngresada) {
+  if (!estado) return;
+
+  const tiposPersona = {
+    PERSONA_NATURAL: "Persona natural",
+    PERSONA_JURIDICA: "Persona jurídica",
+  };
+  const detalle = [
+    tiposPersona[contribuyente.tipo_persona],
+    contribuyente.estado,
+    contribuyente.condicion,
+    contribuyente.actualizado_al ? `actualizado al ${contribuyente.actualizado_al}` : "",
+  ].filter(Boolean).join(" · ");
+  const estadoActivo = !contribuyente.estado ||
+    String(contribuyente.estado).toUpperCase() === "ACTIVO";
+  const condicionHabida = !contribuyente.condicion ||
+    String(contribuyente.condicion).toUpperCase() === "HABIDO";
+  const avisoDireccion = direccionIngresada ? "" : " Puede ingresar la dirección fiscal manualmente.";
+
+  estado.className = estadoActivo && condicionHabida
+    ? "consulta-sunat-estado consulta-sunat-estado--exito"
+    : "consulta-sunat-estado consulta-sunat-estado--advertencia";
+  estado.textContent = (detalle ? `RUC encontrado (${detalle}).` : "RUC encontrado.") +
+    avisoDireccion;
+}
+
+
 async function consultarSunatRegistroRapido() {
   const campoRuc = document.getElementById("rr_cli_ruc");
   const ruc = campoRuc?.value.trim() || "";
@@ -724,35 +779,19 @@ async function consultarSunatRegistroRapido() {
       estado.textContent = "Consultando información tributaria…";
     }
 
-    const empresa = await api(`/api/sunat/ruc/${encodeURIComponent(ruc)}`);
+    const contribuyente = await api(`/api/sunat/ruc/${encodeURIComponent(ruc)}`);
 
     if (campoRuc?.value.trim() !== ruc) return;
 
     const razonSocial = document.getElementById("rr_cli_nombre");
     const direccion = document.getElementById("rr_cli_direccion");
-    if (razonSocial) razonSocial.value = empresa.razon_social || "";
-    if (direccion) direccion.value = empresa.direccion_fiscal || "";
+    if (razonSocial) razonSocial.value = contribuyente.razon_social || "";
+    if (direccion && contribuyente.direccion_fiscal) {
+      direccion.value = contribuyente.direccion_fiscal;
+    }
     campoRuc.dataset.rucConsultado = ruc;
 
-    const detalle = [
-      empresa.estado,
-      empresa.condicion,
-      empresa.actualizado_al ? `actualizado al ${empresa.actualizado_al}` : "",
-    ].filter(Boolean).join(" · ");
-    const estadoActivo = !empresa.estado ||
-      String(empresa.estado).toUpperCase() === "ACTIVO";
-    const condicionHabida = !empresa.condicion ||
-      String(empresa.condicion).toUpperCase() === "HABIDO";
-
-    if (estado) {
-      estado.className = estadoActivo && condicionHabida
-        ? "consulta-sunat-estado consulta-sunat-estado--exito"
-        : "consulta-sunat-estado consulta-sunat-estado--advertencia";
-      estado.textContent = detalle
-        ? `Datos encontrados: ${detalle}.`
-        : "Datos encontrados correctamente.";
-    }
-
+    mostrarResultadoConsultaRuc(estado, contribuyente, direccion?.value);
     razonSocial?.focus();
   } catch (error) {
     if (estado) {

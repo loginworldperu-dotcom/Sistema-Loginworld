@@ -4,6 +4,7 @@
 
 let almacenesCache = [];
 let almacenEditandoId = null;
+let puntoPartidaEditandoId = null;
 
 function retirarBloqueSinPermiso(area, selector, permiso, contenedorCss) {
   if (tienePermiso(permiso)) return;
@@ -57,23 +58,19 @@ function aplicarPermisosFormulariosMaestros(area) {
 
 function aplicarPermisosTablasMaestros(area) {
   const bloques = [
-    ["#tabla-trabajadores", "TRABAJADORES_VER", ".maestro-form"],
-    ["#tabla-clientes-body", "ENTIDADES_VER", ".maestro-listado"],
-    ["#tabla-proveedores-body", "ENTIDADES_VER", ".maestro-listado"],
-    ["#tabla-solicitantes", "SOLICITANTES_VER", ".maestro-form"],
-    ["#tabla-conductores", "CONDUCTORES_VER", ".maestro-form"],
-    ["#tabla-unidades", "UNIDADES_VER", ".maestro-form"],
-    ["#tabla-puntos-partida", "ENTIDADES_VER", ".maestro-form"],
-    ["#tabla-almacenes", "ENTIDADES_VER", ".maestro-form"],
+    ["#tabla-trabajadores", "TRABAJADORES_VER"],
+    ["#tabla-clientes-body", "ENTIDADES_VER"],
+    ["#tabla-proveedores-body", "ENTIDADES_VER"],
+    ["#tabla-solicitantes", "SOLICITANTES_VER"],
+    ["#tabla-conductores", "CONDUCTORES_VER"],
+    ["#tabla-unidades", "UNIDADES_VER"],
+    ["#tabla-puntos-partida", "ENTIDADES_VER"],
+    ["#tabla-almacenes", "ENTIDADES_VER"],
   ];
 
-  bloques.forEach(([selector, permiso, contenedor]) =>
-    retirarBloqueSinPermiso(area, selector, permiso, contenedor)
+  bloques.forEach(([selector, permiso]) =>
+    retirarBloqueSinPermiso(area, selector, permiso, ".registros-panel")
   );
-
-  area.querySelectorAll(".maestro-transporte-grid").forEach((grupo) => {
-    if (!grupo.querySelector(".maestro-form")) grupo.remove();
-  });
 }
 
 
@@ -85,6 +82,7 @@ function renderEntidades(area) {
   conductorEditandoId = null;
   unidadEditandoId = null;
   almacenEditandoId = null;
+  puntoPartidaEditandoId = null;
 
 
   cambiarTitulo(
@@ -205,6 +203,39 @@ function renderEntidades(area) {
                 id="ent_direccion"
                 class="maestro-form__input"
               >
+
+            </div>
+
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label" for="ent_fecha_inicio">
+                Fecha de Inicio de Actividades
+              </label>
+
+              <input
+                type="date"
+                id="ent_fecha_inicio"
+                class="maestro-form__input"
+              >
+
+            </div>
+
+
+
+            <div class="maestro-form__field-group">
+
+              <label class="maestro-form__label" for="ent_actividades">
+                Actividad(es) Económica(s)
+              </label>
+
+              <textarea
+                id="ent_actividades"
+                class="maestro-form__input"
+                rows="2"
+                placeholder="Principal - 4923 - TRANSPORTE DE CARGA POR CARRETERA"
+              ></textarea>
 
             </div>
 
@@ -616,17 +647,18 @@ function renderEntidades(area) {
 
   aplicarPermisosFormulariosMaestros(area);
 
+  const catalogos = [];
   if (tienePermiso("SOLICITANTES_GESTIONAR")) {
-    cargarClientesSolicitanteFormulario();
+    catalogos.push(cargarClientesSolicitanteFormulario());
   }
 
   if (
     tienePermiso("CONDUCTORES_GESTIONAR") ||
     tienePermiso("UNIDADES_GESTIONAR")
   ) {
-    cargarProveedoresMaestros();
+    catalogos.push(cargarProveedoresMaestros());
   }
-
+  return Promise.all(catalogos);
 }
 
 function renderFormularioPuntoPartida() {
@@ -659,9 +691,10 @@ function renderFormularioPuntoPartida() {
         </div>
 
         <div class="maestro-form__actions">
-          <button type="submit" class="maestro-form__btn-submit">
+          <button id="btn-guardar-punto-partida" type="submit" class="maestro-form__btn-submit">
             GUARDAR PUNTO DE PARTIDA
           </button>
+          <button type="button" id="btn-cancelar-punto-partida" class="button-refresh" onclick="mostrarModulo('tabla-registros')" hidden>Cancelar edición</button>
         </div>
       </form>
     </div>
@@ -676,7 +709,7 @@ function renderFormularioAlmacen() {
         <div class="maestro-form__field-group"><label class="maestro-form__label" for="almacen_nombre">Nombre del almacén</label><input id="almacen_nombre" class="maestro-form__input" maxlength="150" required></div>
         <div class="maestro-form__field-group"><label class="maestro-form__label" for="almacen_ubicacion">Ubicación del almacén</label><input id="almacen_ubicacion" class="maestro-form__input" maxlength="250" required></div>
       </div>
-      <div class="maestro-form__actions"><button id="btn-guardar-almacen" type="submit" class="maestro-form__btn-submit">GUARDAR ALMACÉN</button><button id="btn-cancelar-almacen" type="button" onclick="limpiarAlmacen()" hidden>Cancelar edición</button></div>
+      <div class="maestro-form__actions"><button id="btn-guardar-almacen" type="submit" class="maestro-form__btn-submit">GUARDAR ALMACÉN</button><button id="btn-cancelar-almacen" type="button" class="button-refresh" onclick="mostrarModulo('tabla-registros')" hidden>Cancelar edición</button></div>
     </form>
   </div>`;
 }
@@ -799,52 +832,6 @@ function renderFormulariosTransporte() {
   `;
 }
 
-function renderTablasTransporte() {
-  return `
-    <section class="maestro-transporte-grid">
-      <div class="maestro-form">
-        <header class="maestro-form__header">
-          <div>
-            <span class="eyebrow">PERSONAL OPERATIVO</span>
-            <h2 class="maestro-form__title">Conductores guardados</h2>
-          </div>
-        </header>
-
-        <div class="tabla-header">
-          <input id="buscar-conductores" type="search" class="maestro-form__input" placeholder="Buscar por razón social, nombre, documento o licencia..." oninput="filtrarConductoresMaestro()">
-          <button type="button" class="maestro-form__btn-submit" onclick="cargarConductoresMaestro()">ACTUALIZAR</button>
-        </div>
-        <div class="tabla-contenedor">
-          <table class="tabla-registros">
-            <thead><tr><th>RAZÓN SOCIAL</th><th>NOMBRE</th><th>DOCUMENTO</th><th>LICENCIA</th><th>CELULAR</th><th>ACCIONES</th></tr></thead>
-            <tbody id="tabla-conductores"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="maestro-form">
-        <header class="maestro-form__header">
-          <div>
-            <span class="eyebrow">FLOTA OPERATIVA</span>
-            <h2 class="maestro-form__title">Unidades guardadas</h2>
-          </div>
-        </header>
-
-        <div class="tabla-header">
-          <input id="buscar-unidades" type="search" class="maestro-form__input" placeholder="Buscar por razón social, placa, tipo, marca o modelo..." oninput="filtrarUnidadesMaestro()">
-          <button type="button" class="maestro-form__btn-submit" onclick="cargarUnidadesMaestro()">ACTUALIZAR</button>
-        </div>
-        <div class="tabla-contenedor">
-          <table class="tabla-registros">
-            <thead><tr><th>RAZÓN SOCIAL</th><th>PLACA</th><th>CARRETA</th><th>TIPO</th><th>MARCA / MODELO</th><th>MTC</th><th>GPS</th><th>ACCIONES</th></tr></thead>
-            <tbody id="tabla-unidades"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  `;
-}
-
 function renderMisClientes(area) {
   cambiarTitulo("Mis clientes");
   area.innerHTML = `
@@ -878,284 +865,544 @@ function renderMisClientes(area) {
   cargarTablaEntidades();
 }
 
-function renderTablaRegistros(area) {
-
-    if (usuarioActual?.rol === "VENDEDOR") {
-      return renderMisClientes(area);
-    }
-
-    cambiarTitulo(
-        "Maestros | Base de datos de registros"
-    );
-
-
-    area.innerHTML = `
-
-
-<div class="maestro-form">
-
-    <header class="maestro-form__header">
-
-        <h2 class="maestro-form__title">
-            Trabajadores guardados
-        </h2>
-
-    </header>
-
-
-    <div class="tabla-header">
-
-        <input
-            type="text"
-            class="maestro-form__input"
-            placeholder="Buscar registros..."
-        >
-
-
-        <button
-            class="maestro-form__btn-submit"
-            type="button"
-            onclick="cargarTrabajadores()"
-        >
-            ACTUALIZAR
-        </button>
-
-    </div>
-
-
-    <div class="tabla-contenedor">
-
-
-        <table class="tabla-registros">
-
-
-            <thead>
-
-                <tr>
-
-                    <th>
-                        NOMBRES COMPLETOS
-                    </th>
-
-                    <th>
-                        DNI
-                    </th>
-
-                    <th>
-                        CARGO
-                    </th>
-
-                    <th>
-                        CORREO
-                    </th>
-
-                    <th>
-                        TELÉFONO
-                    </th>
-
-                    <th>
-                        ACCIONES
-                    </th>
-
-                </tr>
-
-            </thead>
-
-
-            <tbody id="tabla-trabajadores">
-
-            </tbody>
-
-
-        </table>
-
-
-    </div>
-
-
-</div>
-
-
-<div class="maestro-listado">
-
-    <header class="maestro-listado__header">
-
-        <div>
-            <span class="eyebrow">
-                BASE MAESTRA
-            </span>
-
-            <h3 class="maestro-listado__title">
-                Clientes registrados
-            </h3>
-        </div>
-
-        <button
-            type="button"
-            class="maestro-listado__btn-refresh"
-            onclick="cargarTablaEntidades()"
-        >
-            Actualizar
-        </button>
-
-    </header>
-
-    <div class="maestro-listado__table-wrapper">
-
-        <table class="maestro-listado__table">
-
-            <thead>
-                <tr>
-                    <th>Documento</th>
-                    <th>Razón social</th>
-                    <th>Condición de pago</th>
-                    <th>Dirección fiscal</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-
-            <tbody id="tabla-clientes-body">
-                <tr>
-                    <td colspan="5">
-                        Cargando...
-                    </td>
-                </tr>
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
-<div class="maestro-listado">
-    <header class="maestro-listado__header">
-        <div>
-            <span class="eyebrow">BASE MAESTRA</span>
-            <h3 class="maestro-listado__title">Proveedores y subproveedores registrados</h3>
-        </div>
-        <button type="button" class="maestro-listado__btn-refresh" onclick="cargarTablaEntidades()">Actualizar</button>
-    </header>
-    <div class="maestro-listado__table-wrapper">
-        <table class="maestro-listado__table">
-            <thead><tr><th>Documento</th><th>Razón social</th><th>Clasificación</th><th>Dirección fiscal</th><th>Acciones</th></tr></thead>
-            <tbody id="tabla-proveedores-body"><tr><td colspan="5">Cargando...</td></tr></tbody>
-        </table>
-    </div>
-</div>
-
-
-<div class="maestro-form">
-
-    <header class="maestro-form__header">
-        <div>
-            <span class="eyebrow">CONTACTOS DEL CLIENTE</span>
-            <h2 class="maestro-form__title">
-                Solicitantes guardados
-            </h2>
-        </div>
-    </header>
-
-    <div class="tabla-header">
-        <input
-            type="search"
-            id="buscar-solicitantes"
-            class="maestro-form__input"
-            placeholder="Buscar por razón social, nombre o DNI..."
-            oninput="filtrarTablaSolicitantes()"
-        >
-
-        <button
-            class="maestro-form__btn-submit"
-            type="button"
-            onclick="cargarSolicitantes()"
-        >
-            ACTUALIZAR
-        </button>
-    </div>
-
-    <div class="tabla-contenedor">
-        <table class="tabla-registros">
-            <thead>
-                <tr>
-                    <th>RAZÓN SOCIAL</th>
-                    <th>NOMBRE</th>
-                    <th>DNI</th>
-                    <th>TELÉFONO</th>
-                    <th>CORREO</th>
-                    <th>ACCIONES</th>
-                </tr>
-            </thead>
-            <tbody id="tabla-solicitantes"></tbody>
-        </table>
-    </div>
-
-</div>
-
-<div class="maestro-form">
-
-    <header class="maestro-form__header">
-        <div>
-            <span class="eyebrow">TRAYECTOS DEL SERVICIO</span>
-            <h2 class="maestro-form__title">Puntos de partida guardados</h2>
-        </div>
-    </header>
-
-    <div class="tabla-header">
-        <input
-            type="search"
-            id="buscar-puntos-partida"
-            class="maestro-form__input"
-            placeholder="Buscar punto de partida..."
-            oninput="filtrarPuntosPartida()"
-        >
-        <button
-            class="maestro-form__btn-submit"
-            type="button"
-            onclick="cargarPuntosPartida()"
-        >
-            ACTUALIZAR
-        </button>
-    </div>
-
-    <div class="tabla-contenedor">
-        <table class="tabla-registros">
-            <thead>
-                <tr>
-                    <th>PUNTO DE PARTIDA</th>
-                    <th>ACCIONES</th>
-                </tr>
-            </thead>
-            <tbody id="tabla-puntos-partida"></tbody>
-        </table>
-    </div>
-
-</div>
-
-<div class="maestro-form">
-  <header class="maestro-form__header"><h2 class="maestro-form__title">Almacenes registrados</h2></header>
-  <div class="tabla-contenedor"><table class="tabla-registros"><thead><tr><th>ALMACÉN</th><th>UBICACIÓN</th><th>ACCIONES</th></tr></thead><tbody id="tabla-almacenes"></tbody></table></div>
-</div>
-${renderTablasTransporte()}
-    `;
-
-    aplicarPermisosTablasMaestros(area);
-
-    if (tienePermiso("ENTIDADES_VER")) cargarTablaEntidades();
-    if (tienePermiso("TRABAJADORES_VER")) cargarTrabajadores();
-    if (tienePermiso("SOLICITANTES_VER")) cargarSolicitantes();
-    if (tienePermiso("ENTIDADES_VER")) cargarPuntosPartida();
-    if (tienePermiso("ENTIDADES_VER")) cargarAlmacenes();
-    if (tienePermiso("CONDUCTORES_VER")) cargarConductoresMaestro();
-    if (tienePermiso("UNIDADES_VER")) cargarUnidadesMaestro();
-
-
+/* =========================================================
+   BASE DE DATOS DE REGISTROS
+   Vista organizada en pestañas por tipo de registro.
+   Los identificadores de tablas, buscadores y botones se
+   conservan para que las funciones de carga, filtro, edición
+   y eliminación sigan funcionando igual.
+   ========================================================= */
+
+const REGISTROS_ICONOS = {
+  clientes: '<path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path><path d="M9 10h.01M15 10h.01"></path>',
+  proveedores: '<path d="M3 7h11v9H3z"></path><path d="M14 10h4l3 3v3h-7"></path><circle cx="7" cy="18" r="2"></circle><circle cx="17" cy="18" r="2"></circle>',
+  solicitantes: '<circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"></path>',
+  trabajadores: '<rect x="4" y="3" width="16" height="18" rx="2"></rect><circle cx="12" cy="10" r="2.5"></circle><path d="M8 17c.6-1.8 2.1-2.8 4-2.8s3.4 1 4 2.8"></path>',
+  conductores: '<circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="2"></circle><path d="M4 11h6M14 11h6M12 14v6.5"></path>',
+  unidades: '<path d="M2 16V8h12v8"></path><path d="M14 11h4.5L22 14v2h-8"></path><circle cx="6" cy="17.5" r="1.8"></circle><circle cx="17.5" cy="17.5" r="1.8"></circle>',
+  "puntos-partida": '<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle>',
+  almacenes: '<path d="M3 21V9l9-5 9 5v12"></path><path d="M7 21v-8h10v8"></path><path d="M7 17h10"></path>',
+};
+
+const REGISTROS_GRUPOS = [
+  {
+    titulo: "Comercial",
+    pestanas: [
+      { clave: "clientes", nombre: "Clientes", tbody: "tabla-clientes-body" },
+      { clave: "proveedores", nombre: "Proveedores", tbody: "tabla-proveedores-body" },
+      { clave: "solicitantes", nombre: "Solicitantes", tbody: "tabla-solicitantes" },
+    ],
+  },
+  {
+    titulo: "Personal y flota",
+    pestanas: [
+      { clave: "trabajadores", nombre: "Trabajadores", tbody: "tabla-trabajadores" },
+      { clave: "conductores", nombre: "Conductores", tbody: "tabla-conductores" },
+      { clave: "unidades", nombre: "Unidades", tbody: "tabla-unidades" },
+    ],
+  },
+  {
+    titulo: "Logística",
+    pestanas: [
+      { clave: "puntos-partida", nombre: "Puntos de partida", tbody: "tabla-puntos-partida" },
+      { clave: "almacenes", nombre: "Almacenes", tbody: "tabla-almacenes" },
+    ],
+  },
+];
+
+const REGISTROS_CLAVE_ALMACENADA = "loginworld.registros.pestana";
+let registrosPestanaActiva = leerPestanaRegistrosGuardada();
+let observadorRegistros = null;
+
+function leerPestanaRegistrosGuardada() {
+  try {
+    return sessionStorage.getItem(REGISTROS_CLAVE_ALMACENADA) || "clientes";
+  } catch (error) {
+    return "clientes";
+  }
 }
 
+function guardarPestanaRegistros(clave) {
+  try {
+    sessionStorage.setItem(REGISTROS_CLAVE_ALMACENADA, clave);
+  } catch (error) {
+    /* El almacenamiento puede no estar disponible; la pestaña se recuerda en memoria. */
+  }
+}
 
+function iconoRegistros(clave) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${REGISTROS_ICONOS[clave] || ""}</svg>`;
+}
 
+function filaCargandoRegistros(columnas) {
+  return `<tr><td colspan="${columnas}" class="table-empty">Cargando...</td></tr>`;
+}
 
+function buscadorRegistros({ id, placeholder, oninput, filtroTabla = "" }) {
+  const atributoFiltro = filtroTabla ? ` data-filtro-tabla="${filtroTabla}"` : "";
+  return `
+    <div class="registros-panel__toolbar" role="search">
+      <label class="registros-buscador">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m20 20-4.2-4.2"></path></svg>
+        <span class="registros-sr-only">${placeholder}</span>
+        <input type="search" id="${id}" class="registros-buscador__input" placeholder="${placeholder}" autocomplete="off" oninput="${oninput}"${atributoFiltro}>
+      </label>
+    </div>
+  `;
+}
 
+function panelRegistros({ clave, eyebrow, titulo, descripcion, actualizar, toolbar, tabla }) {
+  return `
+    <section
+      class="registros-panel"
+      id="registros-panel-${clave}"
+      data-registros-panel="${clave}"
+      role="tabpanel"
+      aria-labelledby="registros-tab-${clave}"
+      hidden
+    >
+      <header class="registros-panel__header">
+        <span class="registros-panel__icono">${iconoRegistros(clave)}</span>
+        <div class="registros-panel__heading">
+          <span class="eyebrow">${eyebrow}</span>
+          <h2 class="registros-panel__title">${titulo}</h2>
+          <p class="registros-panel__descripcion">${descripcion}</p>
+        </div>
+        <button type="button" class="registros-panel__refresh" onclick="${actualizar}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>
+          Actualizar
+        </button>
+      </header>
+      ${toolbar}
+      <div class="registros-panel__tabla">${tabla}</div>
+      <p class="registros-panel__sin-coincidencias" hidden>No hay coincidencias con la búsqueda.</p>
+    </section>
+  `;
+}
+
+function navegacionRegistros() {
+  return `
+    <nav class="registros-nav" aria-label="Tipos de registro">
+      <div class="registros-nav__lista" role="tablist" aria-orientation="vertical" onkeydown="navegarPestanasRegistros(event)">
+        ${REGISTROS_GRUPOS.map((grupo) => `
+          <div class="registros-nav__grupo" role="presentation">
+            <span class="registros-nav__grupo-titulo" role="presentation">${grupo.titulo}</span>
+            <div class="registros-nav__pestanas" role="presentation">
+              ${grupo.pestanas.map((pestana) => `
+                <button
+                  type="button"
+                  role="tab"
+                  class="registros-tab"
+                  id="registros-tab-${pestana.clave}"
+                  data-registros-tab="${pestana.clave}"
+                  aria-controls="registros-panel-${pestana.clave}"
+                  aria-selected="false"
+                  tabindex="-1"
+                  onclick="seleccionarPestanaRegistros('${pestana.clave}')"
+                >
+                  <span class="registros-tab__icono">${iconoRegistros(pestana.clave)}</span>
+                  <span class="registros-tab__texto">${pestana.nombre}</span>
+                  <span class="registros-tab__conteo" data-conteo-registros="${pestana.tbody}" aria-label="Cargando registros">…</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </nav>
+  `;
+}
+
+function renderTablaRegistros(area) {
+  if (usuarioActual?.rol === "VENDEDOR") {
+    return renderMisClientes(area);
+  }
+
+  cambiarTitulo("Maestros | Base de datos de registros");
+
+  area.innerHTML = `
+    <div class="registros-db">
+      ${navegacionRegistros()}
+
+      <div class="registros-db__paneles">
+        ${panelRegistros({
+          clave: "clientes",
+          eyebrow: "Comercial",
+          titulo: "Clientes registrados",
+          descripcion: "Empresas y personas a las que se cotiza y factura.",
+          actualizar: "cargarTablaEntidades()",
+          toolbar: buscadorRegistros({
+            id: "buscar-clientes-registros",
+            placeholder: "Buscar por documento, razón social o dirección...",
+            oninput: "filtrarFilasRegistros(this)",
+            filtroTabla: "tabla-clientes-body",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla">
+              <thead>
+                <tr><th>Documento</th><th>Razón social</th><th>Condición de pago</th><th>Dirección fiscal</th><th>Acciones</th></tr>
+              </thead>
+              <tbody id="tabla-clientes-body">${filaCargandoRegistros(5)}</tbody>
+            </table>
+          `,
+        })}
+
+        <section
+          class="registros-panel"
+          id="registros-panel-proveedores"
+          data-registros-panel="proveedores"
+          role="tabpanel"
+          aria-labelledby="registros-tab-proveedores"
+          hidden
+        >
+          <header class="registros-panel__header">
+            <span class="registros-panel__icono">${iconoRegistros("proveedores")}</span>
+            <div class="registros-panel__heading">
+              <span class="eyebrow">Comercial</span>
+              <h2 class="registros-panel__title">Proveedores y subproveedores</h2>
+              <p class="registros-panel__descripcion">Empresas que prestan el servicio de transporte o almacenaje.</p>
+            </div>
+            <button type="button" class="registros-panel__refresh" onclick="cargarTablaEntidades()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>
+              Actualizar
+            </button>
+          </header>
+          <div class="maestro-filtros registros-panel__filtros" role="search" aria-label="Filtros de proveedores">
+            <label class="maestro-filtros__campo maestro-filtros__campo--busqueda">
+              <span class="maestro-filtros__label">Buscar</span>
+              <input type="search" id="prov_filtro_texto" class="maestro-filtros__control"
+                placeholder="RUC, razón social o dirección" oninput="aplicarFiltrosProveedores()">
+            </label>
+            <label class="maestro-filtros__campo">
+              <span class="maestro-filtros__label">Actividad económica</span>
+              <select id="prov_filtro_actividad" class="maestro-filtros__control" onchange="aplicarFiltrosProveedores()">
+                <option value="">Todas</option>
+              </select>
+            </label>
+            <label class="maestro-filtros__campo">
+              <span class="maestro-filtros__label">Clasificación</span>
+              <select id="prov_filtro_tipo" class="maestro-filtros__control" onchange="aplicarFiltrosProveedores()">
+                <option value="">Todas</option>
+                <option value="PROVEEDOR">Proveedor</option>
+                <option value="SUBPROVEEDOR">Subproveedor</option>
+              </select>
+            </label>
+            <label class="maestro-filtros__campo">
+              <span class="maestro-filtros__label">Ordenar por</span>
+              <select id="prov_filtro_orden" class="maestro-filtros__control" onchange="aplicarFiltrosProveedores()">
+                <option value="razon_asc">Razón social (A–Z)</option>
+                <option value="razon_desc">Razón social (Z–A)</option>
+                <option value="recientes">Registrados recientemente</option>
+                <option value="antiguos">Registrados primero</option>
+                <option value="inicio_asc">Inicio de actividades (más antiguo)</option>
+                <option value="inicio_desc">Inicio de actividades (más reciente)</option>
+              </select>
+            </label>
+            <div class="maestro-filtros__resumen">
+              <span id="prov_filtro_conteo" aria-live="polite"></span>
+              <button type="button" class="maestro-filtros__limpiar" onclick="limpiarFiltrosProveedores()">Limpiar filtros</button>
+            </div>
+          </div>
+          <div class="registros-panel__tabla">
+            <table class="maestro-listado__table maestro-listado__table--proveedores registros-tabla">
+              <thead><tr><th>RUC</th><th>Proveedor</th><th>Actividad económica</th><th>Inicio de actividades</th><th>Clasificación</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-proveedores-body">${filaCargandoRegistros(6)}</tbody>
+            </table>
+          </div>
+        </section>
+
+        ${panelRegistros({
+          clave: "solicitantes",
+          eyebrow: "Contactos del cliente",
+          titulo: "Solicitantes",
+          descripcion: "Personas de contacto que solicitan servicios en nombre de cada cliente.",
+          actualizar: "cargarSolicitantes()",
+          toolbar: buscadorRegistros({
+            id: "buscar-solicitantes",
+            placeholder: "Buscar por razón social, nombre o DNI...",
+            oninput: "filtrarTablaSolicitantes()",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla">
+              <thead><tr><th>Razón social</th><th>Nombre</th><th>DNI</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-solicitantes">${filaCargandoRegistros(6)}</tbody>
+            </table>
+          `,
+        })}
+
+        ${panelRegistros({
+          clave: "trabajadores",
+          eyebrow: "Personal interno",
+          titulo: "Trabajadores",
+          descripcion: "Colaboradores de la empresa y sus datos de contacto.",
+          actualizar: "cargarTrabajadores()",
+          toolbar: buscadorRegistros({
+            id: "buscar-trabajadores",
+            placeholder: "Buscar por nombre, DNI, cargo o correo...",
+            oninput: "filtrarFilasRegistros(this)",
+            filtroTabla: "tabla-trabajadores",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla">
+              <thead><tr><th>Nombres completos</th><th>DNI</th><th>Cargo</th><th>Correo</th><th>Teléfono</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-trabajadores">${filaCargandoRegistros(6)}</tbody>
+            </table>
+          `,
+        })}
+
+        ${panelRegistros({
+          clave: "conductores",
+          eyebrow: "Personal operativo",
+          titulo: "Conductores",
+          descripcion: "Choferes asignados a cada proveedor o subproveedor.",
+          actualizar: "cargarConductoresMaestro()",
+          toolbar: buscadorRegistros({
+            id: "buscar-conductores",
+            placeholder: "Buscar por razón social, nombre, documento o licencia...",
+            oninput: "filtrarConductoresMaestro()",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla">
+              <thead><tr><th>Razón social</th><th>Nombre</th><th>Documento</th><th>Licencia</th><th>Celular</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-conductores">${filaCargandoRegistros(6)}</tbody>
+            </table>
+          `,
+        })}
+
+        ${panelRegistros({
+          clave: "unidades",
+          eyebrow: "Flota operativa",
+          titulo: "Unidades",
+          descripcion: "Vehículos y carretas registrados por proveedor.",
+          actualizar: "cargarUnidadesMaestro()",
+          toolbar: buscadorRegistros({
+            id: "buscar-unidades",
+            placeholder: "Buscar por razón social, placa, tipo, marca o modelo...",
+            oninput: "filtrarUnidadesMaestro()",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla">
+              <thead><tr><th>Razón social</th><th>Placa</th><th>Carreta</th><th>Tipo</th><th>Marca / modelo</th><th>MTC</th><th>GPS</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-unidades">${filaCargandoRegistros(8)}</tbody>
+            </table>
+          `,
+        })}
+
+        ${panelRegistros({
+          clave: "puntos-partida",
+          eyebrow: "Trayectos del servicio",
+          titulo: "Puntos de partida",
+          descripcion: "Orígenes frecuentes que se usan al cotizar y programar servicios.",
+          actualizar: "cargarPuntosPartida()",
+          toolbar: buscadorRegistros({
+            id: "buscar-puntos-partida",
+            placeholder: "Buscar punto de partida...",
+            oninput: "filtrarPuntosPartida()",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla registros-tabla--compacta">
+              <thead><tr><th>Punto de partida</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-puntos-partida">${filaCargandoRegistros(2)}</tbody>
+            </table>
+          `,
+        })}
+
+        ${panelRegistros({
+          clave: "almacenes",
+          eyebrow: "Logística",
+          titulo: "Almacenes",
+          descripcion: "Almacenes disponibles para operaciones y cotizaciones.",
+          actualizar: "cargarAlmacenes()",
+          toolbar: buscadorRegistros({
+            id: "buscar-almacenes-registros",
+            placeholder: "Buscar por almacén o ubicación...",
+            oninput: "filtrarFilasRegistros(this)",
+            filtroTabla: "tabla-almacenes",
+          }),
+          tabla: `
+            <table class="maestro-listado__table registros-tabla registros-tabla--compacta">
+              <thead><tr><th>Almacén</th><th>Ubicación</th><th>Acciones</th></tr></thead>
+              <tbody id="tabla-almacenes">${filaCargandoRegistros(3)}</tbody>
+            </table>
+          `,
+        })}
+      </div>
+    </div>
+  `;
+
+  aplicarPermisosTablasMaestros(area);
+  prepararPestanasRegistros(area);
+
+  if (tienePermiso("ENTIDADES_VER")) cargarTablaEntidades();
+  if (tienePermiso("TRABAJADORES_VER")) cargarTrabajadores();
+  if (tienePermiso("SOLICITANTES_VER")) cargarSolicitantes();
+  if (tienePermiso("ENTIDADES_VER")) cargarPuntosPartida();
+  if (tienePermiso("ENTIDADES_VER")) cargarAlmacenes();
+  if (tienePermiso("CONDUCTORES_VER")) cargarConductoresMaestro();
+  if (tienePermiso("UNIDADES_VER")) cargarUnidadesMaestro();
+}
+
+/* Quita las pestañas cuyo panel fue retirado por permisos,
+   activa la última pestaña usada y empieza a vigilar conteos. */
+function prepararPestanasRegistros(area) {
+  const raiz = area.querySelector(".registros-db");
+  if (!raiz) return;
+
+  raiz.querySelectorAll("[data-registros-tab]").forEach((pestana) => {
+    if (!raiz.querySelector(`[data-registros-panel="${pestana.dataset.registrosTab}"]`)) {
+      pestana.remove();
+    }
+  });
+  raiz.querySelectorAll(".registros-nav__grupo").forEach((grupo) => {
+    if (!grupo.querySelector("[data-registros-tab]")) grupo.remove();
+  });
+
+  const disponibles = [...raiz.querySelectorAll("[data-registros-tab]")]
+    .map((pestana) => pestana.dataset.registrosTab);
+
+  if (!disponibles.length) {
+    raiz.innerHTML = `
+      <div class="registros-db__vacio">
+        No tiene permisos para ver ninguna base de registros.
+      </div>
+    `;
+    return;
+  }
+
+  const inicial = disponibles.includes(registrosPestanaActiva)
+    ? registrosPestanaActiva
+    : disponibles[0];
+  seleccionarPestanaRegistros(inicial);
+  vigilarTablasRegistros(raiz);
+}
+
+function seleccionarPestanaRegistros(clave, enfocar = false) {
+  const raiz = document.querySelector(".registros-db");
+  if (!raiz) return;
+  const pestanaElegida = raiz.querySelector(`[data-registros-tab="${clave}"]`);
+  if (!pestanaElegida) return;
+
+  raiz.querySelectorAll("[data-registros-tab]").forEach((pestana) => {
+    const activa = pestana === pestanaElegida;
+    pestana.setAttribute("aria-selected", String(activa));
+    pestana.tabIndex = activa ? 0 : -1;
+    pestana.classList.toggle("is-active", activa);
+  });
+
+  raiz.querySelectorAll("[data-registros-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.registrosPanel !== clave;
+  });
+
+  registrosPestanaActiva = clave;
+  guardarPestanaRegistros(clave);
+
+  if (enfocar) pestanaElegida.focus();
+
+  // En pantallas angostas la lista es una franja horizontal: mantener visible la pestaña.
+  const lista = pestanaElegida.closest(".registros-nav__lista");
+  if (lista && lista.scrollWidth > lista.clientWidth) {
+    const caja = lista.getBoundingClientRect();
+    const boton = pestanaElegida.getBoundingClientRect();
+    if (boton.left < caja.left || boton.right > caja.right) {
+      lista.scrollLeft += boton.left - caja.left - 12;
+    }
+  }
+}
+
+function navegarPestanasRegistros(evento) {
+  const teclas = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
+  if (!teclas.includes(evento.key)) return;
+
+  const pestanas = [...evento.currentTarget.querySelectorAll("[data-registros-tab]")];
+  const actual = pestanas.indexOf(document.activeElement);
+  if (actual === -1) return;
+
+  evento.preventDefault();
+  let siguiente = actual;
+  if (["ArrowRight", "ArrowDown"].includes(evento.key)) siguiente = (actual + 1) % pestanas.length;
+  if (["ArrowLeft", "ArrowUp"].includes(evento.key)) siguiente = (actual - 1 + pestanas.length) % pestanas.length;
+  if (evento.key === "Home") siguiente = 0;
+  if (evento.key === "End") siguiente = pestanas.length - 1;
+
+  seleccionarPestanaRegistros(pestanas[siguiente].dataset.registrosTab, true);
+}
+
+function esFilaEstadoRegistros(fila) {
+  return fila.cells.length === 1 && fila.cells[0].colSpan > 1;
+}
+
+/* Buscador local para tablas que no tenían filtro propio
+   (clientes, trabajadores y almacenes). Solo oculta filas. */
+function filtrarFilasRegistros(input) {
+  const tbody = document.getElementById(input?.dataset.filtroTabla || "");
+  if (!tbody) return;
+
+  const busqueda = textoBusquedaMaestro(input.value);
+  let visibles = 0;
+  let filasDatos = 0;
+
+  [...tbody.rows].forEach((fila) => {
+    if (esFilaEstadoRegistros(fila)) return;
+    filasDatos += 1;
+    const coincide = !busqueda || textoBusquedaMaestro(fila.textContent).includes(busqueda);
+    fila.style.display = coincide ? "" : "none";
+    if (coincide) visibles += 1;
+  });
+
+  const aviso = tbody.closest(".registros-panel")?.querySelector(".registros-panel__sin-coincidencias");
+  if (aviso) aviso.hidden = !(busqueda && filasDatos && !visibles);
+}
+
+function actualizarConteosRegistros(raiz) {
+  raiz.querySelectorAll("[data-conteo-registros]").forEach((conteo) => {
+    const tbody = document.getElementById(conteo.dataset.conteoRegistros);
+    if (!tbody) return;
+
+    const filas = [...tbody.rows];
+    const cargando = filas.length === 1 &&
+      esFilaEstadoRegistros(filas[0]) &&
+      /cargando|actualizando/i.test(filas[0].textContent);
+    const total = filas.filter((fila) => !esFilaEstadoRegistros(fila)).length;
+    const texto = cargando ? "…" : String(total);
+    const etiqueta = cargando
+      ? "Cargando registros"
+      : `${total} ${total === 1 ? "registro" : "registros"}`;
+
+    if (conteo.textContent !== texto) conteo.textContent = texto;
+    if (conteo.getAttribute("aria-label") !== etiqueta) conteo.setAttribute("aria-label", etiqueta);
+    conteo.classList.toggle("is-empty", !cargando && total === 0);
+  });
+}
+
+function vigilarTablasRegistros(raiz) {
+  observadorRegistros?.disconnect();
+
+  let programado = false;
+  const refrescar = () => {
+    programado = false;
+    if (!raiz.isConnected) {
+      observadorRegistros?.disconnect();
+      observadorRegistros = null;
+      return;
+    }
+    actualizarConteosRegistros(raiz);
+    raiz.querySelectorAll("input[data-filtro-tabla]").forEach((input) => {
+      if (input.value) filtrarFilasRegistros(input);
+    });
+  };
+
+  observadorRegistros = new MutationObserver(() => {
+    if (programado) return;
+    programado = true;
+    requestAnimationFrame(refrescar);
+  });
+
+  raiz.querySelectorAll("tbody[id]").forEach((tbody) =>
+    observadorRegistros.observe(tbody, { childList: true })
+  );
+
+  refrescar();
+}
 
 
 
@@ -1372,6 +1619,12 @@ async function guardarEntidad(event) {
         .value
         .trim(),
 
+    fecha_inicio_actividades:
+      document.getElementById("ent_fecha_inicio")?.value || "",
+
+    actividades_economicas:
+      document.getElementById("ent_actividades")?.value.trim() || "",
+
     tipo:
       tipos,
 
@@ -1452,21 +1705,43 @@ async function guardarEntidad(event) {
 
 async function guardarPuntoPartida(event) {
   event.preventDefault();
-
-  const nombre = document.getElementById("punto_partida_nombre")?.value.trim();
-  if (!nombre) return;
+  const formulario = event.currentTarget;
+  const boton = formulario.elements.namedItem("btn-guardar-punto-partida");
+  const nombre = formulario.elements.namedItem("punto_partida_nombre").value.trim();
+  const id = puntoPartidaEditandoId;
+  if (!nombre || boton.disabled) return;
+  boton.disabled = true;
 
   try {
-    const resultado = await api("/api/puntos-partida", {
-      method: "POST",
+    const resultado = await api(id ? `/api/puntos-partida/${id}` : "/api/puntos-partida", {
+      method: id ? "PUT" : "POST",
       body: JSON.stringify({ nombre }),
     });
-
+    if (!formulario.isConnected) return;
+    if (id) mostrarModulo("tabla-registros");
+    else formulario.reset();
     alert(`✅ ${resultado.mensaje}`);
-    event.target.reset();
   } catch (error) {
     alert(`❌ ${error.message}`);
+  } finally {
+    boton.disabled = false;
   }
+}
+
+function editarPuntoPartida(id) {
+  const punto = puntosPartidaCache.find((item) => item._id === id);
+  if (!punto) return alert("No se encontró el punto de partida. Actualice la tabla.");
+  mostrarModulo("entidades");
+  const formulario = document.getElementById("form-punto-partida");
+  if (!formulario) return;
+
+  puntoPartidaEditandoId = id;
+  const nombre = formulario.elements.namedItem("punto_partida_nombre");
+  nombre.value = punto.nombre;
+  formulario.elements.namedItem("btn-guardar-punto-partida").textContent = "ACTUALIZAR PUNTO DE PARTIDA";
+  formulario.elements.namedItem("btn-cancelar-punto-partida").hidden = false;
+  nombre.focus({ preventScroll: true });
+  formulario.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 
@@ -1490,17 +1765,23 @@ function renderizarPuntosPartida() {
     return;
   }
 
+  const puedeEditar = tienePermiso("ENTIDADES_CREAR") && puedeVerModulo("entidades");
+  const puedeEliminar = tienePermiso("ENTIDADES_ELIMINAR");
   tbody.innerHTML = filtrados.map((punto) => `
     <tr>
       <td data-label="Punto de partida"><strong>${esc(punto.nombre)}</strong></td>
       <td data-label="Acciones">
-        ${tienePermiso("ENTIDADES_ELIMINAR") ? `
+        ${puedeEditar ? `
+          <button type="button" class="maestro-listado__btn-action" onclick="editarPuntoPartida('${esc(punto._id)}')">Editar</button>
+        ` : ""}
+        ${puedeEliminar ? `
           <button
             type="button"
             class="maestro-listado__btn-action maestro-listado__btn-action--delete"
             onclick="eliminarPuntoPartida('${esc(punto._id)}')"
           >Eliminar</button>
-        ` : "—"}
+        ` : ""}
+        ${puedeEditar || puedeEliminar ? "" : "—"}
       </td>
     </tr>
   `).join("");
@@ -1547,10 +1828,13 @@ async function cargarAlmacenes() {
   const tabla = document.getElementById("tabla-almacenes");
   try {
     almacenesCache = await api("/api/almacenes");
+    const puedeEditar = tienePermiso("ENTIDADES_CREAR") && puedeVerModulo("entidades");
+    const puedeEliminar = tienePermiso("ENTIDADES_ELIMINAR");
     if (tabla) tabla.innerHTML = almacenesCache.length ? almacenesCache.map((almacen) => `<tr>
       <td>${esc(almacen.nombre)}</td><td>${esc(almacen.ubicacion)}</td>
-      <td>${tienePermiso("ENTIDADES_CREAR") ? `<button type="button" class="maestro-listado__btn-action" onclick="editarAlmacen('${esc(almacen._id)}')">Editar</button>` : ""}
-      ${tienePermiso("ENTIDADES_ELIMINAR") ? `<button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarAlmacen('${esc(almacen._id)}')">Eliminar</button>` : ""}</td></tr>`).join("") : '<tr><td colspan="3">No hay almacenes registrados.</td></tr>';
+      <td>${puedeEditar ? `<button type="button" class="maestro-listado__btn-action" onclick="editarAlmacen('${esc(almacen._id)}')">Editar</button>` : ""}
+      ${puedeEliminar ? `<button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarAlmacen('${esc(almacen._id)}')">Eliminar</button>` : ""}
+      ${puedeEditar || puedeEliminar ? "" : "—"}</td></tr>`).join("") : '<tr><td colspan="3">No hay almacenes registrados.</td></tr>';
   } catch (error) {
     if (tabla) tabla.innerHTML = `<tr><td colspan="3">${esc(error.message)}</td></tr>`;
   }
@@ -1558,43 +1842,51 @@ async function cargarAlmacenes() {
 
 function editarAlmacen(id) {
   const almacen = almacenesCache.find((item) => item._id === id);
-  if (!almacen) return;
-  almacenEditandoId = id;
-  document.getElementById("almacen_nombre").value = almacen.nombre;
-  document.getElementById("almacen_ubicacion").value = almacen.ubicacion;
-  document.getElementById("btn-guardar-almacen").textContent = "ACTUALIZAR ALMACÉN";
-  document.getElementById("btn-cancelar-almacen").hidden = false;
-  document.getElementById("form-almacen").scrollIntoView({ behavior: "smooth" });
-}
+  if (!almacen) return alert("No se encontró el almacén. Actualice la tabla.");
+  mostrarModulo("entidades");
+  const formulario = document.getElementById("form-almacen");
+  if (!formulario) return;
 
-function limpiarAlmacen() {
-  almacenEditandoId = null;
-  document.getElementById("form-almacen")?.reset();
-  document.getElementById("btn-guardar-almacen").textContent = "GUARDAR ALMACÉN";
-  document.getElementById("btn-cancelar-almacen").hidden = true;
+  almacenEditandoId = id;
+  const nombre = formulario.elements.namedItem("almacen_nombre");
+  nombre.value = almacen.nombre;
+  formulario.elements.namedItem("almacen_ubicacion").value = almacen.ubicacion;
+  formulario.elements.namedItem("btn-guardar-almacen").textContent = "ACTUALIZAR ALMACÉN";
+  formulario.elements.namedItem("btn-cancelar-almacen").hidden = false;
+  nombre.focus({ preventScroll: true });
+  formulario.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function guardarAlmacen(event) {
   event.preventDefault();
+  const formulario = event.currentTarget;
+  const boton = formulario.elements.namedItem("btn-guardar-almacen");
+  if (boton.disabled) return;
+  const id = almacenEditandoId;
   const datos = {
-    nombre: document.getElementById("almacen_nombre").value.trim(),
-    ubicacion: document.getElementById("almacen_ubicacion").value.trim(),
+    nombre: formulario.elements.namedItem("almacen_nombre").value.trim(),
+    ubicacion: formulario.elements.namedItem("almacen_ubicacion").value.trim(),
   };
+  boton.disabled = true;
   try {
-    const resultado = await api(almacenEditandoId ? `/api/almacenes/${almacenEditandoId}` : "/api/almacenes", {
-      method: almacenEditandoId ? "PUT" : "POST", body: JSON.stringify(datos),
+    const resultado = await api(id ? `/api/almacenes/${id}` : "/api/almacenes", {
+      method: id ? "PUT" : "POST", body: JSON.stringify(datos),
     });
-    limpiarAlmacen();
-    await cargarAlmacenes();
+    if (!formulario.isConnected) return;
+    if (id) mostrarModulo("tabla-registros");
+    else formulario.reset();
     alert(`✅ ${resultado.mensaje}`);
-  } catch (error) { alert(`❌ ${error.message}`); }
+  } catch (error) {
+    alert(`❌ ${error.message}`);
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 async function eliminarAlmacen(id) {
   if (!confirm("¿Eliminar este almacén?")) return;
   try {
     await api(`/api/almacenes/${id}`, { method: "DELETE" });
-    if (almacenEditandoId === id) limpiarAlmacen();
     await cargarAlmacenes();
   } catch (error) { alert(`❌ ${error.message}`); }
 }

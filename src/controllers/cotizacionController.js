@@ -106,9 +106,37 @@ function redondear(valor) {
 
 function calcularValores(valores = {}) {
 
+    // Subtotal escrito por el vendedor (sin percnote). En cotizaciones
+    // anteriores a este campo, `subtotal` ya era el valor base.
+    const subtotalClienteBase =
+        Math.max(
+            0,
+            convertirNumero(
+                valores.cliente?.subtotal_base ??
+                valores.cliente?.subtotal
+            )
+        );
+
+    // Percnote: monto opcional en soles (entero) que se carga al cliente
+    // sobre el subtotal base, antes del IGV.
+    const percnoteActivo =
+        valores.percnote?.activo === true ||
+        valores.percnote?.activo === "true";
+
+    const percnoteMonto =
+        percnoteActivo
+            ? Math.max(
+                0,
+                Math.round(
+                    convertirNumero(valores.percnote?.monto)
+                )
+              )
+            : 0;
+
     const subtotalCliente =
-        convertirNumero(
-            valores.cliente?.subtotal
+        redondear(
+            subtotalClienteBase +
+            percnoteMonto
         );
 
 
@@ -238,8 +266,20 @@ function calcularValores(valores = {}) {
 
     return {
 
+        percnote: {
+            activo: percnoteActivo && percnoteMonto > 0,
+            monto: percnoteMonto
+        },
+
+
         cliente: {
 
+            subtotal_base:
+                redondear(
+                    subtotalClienteBase
+                ),
+
+            // Subtotal final de venta (base + percnote).
             subtotal:
                 redondear(
                     subtotalCliente

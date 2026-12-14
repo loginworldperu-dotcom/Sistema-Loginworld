@@ -13,7 +13,8 @@
     "start": "node server.js",
     "users:create": "node scripts/crearUsuariosIniciales.js",
     "user:promote-developer": "node scripts/promoverDeveloperPrincipal.js",
-    "catalog:ubigeos": "node scripts/generarCatalogoUbigeos.js",
+    "entities:fill-activities": "node scripts/completarActividadesEntidades.js",
+    "catalog:ubigeos":"node scripts/generarCatalogoUbigeos.js",
     "generate:invoice-demo": "node scripts/generarFacturaDemo.js",
     "generate:guide-demo": "node scripts/generarGuiaTransportistaDemo.js"
   },

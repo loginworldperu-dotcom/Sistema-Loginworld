@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const nubefactSchema = require("./nubefactSchema");
+const { ESTADOS_GRE_VIGENTES } = require("../services/guiaRemisionService");
 
 const texto = (valorPredeterminado = "") => ({
   type: String,
@@ -49,11 +50,13 @@ const remitenteSchema = new mongoose.Schema(
       enum: ["REGISTRADA"],
       default: "REGISTRADA",
     },
+    // Obligatorio en el flujo por operación (lo valida el controlador);
+    // opcional en las guías manuales, donde se informa como relacionado.
     numero: {
       type: String,
-      required: true,
       uppercase: true,
       trim: true,
+      default: "",
     },
     fecha_emision: fecha(),
     motivo_traslado: texto("IMPORTACION"),
@@ -242,22 +245,32 @@ const transportistaSchema = new mongoose.Schema(
   { _id: false }
 );
 
+function esDeServicio() {
+  return this.origen !== "MANUAL";
+}
+
 const guiaRemisionSchema = new mongoose.Schema(
   {
+    // SERVICIO: guía vinculada a una operación. MANUAL: ingresada a mano.
+    origen: {
+      type: String,
+      enum: ["SERVICIO", "MANUAL"],
+      default: "SERVICIO",
+      index: true,
+    },
     operacion: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Operacion",
-      required: true,
-      unique: true,
-      index: true,
+      required: esDeServicio,
     },
     cotizacion: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Cotizacion",
-      required: true,
+      required: esDeServicio,
     },
     numero_orden_servicio: texto(),
     numero_cotizacion: texto(),
+    huella_traslado: { type: String, select: false },
     remitente: {
       type: remitenteSchema,
       required: true,
@@ -273,9 +286,26 @@ const guiaRemisionSchema = new mongoose.Schema(
   }
 );
 
+// Una guía por operación; parcial para admitir varias guías manuales.
+guiaRemisionSchema.index(
+  { operacion: 1 },
+  { unique: true, partialFilterExpression: { operacion: { $type: "objectId" } } }
+);
+
 guiaRemisionSchema.index(
   { "transportista.numero": 1 },
   { unique: true, sparse: true }
+);
+
+guiaRemisionSchema.index(
+  { huella_traslado: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      huella_traslado: { $type: "string" },
+      "transportista.estado": { $in: ESTADOS_GRE_VIGENTES },
+    },
+  }
 );
 
 guiaRemisionSchema.plugin(require("./plugins/protegerHistorial"));

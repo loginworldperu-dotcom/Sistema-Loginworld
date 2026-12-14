@@ -115,6 +115,14 @@ function cerrarOpcionesSolicitantesCotizacion() {
 }
 
 
+// El DNI del solicitante solo se muestra cuando está registrado.
+function actualizarDniSolicitanteCotizacion() {
+  const grupo = document.getElementById("cot_solicitante_dni_grupo");
+  const dni = document.getElementById("cot_solicitante_dni");
+  if (grupo) grupo.hidden = !String(dni?.value || "").trim();
+}
+
+
 function limpiarSolicitanteCotizacion() {
   [
     "cot_solicitante",
@@ -127,6 +135,7 @@ function limpiarSolicitanteCotizacion() {
     if (campo) campo.value = "";
   });
 
+  actualizarDniSolicitanteCotizacion();
   cerrarOpcionesSolicitantesCotizacion();
 }
 
@@ -311,6 +320,8 @@ function aplicarDatosSolicitanteCotizacion(solicitante) {
     const campo = document.getElementById(id);
     if (campo) campo.value = valor;
   });
+
+  actualizarDniSolicitanteCotizacion();
 }
 
 
@@ -450,6 +461,7 @@ function conectarBuscadorSolicitanteCotizacion() {
           const campo = document.getElementById(id);
           if (campo) campo.value = "";
         });
+        actualizarDniSolicitanteCotizacion();
       }
 
       renderizarOpcionesSolicitantesCotizacion(
@@ -884,7 +896,9 @@ function actualizarCondicionPagoCotizacion() {
   const diasCredito = document.getElementById("cot_credito");
   const esCredito = condicion?.value === "CREDITO";
 
-  if (grupoCredito) grupoCredito.hidden = !esCredito;
+  // La condición de pago no se edita desde Cotizaciones: los días de crédito
+  // se conservan (al editar una cotización antigua) pero no se muestran.
+  if (grupoCredito) grupoCredito.hidden = true;
 
   if (diasCredito) {
     diasCredito.required = esCredito;
@@ -964,19 +978,11 @@ function sincronizarClienteCotizacion() {
     );
 
 
+  // Toda cotización queda en Contado por defecto; ya no se copia la
+  // condición de crédito registrada en la ficha del cliente.
   const condicionPago = document.getElementById("cot_condicion_pago");
-  const condicionCliente = condicionPagoRegistrada(cliente);
-
-  if (condicionPago) condicionPago.value = condicionCliente;
-
-  if (inputCredito && condicionCliente === "CREDITO") {
-
-    inputCredito.value =
-      Number(
-        cliente.dias_credito || 0
-      );
-
-  }
+  if (condicionPago) condicionPago.value = "CONTADO";
+  if (inputCredito) inputCredito.value = "";
 
   actualizarCondicionPagoCotizacion();
 

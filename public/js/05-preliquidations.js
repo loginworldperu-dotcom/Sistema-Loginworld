@@ -8,6 +8,11 @@ let lecturaOperativaContexto = null;
 // Proveedores del servicio con su costo base: [{ referencia, razon_social, documento, unidades, costo_base }].
 let proveedoresPreliquidacion = [];
 let proveedorPrincipalPreliquidacion = "";
+// Conceptos sugeridos en el desplegable de ajustes económicos (se puede escribir otro).
+const CONCEPTOS_AJUSTE_PRELIQUIDACION = [
+  "Montacargas", "Cuadrilla", "Peajes", "Impresiones", "Precintos", "Stocka",
+  "Resguardo", "Pernocte", "Cochera", "Stand by", "Movilidad",
+];
 
 function idProveedorPreliquidacion(valor) {
   return String(valor?._id || valor || "");
@@ -188,6 +193,9 @@ function renderPreliquidacion(area) {
                 </thead>
                 <tbody id="pre_ajustes_body"></tbody>
               </table>
+              <datalist id="pre_conceptos_ajuste">
+                ${CONCEPTOS_AJUSTE_PRELIQUIDACION.map((concepto) => `<option value="${esc(concepto)}"></option>`).join("")}
+              </datalist>
             </div>
 
             <button
@@ -371,7 +379,10 @@ function filaAjustePreliquidacionHtml(ajuste = {}) {
           type="text"
           class="pre-ajuste-concepto maestro-form__input"
           value="${esc(ajuste.concepto || "")}"
-          placeholder="Ej. Horas extras"
+          list="pre_conceptos_ajuste"
+          autocomplete="off"
+          placeholder="Seleccione o escriba un concepto"
+          aria-label="Concepto del ajuste"
         >
         <input
           type="text"
@@ -741,7 +752,10 @@ function abrirLecturaOperativaPreliquidacion(origen = "formulario") {
   lecturaOperativaContexto = { origen, preliquidacion };
   document.getElementById("pre-operativo-contenido").innerHTML = contenidoOperativoPreliquidacion(operacion);
   document.getElementById("pre-operativo-error").textContent = "";
-  const requiere = Boolean(operacion.incidencias?.length || String(operacion.observaciones || "").trim());
+  // El servidor decide si la lectura es obligatoria (ignora notas vacías o de relleno).
+  const requiere = preliquidacion?.lectura_operativa
+    ? Boolean(preliquidacion.lectura_operativa.requerida)
+    : Boolean(operacion.incidencias?.length || String(operacion.observaciones || "").trim());
   const puedeConfirmar = Boolean(preliquidacion?.acciones?.presentar || preliquidacion?.acciones?.aprobar);
   const confirmar = document.getElementById("pre-operativo-confirmar");
   confirmar.hidden = !preliquidacion?._id || !requiere || !puedeConfirmar || Boolean(preliquidacion?.lectura_operativa?.confirmada);

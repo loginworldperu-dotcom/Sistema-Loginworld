@@ -111,7 +111,7 @@ No hay un endpoint de gestión de cuentas de usuario en el mapa de rutas, aunque
 - `Conductor`: datos del conductor, documento único, licencia y proveedor opcional.
 - `Unidad`: vehículo con placa única, carreta, tipo, marca/modelo, registro MTC, GPS y proveedor opcional.
 - `PuntoPartida`: lista de nombres de puntos de partida, con nombre único.
-- Consulta de RUC: el servidor valida el dígito verificador y normaliza la respuesta de un proveedor HTTP configurable. La URL por defecto apunta a OpenRUC; no es un acceso directo garantizado al servicio oficial de SUNAT.
+- Consulta de RUC: el servidor valida el dígito verificador y consulta según el prefijo. Los RUC `10` y `20` se consultan en ConsultadeRUC.pe (requiere token) y autocompletan razón social, dirección, fecha de inicio y actividades económicas cuando el proveedor las informa. Para otros prefijos, los datos se ingresan manualmente.
 
 ### 5.3 Cotizaciones
 
@@ -144,6 +144,8 @@ La trazabilidad registra hitos de vacío, recojo/descarga en puerto o cliente y 
 
 La GRE Transportista tiene estados `BORRADOR`, `ENVIANDO`, `ACEPTADA`, `OBSERVADA`, `RECHAZADA`, `ERROR` (y legado `SIMULADA`). El PDF puede incorporar QR. La actualización de los datos de la GRE Remitente sincroniza algunos datos de la transportista aún no bloqueados por envío. Al enviarla, SUNAT devuelve un ticket: se consulta por separado hasta obtener CDR/resultado.
 
+**GRE Transportista manual.** La pestaña "GRE Transportista manual" del módulo de guías permite registrar una guía sin operación (`origen: "MANUAL"`, sin `operacion` ni `cotizacion`), con formulario a la izquierda y vista previa en formato LoginWorld a la derecha. Usa la misma serie/correlativo de la GRE Transportista, se envía por Nubefact o SUNAT directo desde la misma tabla y genera el mismo PDF. El número de GRE Remitente es opcional en el modo manual (el canal SUNAT directo sí lo exige al generar el XML). Validación y armado en `src/services/documentoManualService.js`.
+
 ### 5.6 Preliquidación
 
 Una operación finalizada puede generar una preliquidación; solo se permite una por operación. Guarda snapshot de cliente/proveedor, bases de venta/costo, incidencias y ajustes. Cada ajuste es cargo o descuento y puede afectar al cliente, al proveedor o a ambos. El hook `pre-validate` calcula importes, venta final, costo final, utilidad y porcentaje de margen.
@@ -157,6 +159,8 @@ Estados: `BORRADOR`, `PENDIENTE`, `OBSERVADA`, `APROBADA`. Al aprobar se guardan
 La factura se crea desde una preliquidación aprobada con GRE Remitente y Transportista registradas. El subtotal parte de `venta_final`; se calcula IGV (18%), total y monto en letras. La detracción usa código de servicio `027`, porcentaje por defecto 4% y calcula sobre el mayor entre el total y el valor referencial, con redondeo a unidad monetaria. La condición contado/crédito y vencimiento se derivan de los días de crédito de la cotización/cliente.
 
 La serie viene de `SUNAT_FACTURA_SERIE` (por defecto `F001`) y el correlativo se guarda en `correlativos`. Estados: `BORRADOR`, `ENVIANDO`, `ACEPTADA`, `OBSERVADA`, `RECHAZADA`, `ERROR` y legado `SIMULADA`. No se permite modificar cuando está `ENVIANDO`, `ACEPTADA` u `OBSERVADA`. Se genera PDF y XML; el XML previo al envío es un borrador sin firma. Tras envío se conserva el XML firmado, hash SHA-256 y CDR comprimida.
+
+**Factura manual.** La pestaña "Factura manual" de Facturación crea facturas sin preliquidación (`origen: "MANUAL"`, sin `preliquidacion`, `operacion` ni `cotizacion`): el usuario ingresa cliente, fecha, forma de pago, una línea de servicio (cantidad × valor unitario sin IGV), referencias opcionales y detracción, y ve la vista previa en formato LoginWorld mientras escribe. Usa la misma serie/correlativo y los mismos canales de envío; su acuerdo de cobro es el predeterminado (sin pagos parciales) y aparece en cobranzas y en el reporte de crédito. Los índices únicos de `preliquidacion` y `operacion` (en facturas) y de `operacion` (en guías) son parciales; `src/app.js` ejecuta `syncIndexes()` al conectar para migrar los índices antiguos.
 
 ### 5.8 Inicio, BI y crédito
 
@@ -183,6 +187,7 @@ Todas las rutas de esta lista están montadas debajo de `/api`. Salvo `POST /log
 | Unidades | `POST /unidades`, `GET /unidades`, `GET /unidades/:id`, `PUT /unidades/:id`, `DELETE /unidades/:id` | `UNIDADES_GESTIONAR` / `UNIDADES_VER`; alta también admite cotizaciones |
 | Cotizaciones | `POST /cotizaciones`, `GET /cotizaciones`, `GET /cotizaciones/:id`, `PUT /cotizaciones/:id`, `DELETE /cotizaciones/:id` | `COTIZACIONES_GESTIONAR`, `COTIZACIONES_VER`, `COTIZACIONES_ELIMINAR` |
 | Operaciones | `POST /operaciones`, `GET /operaciones`, `GET /operaciones/:id`, `PUT /operaciones/:id`, `PUT /operaciones/:id/finalizar`, `PUT /operaciones/:id/cerrar` | `OPERACIONES_GESTIONAR` / `OPERACIONES_VER` |
+| Documentos manuales | `GET /documentos-manuales/emisor`, `POST /facturas/manual`, `PUT /facturas/manual/:id`, `POST /guias-remision/manual`, `PUT /guias-remision/manual/:id`, `GET /guias-remision?origen=MANUAL` | `FACTURACION_GESTIONAR` / `GUIAS_GESTIONAR` |
 | Guías | `GET /guias-remision/operaciones`, `GET /guias-remision`, `POST /guias-remision/remitente`, `POST /guias-remision/transportista`, `GET /guias-remision/:id/pdf`, `GET /guias-remision/:id/xml`, `POST /guias-remision/:id/sunat/enviar`, `GET /guias-remision/:id/sunat/estado`, `GET /guias-remision/:id/sunat/cdr` | `GUIAS_VER` / `GUIAS_GESTIONAR` |
 | Preliquidaciones | `GET /preliquidaciones/operaciones-disponibles`, `POST /preliquidaciones`, `GET /preliquidaciones`, `GET /preliquidaciones/:id`, `PUT /preliquidaciones/:id` | `PRELIQUIDACIONES_VER` / `PRELIQUIDACIONES_GESTIONAR` |
 | Facturas | `GET /facturas/preliquidaciones-disponibles`, `POST /facturas`, `PUT /facturas/:id`, `GET /facturas`, `GET /facturas/:id`, `GET /facturas/:id/pdf`, `GET /facturas/:id/xml`, `POST /facturas/:id/sunat/enviar`, `GET /facturas/:id/sunat/cdr` | `FACTURACION_VER` / `FACTURACION_GESTIONAR` |
@@ -202,7 +207,7 @@ Variables leídas por el sistema (sin valores):
 - SUNAT común: `SUNAT_HABILITADO`, `SUNAT_MODO` (`beta` o `produccion`), `SUNAT_CERTIFICADO_PFX`, `SUNAT_CERTIFICADO_CLAVE`, `SUNAT_SOL_USUARIO`, `SUNAT_SOL_CLAVE`.
 - Factura: `SUNAT_FACTURA_SERIE`, `SUNAT_FACTURA_ENDPOINT`.
 - GRE: `SUNAT_GRE_TRANSPORTISTA_SERIE`, `SUNAT_GRE_CLIENT_ID`, `SUNAT_GRE_CLIENT_SECRET`, `SUNAT_GRE_TOKEN_ENDPOINT`, `SUNAT_GRE_API_BASE`.
-- Consulta de RUC: `SUNAT_RUC_API_URL`, `SUNAT_RUC_API_TOKEN`.
+- Consulta de RUC `10` y `20`: `SUNAT_RUC_API_URL`, `SUNAT_RUC_API_TOKEN`.
 - Provisionamiento de cuentas: `JEFE_OPERACIONES_NOMBRE`, `JEFE_OPERACIONES_EMAIL`, `JEFE_OPERACIONES_PASSWORD`, `VENDEDOR_NOMBRE`, `VENDEDOR_EMAIL`, `VENDEDOR_PASSWORD`.
 
 `SUNAT_CERTIFICADO_PFX` puede ser ruta absoluta o relativa al directorio de ejecución. El `.env`, PFX/P12 y llaves están excluidos de Git por `.gitignore`. El archivo `.env.sunat.example` contiene los nombres de las variables de SUNAT sin credenciales reales; la guía de configuración está en `docs/SUNAT.md`.

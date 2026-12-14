@@ -34,6 +34,15 @@ async function conectarBaseDatos() {
                 // varios registros sin DNI, manteniendo DNI único por cliente.
                 const Solicitante = require("./models/solicitanteModel");
                 await Solicitante.syncIndexes();
+                // Facturas y guías pasan a índices únicos parciales por
+                // preliquidación/operación para admitir documentos manuales.
+                for (const modelo of ["facturaModel", "guiaRemisionModel", "documentoSunatModel"]) {
+                    try {
+                        await require(`./models/${modelo}`).syncIndexes();
+                    } catch (error) {
+                        console.warn(`No se pudieron sincronizar los índices de ${modelo}:`, error.message);
+                    }
+                }
                 console.log("✅ Conectado a MongoDB Atlas");
                 return mongoose.connection;
             })
@@ -57,6 +66,20 @@ app.use("/api/facturas/:id/cobros", express.json({ limit: "8mb" }));
 app.use("/api/facturas/:id/cobros", (error, _req, res, next) => {
     if (error.type === "entity.too.large") return res.status(413).json({ mensaje: "El sustento debe pesar como máximo 5 MB." });
     if (error.type === "entity.parse.failed") return res.status(400).json({ mensaje: "Los datos del cobro no son válidos." });
+    return next(error);
+});
+// Guías y facturas emitidas en SUNAT: PDF (5 MB) + XML (2 MB) en base64.
+app.use("/api/servicios/:id/documentos-sunat", express.json({ limit: "12mb" }));
+app.use("/api/servicios/:id/documentos-sunat", (error, _req, res, next) => {
+    if (error.type === "entity.too.large") return res.status(413).json({ mensaje: "El PDF debe pesar como máximo 5 MB y el XML 2 MB." });
+    if (error.type === "entity.parse.failed") return res.status(400).json({ mensaje: "Los datos del documento no son válidos." });
+    return next(error);
+});
+// Cargos y evidencia del expediente: un archivo de hasta 10 MB por solicitud, en base64.
+app.use("/api/servicios/:id/archivos", express.json({ limit: "15mb" }));
+app.use("/api/servicios/:id/archivos", (error, _req, res, next) => {
+    if (error.type === "entity.too.large") return res.status(413).json({ mensaje: "Cada archivo debe pesar como máximo 10 MB." });
+    if (error.type === "entity.parse.failed") return res.status(400).json({ mensaje: "Los datos del archivo no son válidos." });
     return next(error);
 });
 app.use(express.json());

@@ -73,3 +73,53 @@ test("el expediente conserva todos los bloques registrados en la operación", ()
   assert.equal(operacion.trazabilidad.puerto_recojo_h_cita, "10:00");
   assert.equal(operacion.trayecto.punto_final, "Lima");
 });
+
+test("el expediente separa cotización, guía de transportista y factura respetando permisos", () => {
+  const cotizacion = {
+    _id: "cot-1", numero_cotizacion: "COT-1", numero_orden_servicio: "LWD0001", estado: "ACEPTADA",
+    cliente: { razon_social: "CLIENTE SAC", documento: "20111111111" },
+    proveedor_sugerido: { razon_social: "PROVEEDOR SAC" },
+    servicio: { tipo_carga: "CONTENEDOR", contenedores: [{ tamano: "40_FT", modelo: "HIGH_CUBE", cantidad: 2 }] },
+    ruta: { punto_inicio: "Callao", punto_final: "Lurín" },
+    valores: { cliente: { subtotal: 1000, igv: 180, total: 1180 }, proveedor: { total: 800 }, margen_monto: 322, margen_porcentaje: 27.3 },
+  };
+  const guias = [
+    { _id: "g-1", remitente: { numero: "EG01-1" }, transportista: { numero: "V001-15", estado: "ACEPTADA", vehiculo: { placa_principal: "ABC123" }, conductor: { nombres: "JUAN", apellidos: "PÉREZ" }, nubefact: { enviado_en: new Date(), codigo: "0", descripcion: "Aceptada" }, estado: "ACEPTADA" } },
+    { _id: "g-2", remitente: { numero: "EG01-2" }, transportista: null },
+  ];
+  const facturas = [{ _id: "f-1", numero: "F001-20", estado: "ACEPTADA", comprobante: { forma_pago: "CREDITO", dias_credito: 30 }, totales: { subtotal: 1000, igv: 180, total: 1180 }, detraccion: { aplica: true, porcentaje: 4, monto: 47 } }];
+
+  const completo = _internals.seccionesParaExpediente({ cotizacion, guias, facturas }, { verGuias: true, verFacturas: true, verValores: true, verCostos: true });
+  assert.equal(completo.cotizacion.numero_cotizacion, "COT-1");
+  assert.equal(completo.cotizacion.valores.cliente.total, 1180);
+  assert.equal(completo.cotizacion.valores.proveedor.total, 800);
+  assert.equal(completo.guias_transportista.total, 1);
+  assert.equal(completo.guias_transportista.registros[0].numero, "V001-15");
+  assert.equal(completo.guias_transportista.registros[0].guia_remitente, "EG01-1");
+  assert.equal(completo.guias_transportista.registros[0].conductor.nombre, "JUAN PÉREZ");
+  assert.equal(completo.guias_transportista.registros[0].respuesta.canal, "NUBEFACT");
+  assert.equal(completo.facturas.registros[0].totales.total, 1180);
+  assert.equal(completo.facturas.registros[0].detraccion.monto, 47);
+
+  const operaciones = _internals.seccionesParaExpediente({ cotizacion, guias, facturas }, { verGuias: true });
+  assert.equal(operaciones.cotizacion.valores, null);
+  assert.equal(operaciones.cotizacion.proveedor_sugerido, "");
+  assert.equal(operaciones.facturas.permitido, false);
+  assert.equal(operaciones.facturas.total, 1);
+  assert.deepEqual(operaciones.facturas.registros, []);
+
+  facturas[0].referencias = { guia_remision_transportista: "V001-15" };
+  const finanzas = _internals.seccionesParaExpediente({ cotizacion, guias, facturas }, { verFacturas: true, verValores: true });
+  assert.equal(finanzas.guias_transportista.permitido, false);
+  assert.equal(finanzas.guias_transportista.total, 0);
+  assert.equal(finanzas.facturas.registros[0].referencias.guia_remision_transportista, "");
+  assert.equal(finanzas.cotizacion.valores.cliente.total, 1180);
+  assert.equal(finanzas.cotizacion.valores.proveedor, undefined);
+  assert.deepEqual(finanzas.guias_transportista.registros, []);
+});
+
+test("solo ADMIN, DEVELOPER y JEFE_OPERACIONES visualizan la guía de transportista", () => {
+  const puede = rol => _internals.puedeVerGuiaTransportista({ usuario: { rol } });
+  for (const rol of ["ADMIN", "DEVELOPER", "JEFE_OPERACIONES"]) assert.equal(puede(rol), true, rol);
+  for (const rol of ["OPERACIONES", "VENDEDOR", "FINANZAS", "", undefined]) assert.equal(puede(rol), false, String(rol));
+});

@@ -476,8 +476,33 @@ tipo_carga: {
             // CLIENTE
             // -----------------------------
 
+            // -----------------------------
+            // PERCNOTE AL CLIENTE (opcional, soles enteros)
+            // -----------------------------
+
+            percnote: {
+                activo: { type: Boolean, default: false },
+                monto: {
+                    type: Number,
+                    min: 0,
+                    default: 0,
+                    validate: {
+                        validator: Number.isInteger,
+                        message: "El percnote debe ser un monto entero en soles."
+                    }
+                }
+            },
+
             cliente: {
 
+                // Subtotal ingresado, antes del percnote.
+                subtotal_base: {
+                    type: Number,
+                    min: 0,
+                    default: null
+                },
+
+                // Subtotal de venta final (base + percnote).
                 subtotal: {
                     type: Number,
                     min: 0,

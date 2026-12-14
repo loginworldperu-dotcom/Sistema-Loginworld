@@ -79,9 +79,7 @@ async function guardarTrabajador(event) {
 // REGISTRO DE SOLICITANTES VINCULADOS A CLIENTES
 // ================================================================
 
-async function cargarClientesSolicitanteFormulario(
-  valorSeleccionado = ""
-) {
+async function cargarClientesSolicitanteFormulario() {
   const selector =
     document.getElementById("sol_cliente");
 
@@ -92,8 +90,7 @@ async function cargarClientesSolicitanteFormulario(
       "/api/entidades?tipo=CLIENTE"
     );
 
-    const valorFinal =
-      valorSeleccionado || selector.value;
+    const valorFinal = selector.value;
 
     selector.innerHTML = `
       <option value="">Seleccione una razón social</option>
@@ -191,6 +188,8 @@ function renderFilasSolicitantes(solicitantes) {
     return;
   }
 
+  const puedeGestionar = tienePermiso("SOLICITANTES_GESTIONAR");
+  const puedeEditar = puedeGestionar && puedeVerModulo("entidades");
   tabla.innerHTML = solicitantes
     .map((solicitante) => {
       const cliente = solicitante.cliente || {};
@@ -208,22 +207,18 @@ function renderFilasSolicitantes(solicitantes) {
           <td>${esc(solicitante.telefono)}</td>
           <td>${esc(solicitante.correo)}</td>
           <td class="acciones-tabla">
-            <button
+            ${puedeEditar ? `<button
               type="button"
-              class="btn-editar"
+              class="maestro-listado__btn-action"
               title="Editar solicitante"
               onclick="editarSolicitante('${esc(solicitante._id)}')"
-            >
-              ✏️
-            </button>
-            <button
+            >Editar</button>` : ""}
+            ${puedeGestionar ? `<button
               type="button"
-              class="btn-eliminar"
+              class="maestro-listado__btn-action maestro-listado__btn-action--delete"
               title="Eliminar solicitante"
               onclick="eliminarSolicitante('${esc(solicitante._id)}')"
-            >
-              🗑
-            </button>
+            >Eliminar</button>` : "—"}
           </td>
         </tr>
       `;
@@ -293,20 +288,22 @@ function filtrarTablaSolicitantes() {
 
 
 async function editarSolicitante(id) {
+  const tabla = document.getElementById("tabla-solicitantes");
   try {
     const solicitante = await api(
       `/api/solicitantes/${id}`
     );
 
-    mostrarModulo("entidades");
+    if (!tabla?.isConnected) return;
+    const carga = mostrarModulo("entidades");
+    const formulario = document.getElementById("form-solicitante");
+    if (!formulario) return;
     solicitanteEditandoId = solicitante._id;
 
     const clienteId =
       solicitante.cliente?._id ||
       solicitante.cliente ||
       "";
-
-    await cargarClientesSolicitanteFormulario(clienteId);
 
     document.getElementById("sol_nombre").value =
       solicitante.nombre || "";
@@ -324,6 +321,9 @@ async function editarSolicitante(id) {
       boton.textContent = "ACTUALIZAR SOLICITANTE";
     }
 
+    await carga;
+    if (!formulario.isConnected) return;
+    document.getElementById("sol_cliente").value = clienteId;
     document
       .getElementById("registro-solicitante")
       ?.scrollIntoView({
@@ -361,10 +361,208 @@ async function eliminarSolicitante(id) {
 
 // TABLA ENTIDADES
 
+// Ventas solo puede editar las entidades que registró (el servidor lo exige).
+function puedeEditarEntidad(entidad) {
+  if (!tienePermiso("ENTIDADES_CREAR")) return false;
+  if (usuarioActual?.rol !== "VENDEDOR") return true;
+  return String(entidad.creado_por || "") === String(usuarioActual?.id || "");
+}
+
 function accionesEntidad(entidad) {
-  return tienePermiso("ENTIDADES_ELIMINAR")
-    ? `<button class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarEntidad('${esc(entidad._id)}')">Eliminar</button>`
+  const botones = [
+    puedeEditarEntidad(entidad)
+      ? `<button type="button" class="maestro-listado__btn-action" onclick="abrirEdicionEntidad('${esc(entidad._id)}')">Editar</button>`
+      : "",
+    tienePermiso("ENTIDADES_ELIMINAR")
+      ? `<button type="button" class="maestro-listado__btn-action maestro-listado__btn-action--delete" onclick="eliminarEntidad('${esc(entidad._id)}')">Eliminar</button>`
+      : "",
+  ].filter(Boolean);
+
+  return botones.length
+    ? `<div class="maestro-listado__acciones">${botones.join("")}</div>`
     : "—";
+}
+
+
+// EDICIÓN DE ENTIDADES (diálogo)
+
+function obtenerDialogoEdicionEntidad() {
+  let dialogo = document.getElementById("dialogo-editar-entidad");
+  if (dialogo) return dialogo;
+
+  dialogo = document.createElement("dialog");
+  dialogo.id = "dialogo-editar-entidad";
+  dialogo.className = "entidad-editor";
+  dialogo.setAttribute("aria-labelledby", "edit_ent_titulo");
+  dialogo.innerHTML = `
+    <form class="entidad-editor__form" onsubmit="guardarEdicionEntidad(event)">
+      <header class="entidad-editor__header">
+        <div>
+          <span class="eyebrow">EDITAR REGISTRO</span>
+          <h3 id="edit_ent_titulo" class="entidad-editor__titulo">Entidad</h3>
+        </div>
+        <button type="button" class="entidad-editor__cerrar" aria-label="Cerrar" onclick="cerrarEdicionEntidad()">×</button>
+      </header>
+
+      <div class="entidad-editor__cuerpo">
+        <label class="maestro-filtros__campo">
+          <span class="maestro-filtros__label">RUC</span>
+          <input id="edit_ent_doc" class="maestro-filtros__control" maxlength="11" minlength="11"
+            inputmode="numeric" pattern="\\d{11}" required
+            oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        </label>
+        <label class="maestro-filtros__campo">
+          <span class="maestro-filtros__label">Fecha de inicio de actividades</span>
+          <input id="edit_ent_fecha_inicio" type="date" class="maestro-filtros__control">
+        </label>
+        <label class="maestro-filtros__campo entidad-editor__ancho">
+          <span class="maestro-filtros__label">Razón social</span>
+          <input id="edit_ent_nombre" class="maestro-filtros__control" required>
+        </label>
+        <label class="maestro-filtros__campo entidad-editor__ancho">
+          <span class="maestro-filtros__label">Dirección fiscal</span>
+          <input id="edit_ent_direccion" class="maestro-filtros__control">
+        </label>
+        <label class="maestro-filtros__campo entidad-editor__ancho">
+          <span class="maestro-filtros__label">Actividad(es) económica(s)</span>
+          <textarea id="edit_ent_actividades" class="maestro-filtros__control entidad-editor__textarea" rows="3"
+            placeholder="Principal - TRANSPORTE DE CARGA POR CARRETERA"></textarea>
+        </label>
+
+        <fieldset class="entidad-editor__tipos entidad-editor__ancho">
+          <legend class="maestro-filtros__label">Tipo de entidad</legend>
+          <label><input type="checkbox" name="edit_ent_tipo" value="CLIENTE" onchange="actualizarCondicionEdicionEntidad()"> Cliente</label>
+          <label><input type="checkbox" name="edit_ent_tipo" value="PROVEEDOR"> Proveedor</label>
+          <label data-solo-no-vendedor><input type="checkbox" name="edit_ent_tipo" value="SUBPROVEEDOR"> Subproveedor</label>
+        </fieldset>
+
+        <label class="maestro-filtros__campo" data-solo-cliente>
+          <span class="maestro-filtros__label">Condición de pago</span>
+          <select id="edit_ent_condicion" class="maestro-filtros__control" onchange="actualizarCondicionEdicionEntidad()">
+            <option value="CONTADO">Contado</option>
+            <option value="CREDITO">Crédito</option>
+          </select>
+        </label>
+        <label class="maestro-filtros__campo" data-solo-credito>
+          <span class="maestro-filtros__label">Días de crédito</span>
+          <input id="edit_ent_credito" type="number" min="1" step="1" class="maestro-filtros__control">
+        </label>
+        <label class="maestro-filtros__campo entidad-editor__ancho">
+          <span class="maestro-filtros__label">Cuenta de detracción</span>
+          <input id="edit_ent_detraccion" class="maestro-filtros__control">
+        </label>
+      </div>
+
+      <footer class="entidad-editor__pie">
+        <button type="button" class="maestro-listado__btn-refresh" onclick="cerrarEdicionEntidad()">Cancelar</button>
+        <button type="submit" id="edit_ent_guardar" class="entidad-editor__guardar">Guardar cambios</button>
+      </footer>
+    </form>`;
+
+  // Cerrar al hacer clic fuera del panel.
+  dialogo.addEventListener("click", (evento) => {
+    if (evento.target === dialogo) cerrarEdicionEntidad();
+  });
+  document.body.appendChild(dialogo);
+  return dialogo;
+}
+
+function actualizarCondicionEdicionEntidad() {
+  const dialogo = document.getElementById("dialogo-editar-entidad");
+  if (!dialogo) return;
+
+  const esCliente = dialogo.querySelector('input[name="edit_ent_tipo"][value="CLIENTE"]').checked;
+  const esCredito = document.getElementById("edit_ent_condicion").value === "CREDITO";
+  dialogo.querySelector("[data-solo-cliente]").hidden = !esCliente;
+  dialogo.querySelector("[data-solo-credito]").hidden = !(esCliente && esCredito);
+  document.getElementById("edit_ent_credito").required = esCliente && esCredito;
+}
+
+function abrirEdicionEntidad(id) {
+  const entidad = [...proveedoresCache, ...entidadesCache].find((item) => item._id === id);
+  if (!entidad) return alert("❌ No se encontró el registro. Actualice la tabla e intente nuevamente.");
+
+  const dialogo = obtenerDialogoEdicionEntidad();
+  dialogo.dataset.entidadId = id;
+
+  const asignar = (campo, valor) => {
+    document.getElementById(campo).value = valor ?? "";
+  };
+  asignar("edit_ent_doc", entidad.documento);
+  asignar("edit_ent_nombre", entidad.razon_social);
+  asignar("edit_ent_direccion", entidad.direccion_fiscal);
+  asignar("edit_ent_fecha_inicio", String(entidad.fecha_inicio_actividades || "").slice(0, 10));
+  asignar("edit_ent_actividades", entidad.actividades_economicas);
+  asignar("edit_ent_condicion", entidad.condicion_pago || (Number(entidad.dias_credito) > 0 ? "CREDITO" : "CONTADO"));
+  asignar("edit_ent_credito", Number(entidad.dias_credito) > 0 ? entidad.dias_credito : "");
+  asignar("edit_ent_detraccion", entidad.cuenta_detraccion);
+
+  const tipos = entidad.tipo || [];
+  dialogo.querySelectorAll('input[name="edit_ent_tipo"]').forEach((casilla) => {
+    casilla.checked = tipos.includes(casilla.value);
+  });
+  dialogo.querySelector("[data-solo-no-vendedor]").hidden =
+    usuarioActual?.rol === "VENDEDOR" && !tipos.includes("SUBPROVEEDOR");
+
+  document.getElementById("edit_ent_titulo").textContent = entidad.razon_social || "Entidad";
+  actualizarCondicionEdicionEntidad();
+  dialogo.showModal();
+  document.getElementById("edit_ent_fecha_inicio").focus();
+}
+
+function cerrarEdicionEntidad() {
+  document.getElementById("dialogo-editar-entidad")?.close();
+}
+
+async function guardarEdicionEntidad(event) {
+  event.preventDefault();
+
+  const dialogo = document.getElementById("dialogo-editar-entidad");
+  const id = dialogo?.dataset.entidadId;
+  if (!id) return;
+
+  const tipos = [...dialogo.querySelectorAll('input[name="edit_ent_tipo"]:checked')]
+    .map((casilla) => casilla.value);
+  if (!tipos.length) {
+    return alertarCampo(
+      dialogo.querySelector('input[name="edit_ent_tipo"]'),
+      "Selecciona si la entidad es cliente, proveedor o subproveedor."
+    );
+  }
+
+  const esCliente = tipos.includes("CLIENTE");
+  const condicion = esCliente ? document.getElementById("edit_ent_condicion").value : "CONTADO";
+
+  const datos = {
+    documento: document.getElementById("edit_ent_doc").value.trim(),
+    razon_social: document.getElementById("edit_ent_nombre").value.trim(),
+    direccion_fiscal: document.getElementById("edit_ent_direccion").value.trim(),
+    fecha_inicio_actividades: document.getElementById("edit_ent_fecha_inicio").value,
+    actividades_economicas: document.getElementById("edit_ent_actividades").value.trim(),
+    tipo: tipos,
+    condicion_pago: condicion,
+    dias_credito: condicion === "CREDITO" ? Number(document.getElementById("edit_ent_credito").value || 0) : 0,
+    cuenta_detraccion: document.getElementById("edit_ent_detraccion").value.trim(),
+  };
+
+  const boton = document.getElementById("edit_ent_guardar");
+  boton.disabled = true;
+  boton.textContent = "Guardando…";
+
+  try {
+    await api(`/api/entidades/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(datos),
+    });
+    cerrarEdicionEntidad();
+    await cargarTablaEntidades();
+    alert("✅ Cambios guardados correctamente");
+  } catch (error) {
+    alert(`❌ ${error.message}`);
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Guardar cambios";
+  }
 }
 
 function renderClientesEntidades(clientes) {
@@ -389,25 +587,174 @@ function renderClientesEntidades(clientes) {
     : '<tr><td colspan="5" class="table-empty">No hay clientes registrados.</td></tr>';
 }
 
-function renderProveedoresEntidades(proveedores) {
+// PROVEEDORES: listado con búsqueda, filtros y orden en el navegador.
+
+let proveedoresCache = [];
+
+const SIN_ACTIVIDAD = "__SIN_ACTIVIDAD__";
+
+function normalizarBusqueda(valor) {
+  return String(valor ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+// Actividad principal sin el prefijo "Principal - " (primera línea guardada).
+function actividadPrincipal(entidad) {
+  const primera = String(entidad.actividades_economicas || "").split("\n")[0].trim();
+  return primera.replace(/^principal\s*-\s*/i, "");
+}
+
+function formatearFechaInicio(valor) {
+  if (!valor) return "";
+  const iso = String(valor).slice(0, 10);
+  const partes = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : "";
+}
+
+function poblarFiltroActividades(proveedores) {
+  const select = document.getElementById("prov_filtro_actividad");
+  if (!select) return;
+
+  const seleccion = select.value;
+  const actividades = [...new Set(proveedores.map(actividadPrincipal).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "es"));
+  const haySinActividad = proveedores.some((entidad) => !actividadPrincipal(entidad));
+
+  select.innerHTML = [
+    '<option value="">Todas</option>',
+    ...actividades.map((actividad) =>
+      `<option value="${esc(actividad)}">${esc(actividad)}</option>`
+    ),
+    haySinActividad ? `<option value="${SIN_ACTIVIDAD}">Sin actividad registrada</option>` : "",
+  ].join("");
+
+  // Conserva el filtro elegido si la opción sigue existiendo tras actualizar.
+  if ([...select.options].some((opcion) => opcion.value === seleccion)) {
+    select.value = seleccion;
+  }
+}
+
+function ordenarProveedores(lista, orden) {
+  const razon = (entidad) => String(entidad.razon_social || "");
+  const creado = (entidad) => new Date(entidad.createdAt || 0).getTime();
+  // Sin fecha de inicio siempre al final, en ambos sentidos.
+  const inicio = (entidad) => entidad.fecha_inicio_actividades
+    ? new Date(entidad.fecha_inicio_actividades).getTime()
+    : null;
+  const porInicio = (sentido) => (a, b) => {
+    const fa = inicio(a);
+    const fb = inicio(b);
+    if (fa === null && fb === null) return razon(a).localeCompare(razon(b), "es");
+    if (fa === null) return 1;
+    if (fb === null) return -1;
+    return (fa - fb) * sentido;
+  };
+
+  const comparadores = {
+    razon_asc: (a, b) => razon(a).localeCompare(razon(b), "es"),
+    razon_desc: (a, b) => razon(b).localeCompare(razon(a), "es"),
+    recientes: (a, b) => creado(b) - creado(a),
+    antiguos: (a, b) => creado(a) - creado(b),
+    inicio_asc: porInicio(1),
+    inicio_desc: porInicio(-1),
+  };
+
+  return [...lista].sort(comparadores[orden] || comparadores.razon_asc);
+}
+
+function aplicarFiltrosProveedores() {
+  const texto = normalizarBusqueda(document.getElementById("prov_filtro_texto")?.value);
+  const actividad = document.getElementById("prov_filtro_actividad")?.value || "";
+  const tipo = document.getElementById("prov_filtro_tipo")?.value || "";
+  const orden = document.getElementById("prov_filtro_orden")?.value || "razon_asc";
+
+  const filtrados = proveedoresCache.filter((entidad) => {
+    if (tipo && !(entidad.tipo || []).includes(tipo)) return false;
+
+    const principal = actividadPrincipal(entidad);
+    if (actividad === SIN_ACTIVIDAD && principal) return false;
+    if (actividad && actividad !== SIN_ACTIVIDAD && principal !== actividad) return false;
+
+    if (!texto) return true;
+    return normalizarBusqueda([
+      entidad.documento,
+      entidad.razon_social,
+      entidad.direccion_fiscal,
+      entidad.actividades_economicas,
+    ].join(" ")).includes(texto);
+  });
+
+  const conteo = document.getElementById("prov_filtro_conteo");
+  if (conteo) {
+    const total = proveedoresCache.length;
+    conteo.textContent = filtrados.length === total
+      ? `${total} ${total === 1 ? "proveedor" : "proveedores"}`
+      : `${filtrados.length} de ${total} proveedores`;
+  }
+
+  renderFilasProveedores(ordenarProveedores(filtrados, orden));
+}
+
+function limpiarFiltrosProveedores() {
+  const valores = {
+    prov_filtro_texto: "",
+    prov_filtro_actividad: "",
+    prov_filtro_tipo: "",
+    prov_filtro_orden: "razon_asc",
+  };
+  Object.entries(valores).forEach(([id, valor]) => {
+    const campo = document.getElementById(id);
+    if (campo) campo.value = valor;
+  });
+  aplicarFiltrosProveedores();
+}
+
+function renderFilasProveedores(proveedores) {
   const tbody = document.getElementById("tabla-proveedores-body");
   if (!tbody) return;
 
-  tbody.innerHTML = proveedores.length
-    ? proveedores.map((entidad) => {
-        const clasificacion = (entidad.tipo || [])
-          .filter((tipo) => ["PROVEEDOR", "SUBPROVEEDOR"].includes(tipo))
-          .map((tipo) => `<span class="maestro-listado__badge maestro-listado__badge--${tipo.toLowerCase()}">${esc(tipo)}</span>`)
-          .join(" ");
-        return `<tr class="maestro-listado__row">
-          <td data-label="Documento"><strong>${esc(entidad.documento)}</strong></td>
-          <td data-label="Razón social">${esc(entidad.razon_social)}</td>
-          <td data-label="Clasificación">${clasificacion}</td>
-          <td data-label="Dirección">${esc(entidad.direccion_fiscal || "---")}</td>
-          <td data-label="Acciones">${accionesEntidad(entidad)}</td>
-        </tr>`;
-      }).join("")
-    : '<tr><td colspan="5" class="table-empty">No hay proveedores registrados.</td></tr>';
+  if (!proveedores.length) {
+    tbody.innerHTML = proveedoresCache.length
+      ? '<tr><td colspan="6" class="table-empty">Ningún proveedor coincide con los filtros.</td></tr>'
+      : '<tr><td colspan="6" class="table-empty">No hay proveedores registrados.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = proveedores.map((entidad) => {
+    const clasificacion = (entidad.tipo || [])
+      .filter((tipo) => ["PROVEEDOR", "SUBPROVEEDOR"].includes(tipo))
+      .map((tipo) => `<span class="maestro-listado__badge maestro-listado__badge--${tipo.toLowerCase()}">${esc(tipo)}</span>`)
+      .join(" ");
+    const actividades = String(entidad.actividades_economicas || "").trim();
+    const principal = actividadPrincipal(entidad);
+    const secundarias = actividades.split("\n").slice(1).filter(Boolean).length;
+    const fechaInicio = formatearFechaInicio(entidad.fecha_inicio_actividades);
+
+    return `<tr class="maestro-listado__row">
+      <td data-label="RUC"><strong>${esc(entidad.documento)}</strong></td>
+      <td data-label="Proveedor">
+        <span class="maestro-listado__principal">${esc(entidad.razon_social)}</span>
+        <span class="maestro-listado__secundario">${esc(entidad.direccion_fiscal || "Sin dirección fiscal")}</span>
+      </td>
+      <td data-label="Actividad económica" title="${esc(actividades)}">
+        ${principal
+          ? `<span class="maestro-listado__actividad">${esc(principal)}</span>${secundarias ? `<span class="maestro-listado__secundario">+${secundarias} secundaria${secundarias === 1 ? "" : "s"}</span>` : ""}`
+          : '<span class="maestro-listado__vacio">Sin registrar</span>'}
+      </td>
+      <td data-label="Inicio de actividades">${fechaInicio ? esc(fechaInicio) : '<span class="maestro-listado__vacio">—</span>'}</td>
+      <td data-label="Clasificación">${clasificacion}</td>
+      <td data-label="Acciones">${accionesEntidad(entidad)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderProveedoresEntidades(proveedores) {
+  proveedoresCache = proveedores;
+  poblarFiltroActividades(proveedores);
+  aplicarFiltrosProveedores();
 }
 
 async function cargarTablasEntidadesSeparadas() {
@@ -430,9 +777,10 @@ async function cargarTablasEntidadesSeparadas() {
     renderClientesEntidades(clientes);
     renderProveedoresEntidades([...mapa.values()]);
   } catch (error) {
-    const mensaje = `<tr><td colspan="5" class="table-empty">${esc(error.message)}</td></tr>`;
-    if (clientesTbody) clientesTbody.innerHTML = mensaje;
-    if (proveedoresTbody) proveedoresTbody.innerHTML = mensaje;
+    const mensaje = (columnas) =>
+      `<tr><td colspan="${columnas}" class="table-empty">${esc(error.message)}</td></tr>`;
+    if (clientesTbody) clientesTbody.innerHTML = mensaje(5);
+    if (proveedoresTbody) proveedoresTbody.innerHTML = mensaje(6);
   }
 }
 
@@ -672,6 +1020,10 @@ function limpiarResultadoSunatSiCambio() {
   const direccion = document.getElementById("ent_direccion");
   if (razonSocial) razonSocial.value = "";
   if (direccion) direccion.value = "";
+  const fechaInicio = document.getElementById("ent_fecha_inicio");
+  const actividades = document.getElementById("ent_actividades");
+  if (fechaInicio) fechaInicio.value = "";
+  if (actividades) actividades.value = "";
   limpiarEstadoConsultaSunat();
 }
 
@@ -711,7 +1063,7 @@ async function consultarSunat() {
       estado.textContent = "Consultando información tributaria…";
     }
 
-    const empresa = await api(`/api/sunat/ruc/${encodeURIComponent(doc)}`);
+    const contribuyente = await api(`/api/sunat/ruc/${encodeURIComponent(doc)}`);
 
     // Evita completar el formulario con una respuesta anterior si el usuario
     // cambió el RUC mientras la consulta estaba en curso.
@@ -720,30 +1072,21 @@ async function consultarSunat() {
     const razonSocial = document.getElementById("ent_nombre");
     const direccion = document.getElementById("ent_direccion");
 
-    if (razonSocial) razonSocial.value = empresa.razon_social || "";
-    if (direccion) direccion.value = empresa.direccion_fiscal || "";
+    if (razonSocial) razonSocial.value = contribuyente.razon_social || "";
+    if (direccion && contribuyente.direccion_fiscal) {
+      direccion.value = contribuyente.direccion_fiscal;
+    }
+    const fechaInicio = document.getElementById("ent_fecha_inicio");
+    const actividades = document.getElementById("ent_actividades");
+    if (fechaInicio && contribuyente.fecha_inicio_actividades) {
+      fechaInicio.value = contribuyente.fecha_inicio_actividades;
+    }
+    if (actividades && contribuyente.actividades_economicas) {
+      actividades.value = contribuyente.actividades_economicas;
+    }
     campoRuc.dataset.rucConsultado = doc;
 
-    const detalle = [
-      empresa.estado,
-      empresa.condicion,
-      empresa.actualizado_al ? `actualizado al ${empresa.actualizado_al}` : "",
-    ].filter(Boolean).join(" · ");
-
-    const estadoActivo = !empresa.estado ||
-      String(empresa.estado).toUpperCase() === "ACTIVO";
-    const condicionHabida = !empresa.condicion ||
-      String(empresa.condicion).toUpperCase() === "HABIDO";
-
-    if (estado) {
-      estado.className = estadoActivo && condicionHabida
-        ? "consulta-sunat-estado consulta-sunat-estado--exito"
-        : "consulta-sunat-estado consulta-sunat-estado--advertencia";
-      estado.textContent = detalle
-        ? `Datos encontrados: ${detalle}.`
-        : "Datos encontrados correctamente.";
-    }
-
+    mostrarResultadoConsultaRuc(estado, contribuyente, direccion?.value);
     razonSocial?.focus();
   } catch (error) {
     if (estado) {
@@ -771,6 +1114,8 @@ async function cargarTrabajadores() {
 
         const trabajadores = await api("/api/trabajadores");
 
+        const puedeGestionar = tienePermiso("TRABAJADORES_GESTIONAR");
+        const puedeEditar = puedeGestionar && puedeVerModulo("entidades");
 
         tabla.innerHTML = "";
 
@@ -783,46 +1128,46 @@ async function cargarTrabajadores() {
                 <tr>
 
                     <td>
-                        ${trabajador.nombres_completos}
+                        ${esc(trabajador.nombres_completos)}
                     </td>
 
 
                     <td>
-                        ${trabajador.dni}
+                        ${esc(trabajador.dni)}
                     </td>
 
 
                     <td>
-                        ${trabajador.cargo}
+                        ${esc(trabajador.cargo)}
                     </td>
 
 
                     <td>
-                        ${trabajador.correo}
+                        ${esc(trabajador.correo)}
                     </td>
 
 
                     <td>
-                        ${trabajador.telefono}
+                        ${esc(trabajador.telefono)}
                     </td>
 
 
                    <td class="acciones-tabla">
 
-    <button
-        class="btn-editar"
-        onclick="editarTrabajador('${trabajador._id}')"
-    >
-        ✏️
-    </button>
+    ${puedeEditar ? `<button
+        type="button"
+        class="maestro-listado__btn-action"
+        title="Editar trabajador"
+        onclick="editarTrabajador('${esc(trabajador._id)}')"
+    >Editar</button>` : ""}
 
 
-    <button
-        class="btn-eliminar"
-        onclick="eliminarTrabajador('${trabajador._id}')"
-    >
-        🗑
-    </button>
+    ${puedeGestionar ? `<button
+        type="button"
+        class="maestro-listado__btn-action maestro-listado__btn-action--delete"
+        title="Eliminar trabajador"
+        onclick="eliminarTrabajador('${esc(trabajador._id)}')"
+    >Eliminar</button>` : "—"}
 
 </td>
 
@@ -834,6 +1179,10 @@ async function cargarTrabajadores() {
 
         });
 
+        if (!trabajadores.length) {
+            tabla.innerHTML = `<tr><td colspan="6" class="table-empty">No hay trabajadores registrados.</td></tr>`;
+        }
+
 
     } catch(error) {
 
@@ -841,6 +1190,8 @@ async function cargarTrabajadores() {
             "Error cargando trabajadores:",
             error
         );
+
+        tabla.innerHTML = `<tr><td colspan="6" class="table-empty">${esc(error.message)}</td></tr>`;
 
     }
 
@@ -893,6 +1244,7 @@ async function eliminarTrabajador(id){
 
 async function editarTrabajador(id) {
 
+    const tabla = document.getElementById("tabla-trabajadores");
     try {
 
         const trabajador = await api(
@@ -905,7 +1257,9 @@ async function editarTrabajador(id) {
             );
         }
 
+        if (!tabla?.isConnected) return;
         mostrarModulo("entidades");
+        if (!document.getElementById("form-trabajador")) return;
 
         trabajadorEditandoId =
             trabajador._id;

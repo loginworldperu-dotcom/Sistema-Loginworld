@@ -72,16 +72,16 @@ function diagnosticarConfiguracionNubefact() {
   else if (config.token.length < 32 || /\s/.test(config.token)) {
     faltantes.push("NUBEFACT_API_TOKEN no tiene un formato válido");
   }
-  if (config.principal && !/^F[A-Z0-9]{3}$/.test(config.series.factura)) {
+  if (!/^F[A-Z0-9]{3}$/.test(config.series.factura)) {
     faltantes.push("NUBEFACT_FACTURA_SERIE (formato FXXX)");
   }
-  if (config.principal && !/^V[A-Z0-9]{3}$/.test(config.series.greTransportista)) {
+  if (!/^V[A-Z0-9]{3}$/.test(config.series.greTransportista)) {
     faltantes.push("NUBEFACT_GRE_TRANSPORTISTA_SERIE (formato VXXX)");
   }
-  if (config.principal && !Number.isInteger(config.correlativosIniciales.factura)) {
+  if (!Number.isInteger(config.correlativosIniciales.factura)) {
     faltantes.push("NUBEFACT_FACTURA_CORRELATIVO_INICIAL debe ser un entero no negativo");
   }
-  if (config.principal && !Number.isInteger(config.correlativosIniciales.greTransportista)) {
+  if (!Number.isInteger(config.correlativosIniciales.greTransportista)) {
     faltantes.push("NUBEFACT_GRE_TRANSPORTISTA_CORRELATIVO_INICIAL debe ser un entero no negativo");
   }
   return {

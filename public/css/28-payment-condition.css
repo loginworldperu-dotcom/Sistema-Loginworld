@@ -1,0 +1,65 @@
+/* Servicios · Cambiar condición de pago desde el expediente.
+   Usa la paleta del sistema: azul marino (--primary) y naranja (--accent). */
+
+/* Botón en "Datos comerciales" del expediente */
+.servicios-bloque-cabecera .condicion-pago-boton {
+  margin-left: auto;
+  margin-right: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--accent, #f47321);
+  border-radius: 8px;
+  background: var(--accent-soft, #fff3eb);
+  color: var(--accent-hover, #dc6419);
+  font-size: 0.75rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.servicios-bloque-cabecera .condicion-pago-boton:hover { background: var(--accent, #f47321); color: #fff; }
+.servicios-bloque-cabecera .condicion-pago-boton:focus-visible { outline: 3px solid #f4732155; outline-offset: 2px; }
+
+/* Ventana */
+.condicion-pago-dialogo { margin: auto; padding: 0; width: min(540px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 0; border-radius: 16px; background: var(--white, #fff); color: var(--text, #334155); box-shadow: 0 24px 64px #0f172a40; }
+.condicion-pago-dialogo::backdrop { background: #0f172a8c; backdrop-filter: blur(2px); }
+
+.condicion-pago-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 20px; background: var(--primary, #0f172a); border-bottom: 3px solid var(--accent, #f47321); color: #fff; }
+.condicion-pago-eyebrow { display: block; color: var(--accent, #f47321); font-size: 0.7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.condicion-pago-cabecera h2 { margin: 6px 0 4px; font-size: 20px; line-height: 1.2; color: #fff; }
+.condicion-pago-cabecera p { margin: 0; color: #cbd5e1; font-size: 13px; }
+.condicion-pago-cerrar { flex: none; width: 34px; height: 34px; border: 1px solid #ffffff40; border-radius: 8px; background: transparent; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.condicion-pago-cerrar:hover { background: #ffffff1a; }
+
+.condicion-pago-cuerpo { padding: 20px 24px 4px; }
+.condicion-pago-actual { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border, #e2e8f0); border-radius: 10px; background: var(--surface-soft, #f8fafc); font-size: 13px; color: var(--text-muted, #64748b); }
+.condicion-pago-actual:empty { display: none; }
+.condicion-pago-chip { padding: 4px 10px; border-radius: 999px; background: var(--primary, #0f172a); color: #fff; font-size: 13px; }
+
+.condicion-pago-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; border: 0; }
+.condicion-pago-opciones legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 700; color: var(--text-dark, #1e293b); }
+.condicion-pago-opcion { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--border-dark, #cbd5e1); border-radius: 12px; background: #fff; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.condicion-pago-opcion:hover { border-color: var(--accent, #f47321); }
+.condicion-pago-opcion input { margin: 3px 0 0; accent-color: var(--accent, #f47321); width: 16px; height: 16px; }
+.condicion-pago-opcion strong { display: block; font-size: 15px; color: var(--text-dark, #1e293b); }
+.condicion-pago-opcion small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted, #64748b); }
+.condicion-pago-opcion:has(input:checked) { border-color: var(--accent, #f47321); background: var(--accent-soft, #fff3eb); box-shadow: 0 0 0 3px #f473211f; }
+.condicion-pago-opcion:has(input:focus-visible) { outline: 3px solid #f4732155; outline-offset: 2px; }
+
+.condicion-pago-campo { display: block; margin-top: 16px; font-size: 14px; font-weight: 700; color: var(--text-dark, #1e293b); }
+.condicion-pago-campo[hidden] { display: none; }
+.condicion-pago-campo input, .condicion-pago-campo textarea { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--border-dark, #cbd5e1); border-radius: 8px; background: #fff; font: inherit; font-size: 15px; font-weight: 400; color: var(--text-dark, #1e293b); box-sizing: border-box; }
+.condicion-pago-campo textarea { resize: vertical; }
+.condicion-pago-campo input:focus, .condicion-pago-campo textarea:focus { border-color: var(--accent, #f47321); outline: 3px solid #f4732126; }
+.condicion-pago-campo small { display: block; margin-top: 6px; font-size: 12px; font-weight: 400; color: var(--text-muted, #64748b); line-height: 1.45; }
+
+.condicion-pago-bloqueo { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--red-soft, #fff0f0); color: #a83232; font-size: 13px; line-height: 1.5; }
+.condicion-pago-bloqueo:empty { display: none; }
+
+.condicion-pago-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding: 16px 24px; border-top: 1px solid var(--border, #e2e8f0); background: var(--surface-soft, #f8fafc); }
+.condicion-pago-accion { min-height: 40px; padding: 0 18px; border-radius: 8px; font-weight: 750; cursor: pointer; }
+#condicion-pago-campos[hidden], #condicion-pago-guardar[hidden] { display: none; }
+
+@media (max-width: 560px) {
+  .condicion-pago-opciones { grid-template-columns: 1fr; }
+  .condicion-pago-acciones { flex-direction: column-reverse; }
+  .condicion-pago-accion { width: 100%; }
+}

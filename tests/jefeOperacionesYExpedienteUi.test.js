@@ -33,3 +33,15 @@ test("Ver expediente representa todos los bloques de la operación", () => {
   }
   assert.match(archivo, /s\.operacion_detalle/);
 });
+
+test("Ver expediente se abre en una ventana superpuesta con secciones", () => {
+  const archivo = fs.readFileSync(path.join(__dirname, "..", "public", "js", "20-services.js"), "utf8");
+  assert.match(archivo, /<dialog id="servicio-expediente"/);
+  assert.match(archivo, /dialogo\.showModal\(\)/);
+  for (const seccion of ["Cotización", "Guía de transportista", "Factura"]) {
+    assert.match(archivo, new RegExp(`nombre: "${seccion}"`));
+  }
+  assert.match(archivo, /role="tablist"/);
+  assert.match(archivo, /s\.secciones/);
+  assert.match(archivo, /sec\.id !== "guia" \|\| s\.secciones\?\.guias_transportista\?\.permitido/);
+});

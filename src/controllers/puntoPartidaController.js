@@ -20,6 +20,13 @@ function responderError(res, error) {
 
 exports.guardar = async (req, res) => {
     try {
+        const id = req.params.id;
+        if (id && !mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                mensaje: "El identificador del punto de partida no es válido."
+            });
+        }
+
         const nombre = texto(req.body?.nombre);
 
         if (!nombre) {
@@ -34,10 +41,18 @@ exports.guardar = async (req, res) => {
             });
         }
 
-        const puntoPartida = await PuntoPartida.create({ nombre });
+        const puntoPartida = id
+            ? await PuntoPartida.findByIdAndUpdate(id, { nombre }, { new: true, runValidators: true })
+            : await PuntoPartida.create({ nombre });
 
-        return res.status(201).json({
-            mensaje: "Punto de partida registrado correctamente.",
+        if (!puntoPartida) {
+            return res.status(404).json({
+                mensaje: "Punto de partida no encontrado."
+            });
+        }
+
+        return res.status(id ? 200 : 201).json({
+            mensaje: id ? "Punto de partida actualizado correctamente." : "Punto de partida registrado correctamente.",
             punto_partida: puntoPartida
         });
     } catch (error) {

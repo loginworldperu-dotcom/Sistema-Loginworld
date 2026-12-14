@@ -88,6 +88,10 @@ function renderGuiasRemision(area) {
         <span>Verificando ruta y token...</span>
       </div>
 
+      ${htmlTabsModoDocumento("guia")}
+
+      <div id="gre_panel_manual" class="doc-manual-panel" hidden></div>
+
       <section class="maestro-form guia-selector-card">
         <div class="guia-selector-grid">
           <div class="maestro-form__field-group">
@@ -105,8 +109,8 @@ function renderGuiasRemision(area) {
         </div>
 
         <div class="guia-datos-grid">
-          ${datoGuiaHtml("Cliente / remitente", "gre_dato_cliente")}
-          ${datoGuiaHtml("RUC", "gre_dato_ruc")}
+          ${datoGuiaHtml("Cliente de la operación", "gre_dato_cliente")}
+          ${datoGuiaHtml("RUC del cliente", "gre_dato_ruc")}
           ${datoGuiaHtml("Servicio", "gre_dato_servicio")}
           ${datoGuiaHtml("Ruta", "gre_dato_ruta")}
           ${datoGuiaHtml("Vehículo", "gre_dato_vehiculo")}
@@ -166,6 +170,25 @@ function renderGuiasRemision(area) {
                     <label class="maestro-form__label" for="gre_rem_fecha_emision">Fecha y hora de emisión *</label>
                     <input id="gre_rem_fecha_emision" class="maestro-form__input" type="datetime-local" required>
                   </div>
+                </div>
+                <div class="guia-form-grid guia-form-grid--2">
+                  <div class="maestro-form__field-group">
+                    <label class="maestro-form__label" for="gre_rem_emisor_ruc">RUC o DNI del remitente *</label>
+                    <input id="gre_rem_emisor_ruc" class="maestro-form__input" type="text"
+                      inputmode="numeric" pattern="[0-9]{8}([0-9]{3})?" maxlength="11"
+                      aria-describedby="gre_rem_emisor_ayuda" required>
+                  </div>
+                  <div class="maestro-form__field-group">
+                    <label class="maestro-form__label" for="gre_rem_emisor_razon">Nombre o razón social del remitente *</label>
+                    <input id="gre_rem_emisor_razon" class="maestro-form__input" type="text" maxlength="100" required>
+                  </div>
+                </div>
+                <small id="gre_rem_emisor_ayuda" class="guia-field-help">
+                  Ingresa los datos del emisor que figura en la GRE Remitente original.
+                </small>
+                <div class="maestro-form__field-group">
+                  <label class="maestro-form__label" for="gre_rem_emisor_direccion">Dirección del remitente</label>
+                  <textarea id="gre_rem_emisor_direccion" class="maestro-form__input" rows="2" maxlength="100"></textarea>
                 </div>
               </div>
             </section>
@@ -311,12 +334,13 @@ function renderGuiasRemision(area) {
               </header>
               <div class="guia-seccion__contenido">
                 <div class="maestro-form__field-group">
-                  <label class="maestro-form__label" for="gre_tra_fecha_inicio">Fecha y hora de inicio del traslado *</label>
-                  <input id="gre_tra_fecha_inicio" class="maestro-form__input" type="datetime-local" required>
+                  <label class="maestro-form__label" for="gre_tra_fecha_inicio">Fecha y hora de inicio del traslado (opcional)</label>
+                  <input id="gre_tra_fecha_inicio" class="maestro-form__input" type="datetime-local">
                 </div>
                 <div class="maestro-form__field-group">
-                  <label class="maestro-form__label" for="gre_tra_fecha_entrega">Fecha de entrega al transportista *</label>
-                  <input id="gre_tra_fecha_entrega" class="maestro-form__input" type="datetime-local" required>
+                  <label class="maestro-form__label" for="gre_tra_fecha_entrega">Fecha de entrega al transportista (opcional)</label>
+                  <input id="gre_tra_fecha_entrega" class="maestro-form__input" type="datetime-local">
+                  <small class="guia-ayuda-fecha">Si las deja vacías o son anteriores al envío, se usará la fecha en que se envíe a Nubefact.</small>
                 </div>
 
                 <div class="guia-transporte-resumen">
@@ -392,11 +416,11 @@ function renderGuiasRemision(area) {
         </form>
       </div>
 
-      <section class="maestro-listado guia-listado">
+      <section id="listado-guias" class="maestro-listado guia-listado" tabindex="-1">
         <header class="maestro-listado__header">
           <div>
             <span class="eyebrow">CONTROL DOCUMENTARIO</span>
-            <h3 class="maestro-listado__title">Guías vinculadas a operaciones</h3>
+            <h3 class="maestro-listado__title">Guías registradas</h3>
           </div>
           <button id="btn-sincronizar-estados-guias" type="button" class="maestro-listado__btn-refresh" onclick="sincronizarEstadosGuias()">
             Sincronizar estados
@@ -407,13 +431,13 @@ function renderGuiasRemision(area) {
           <table class="maestro-listado__table guia-tabla">
             <thead>
               <tr>
+                <th>GRE Transportista</th>
+                <th scope="col">Validación SUNAT</th>
                 <th>Orden</th>
                 <th>Cliente</th>
                 <th>GRE Remitente</th>
-                <th>GRE Transportista</th>
                 <th>Vehículo</th>
                 <th>Conductor</th>
-                <th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -427,7 +451,7 @@ function renderGuiasRemision(area) {
   `;
 
   cargarEstadoConfiguracionSunat("gre", "gre_sunat_estado_config");
-  cargarEstadoConfiguracionNubefact("gre_nubefact_estado_config")
+  cargarEstadoConfiguracionNubefact("gre_nubefact_estado_config", "listado-guias")
     .then(() => renderTablaGuias());
   cargarCatalogoUbigeos();
   sincronizarEstadosGuias();
@@ -750,6 +774,7 @@ function seleccionarOperacionGuia() {
   const unidad = operacion?.unidad || {};
   const conductor = operacion?.conductor || {};
   const remitente = guia?.remitente || {};
+  const emisorRemitente = remitente.emisor?.ruc ? remitente.emisor : null;
   const destinatario = remitente.destinatario || cliente;
   const carga = remitente.carga || {};
   const traslado = guia?.transportista?.traslado || {};
@@ -761,6 +786,7 @@ function seleccionarOperacionGuia() {
   const puntoLlegada = remitente.punto_llegada || ruta.punto_final || "";
   const tieneRemitente = Boolean(remitente.numero);
   const tieneTransportista = Boolean(guia?.transportista?.numero);
+  const fueRechazada = guia?.transportista?.estado === "RECHAZADA";
   const estaEditando = Boolean(
     guia?._id && String(guia._id) === String(guiaRemisionEditandoId)
   );
@@ -780,6 +806,9 @@ function seleccionarOperacionGuia() {
   asignarValor("gre_rem_numero", remitente.numero || documentos.gr_remitente || "");
   asignarValor("gre_rem_motivo", remitente.motivo_traslado || "IMPORTACION");
   asignarValor("gre_rem_fecha_emision", fechaHoraInput(remitente.fecha_emision));
+  asignarValor("gre_rem_emisor_ruc", emisorRemitente?.ruc ?? (cliente.documento || operacion?.datos_cotizados?.cliente_ruc || ""));
+  asignarValor("gre_rem_emisor_razon", emisorRemitente?.razon_social ?? (cliente.razon_social || operacion?.datos_cotizados?.cliente_nombre || ""));
+  asignarValor("gre_rem_emisor_direccion", emisorRemitente?.direccion ?? cliente.direccion_fiscal ?? "");
   asignarValor("gre_rem_partida", puntoPartida);
   asignarValor("gre_rem_partida_local", remitente.punto_partida_codigo_local || "0000");
   asignarValor("gre_rem_llegada", puntoLlegada);
@@ -825,11 +854,11 @@ function seleccionarOperacionGuia() {
 
   asignarValor(
     "gre_tra_fecha_inicio",
-    fechaHoraInput(guia?.transportista?.fecha_inicio_traslado || operacion?.fechas?.inicio)
+    guia?.transportista?.fecha_inicio_traslado ? fechaHoraInput(guia.transportista.fecha_inicio_traslado) : ""
   );
   asignarValor(
     "gre_tra_fecha_entrega",
-    fechaHoraInput(guia?.transportista?.fecha_entrega_transportista || guia?.transportista?.fecha_inicio_traslado || operacion?.fechas?.inicio)
+    guia?.transportista?.fecha_entrega_transportista ? fechaHoraInput(guia.transportista.fecha_entrega_transportista) : ""
   );
   asignarValor(
     "gre_tra_pagador",
@@ -856,7 +885,9 @@ function seleccionarOperacionGuia() {
     estadoTransportista.className = `guia-transportista-estado${tieneTransportista ? " guia-transportista-estado--emitida" : tieneRemitente ? " guia-transportista-estado--lista" : ""}`;
     estadoTransportista.textContent = tieneTransportista
       ? estaEditando
-        ? `Editando ${guia.transportista.numero}. Los cambios conservarán la numeración actual.`
+        ? fueRechazada
+          ? `La GRE ${guia.transportista.numero} fue rechazada. Actualice la GRE Remitente y prepare una nueva GRE Transportista.`
+          : `Editando ${guia.transportista.numero}. Los cambios conservarán la numeración actual.`
         : `${guia.transportista.numero} · Estado SUNAT: ${guia.transportista.estado || "BORRADOR"}.`
       : tieneRemitente
         ? `${remitente.numero} registrada. La GRE Transportista está lista para emitirse.`
@@ -882,7 +913,7 @@ function seleccionarOperacionGuia() {
   if (botonTransportista) {
     botonTransportista.disabled = !tieneRemitente || (tieneTransportista && !estaEditando);
     botonTransportista.textContent = tieneTransportista
-      ? "ACTUALIZAR GRE TRANSPORTISTA"
+      ? fueRechazada ? "PREPARAR NUEVA GRE TRANSPORTISTA" : "ACTUALIZAR GRE TRANSPORTISTA"
       : "EMITIR GRE TRANSPORTISTA";
   }
 }
@@ -897,6 +928,7 @@ function editarGuiaRemision(id) {
     return;
   }
 
+  cambiarModoGuias("servicio");
   guiaRemisionEditandoId = id;
   asignarValor("gre_operacion", entrada.operacion._id);
   seleccionarOperacionGuia();
@@ -919,53 +951,89 @@ function textoEstadoGuiaNubefact(grt) {
 function renderTablaGuias() {
   const cuerpo = document.getElementById("tabla-guias-body");
   if (!cuerpo) return;
-  const registradas = operacionesGuiasCache.filter(({ guia }) => guia?.remitente?.numero);
-  if (!registradas.length) {
+  const registradas = operacionesGuiasCache
+    .filter(({ guia }) => guia?.remitente?.numero)
+    .map(({ operacion, guia }) => ({
+      guia,
+      manual: false,
+      orden: guia.numero_orden_servicio || operacion.cotizacion?.numero_orden_servicio,
+      cliente: operacion.cotizacion?.cliente?.razon_social || operacion.datos_cotizados?.cliente_nombre || guia.remitente?.emisor?.razon_social,
+      placa: operacion.unidad?.placa,
+      conductor: operacion.conductor?.nombre,
+    }));
+  const manuales = guiasManualesCache.map((guia) => ({
+    guia,
+    manual: true,
+    orden: guia.numero_orden_servicio,
+    cliente: guia.transportista?.remitente?.razon_social,
+  }));
+  const filas = [...manuales, ...registradas]
+    .sort((a, b) => new Date(b.guia.updatedAt || 0) - new Date(a.guia.updatedAt || 0));
+  if (!filas.length) {
     cuerpo.innerHTML = `<tr><td colspan="8" class="guia-tabla-vacia">Todavía no hay guías registradas.</td></tr>`;
     return;
   }
-  cuerpo.innerHTML = registradas.map(({ operacion, guia }) => {
-    const cotizacion = operacion.cotizacion || {};
-    const cliente = cotizacion.cliente || {};
+  cuerpo.innerHTML = filas.map(({ guia, manual, orden, cliente, placa, conductor }) => {
     const grt = guia.transportista || {};
     const nubefact = grt.nubefact || {};
     const enviadaNubefact = Boolean(nubefact.enviado_en);
     const enviadaDirecta = Boolean(grt.sunat?.enviado_en);
-    const puedeEnviar = Boolean(configuracionNubefactCache?.lista) &&
-      ["BORRADOR", "ERROR"].includes(grt.estado) && !enviadaDirecta;
     const puedeEditar = !["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA", "ANULADA", "CANCELADA"].includes(grt.estado) &&
       !enviadaDirecta && !enviadaNubefact;
-    const puedeConsultar = enviadaNubefact && ["ENVIANDO", "INCIERTO", "ACEPTADA", "OBSERVADA"].includes(grt.estado);
     const tieneArtefactos = enviadaNubefact && ["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(grt.estado);
     const claseEstado = ["ANULADA", "CANCELADA"].includes(grt.estado)
       ? "guia-estado--anulada"
       : ["ACEPTADA", "OBSERVADA"].includes(grt.estado) && (grt.sunat?.modo === "produccion" || grt.nubefact?.modo === "produccion")
         ? "guia-estado--emitida"
         : "";
+    const botonEditar = tienePermiso("GUIAS_GESTIONAR") && (puedeEditar || grt.estado === "RECHAZADA")
+      ? `<button class="maestro-listado__btn-action" type="button" onclick="${manual ? "editarGuiaManual" : "editarGuiaRemision"}('${esc(guia._id)}')">${grt.numero ? "Editar" : "Preparar GRE Transportista"}</button>`
+      : "";
+    const accionesNubefact = grt.numero ? htmlAccionesNubefact(grt, {
+      id: guia._id, permiso: "GUIAS_GESTIONAR",
+      enviar: "enviarGuiaNubefact", consultar: "consultarGuiaNubefact",
+      mostrarControles: true,
+    }) : "";
+    const archivosNubefact = grt.numero ? [
+      ["pdf", "PDF Nubefact"], ["xml", "XML Nubefact"], ["cdr", "CDR Nubefact"],
+    ].map(([tipo, nombre]) => {
+      const accion = tieneArtefactos || nubefact.enlaces?.[tipo]
+        ? `onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','${tipo}')"`
+        : 'disabled title="Disponible cuando Nubefact entregue el archivo"';
+      return `<button class="maestro-listado__btn-action" type="button" ${accion}>${nombre}</button>`;
+    }).join("") : "";
+    const archivosLocales = grt.numero ? `
+      <button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/pdf')">Ver</button>
+      <button class="maestro-listado__btn-action guia-pdf-actualizar" type="button" title="Temporal: vuelve a generar esta representación impresa con el formato V2" onclick="actualizarFormatoPdfGuia('${esc(guia._id)}')">Actualizar formato</button>
+      <button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/pdf?descargar=1', true)">PDF</button>
+      ${grt.estado !== "SIMULADA" ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/xml', true)">XML</button>` : ""}
+      ${grt.sunat?.modo !== "beta" && ["BORRADOR", "ERROR"].includes(grt.estado) && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="enviarGuiaSunat('${esc(guia._id)}')">SUNAT directo</button>` : ""}
+      ${grt.estado === "ENVIANDO" && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="consultarGuiaSunat('${esc(guia._id)}')">Consultar SUNAT</button>` : ""}
+      ${["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(grt.estado) && grt.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/sunat/cdr', true)">CDR</button>` : ""}
+    ` : "";
     return `
-      <tr>
-        <td><strong>${esc(guia.numero_orden_servicio || cotizacion.numero_orden_servicio || "---")}</strong></td>
-        <td>${esc(cliente.razon_social || operacion.datos_cotizados?.cliente_nombre || "---")}</td>
-        <td><span class="guia-numero guia-numero--remitente">${esc(guia.remitente.numero)}</span></td>
+      <tr id="guia-registrada-${esc(guia._id)}" tabindex="-1">
         <td>${grt.numero ? `<span class="guia-numero guia-numero--transportista">${esc(grt.numero)}</span>` : "Pendiente"}</td>
-        <td>${esc(grt.numero ? grt.vehiculo?.placa_principal || "---" : operacion.unidad?.placa || "---")}</td>
-        <td>${esc(grt.numero ? grt.conductor?.nombre || "---" : operacion.conductor?.nombre || "---")}</td>
-        <td><span class="guia-estado ${claseEstado}">${grt.numero ? esc(textoEstadoGuiaNubefact(grt)) : "GRR registrada"}${enviadaNubefact ? `<small>Nubefact ${esc(nubefact.modo || "")}</small>` : ""}</span></td>
+        <td>
+          <div class="nubefact-validacion">
+            <span class="guia-estado ${claseEstado}">
+              ${grt.numero ? esc(textoEstadoGuiaNubefact(grt)) : "GRR registrada"}
+              ${enviadaNubefact ? `<small>Nubefact ${esc(nubefact.modo || "")}</small>` : ""}
+            </span>
+            ${grt.numero ? "" : '<small class="nubefact-validacion__detalle">Prepare la GRE Transportista.</small>'}
+          </div>
+        </td>
+        <td><strong>${esc(orden || "---")}</strong>${manual ? '<span class="doc-etiqueta-manual">Manual</span>' : ""}</td>
+        <td>${esc(cliente || "---")}</td>
+        <td>${guia.remitente?.numero ? `<span class="guia-numero guia-numero--remitente">${esc(guia.remitente.numero)}</span>` : "---"}</td>
+        <td>${esc(grt.numero ? grt.vehiculo?.placa_principal || "---" : placa || "---")}</td>
+        <td>${esc(grt.numero ? grt.conductor?.nombre || "---" : conductor || "---")}</td>
         <td>
           <div class="guia-pdf-actions">
-            ${puedeEditar ? `<button class="maestro-listado__btn-action" type="button" onclick="editarGuiaRemision('${esc(guia._id)}')">Editar</button>` : ""}
-            ${grt.numero ? `
-              <button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/pdf')">Ver</button>
-              <button class="maestro-listado__btn-action guia-pdf-actualizar" type="button" title="Temporal: vuelve a generar esta representación impresa con el formato V2" onclick="actualizarFormatoPdfGuia('${esc(guia._id)}')">Actualizar formato</button>
-              <button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/pdf?descargar=1', true)">PDF</button>
-              ${grt.estado !== "SIMULADA" ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/xml', true)">XML</button>` : ""}
-              ${puedeEnviar ? `<button class="maestro-listado__btn-action nubefact-action" type="button" onclick="enviarGuiaNubefact('${esc(guia._id)}')">Enviar Nubefact</button>` : ""}
-              ${grt.sunat?.modo !== "beta" && ["BORRADOR", "ERROR"].includes(grt.estado) && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="enviarGuiaSunat('${esc(guia._id)}')">SUNAT directo</button>` : ""}
-              ${grt.estado === "ENVIANDO" && !enviadaNubefact ? `<button class="maestro-listado__btn-action" type="button" onclick="consultarGuiaSunat('${esc(guia._id)}')">Consultar SUNAT</button>` : ""}
-              ${puedeConsultar ? `<button class="maestro-listado__btn-action nubefact-action" type="button" onclick="consultarGuiaNubefact('${esc(guia._id)}')">Actualizar Nubefact</button>` : ""}
-              ${tieneArtefactos ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','pdf')">PDF Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','xml')">XML Nubefact</button><button class="maestro-listado__btn-action" type="button" onclick="abrirArtefactoGuiaNubefact('${esc(guia._id)}','cdr')">CDR Nubefact</button>` : ""}
-              ${["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"].includes(grt.estado) && grt.sunat?.respondido_en ? `<button class="maestro-listado__btn-action" type="button" onclick="abrirPdfAutenticado('/api/guias-remision/${esc(guia._id)}/sunat/cdr', true)">CDR</button>` : ""}
-            ` : ""}
+            ${accionesNubefact}
+            ${archivosNubefact}
+            ${botonEditar}
+            ${archivosLocales}
           </div>
         </td>
       </tr>
@@ -979,19 +1047,40 @@ function actualizarFormatoPdfGuia(guiaId) {
 }
 
 
-async function cargarDatosGuias() {
-  try {
-    const datos = await api("/api/guias-remision/operaciones");
-    operacionesGuiasCache = Array.isArray(datos)
-      ? datos.filter(({ operacion }) => Boolean(operacion?.cotizacion))
-      : [];
-    renderSelectorGuias();
-    renderTablaGuias();
-    seleccionarOperacionGuia();
-  } catch (error) {
-    const cuerpo = document.getElementById("tabla-guias-body");
-    if (cuerpo) cuerpo.innerHTML = `<tr><td colspan="8" class="guia-tabla-error">${esc(error.message)}</td></tr>`;
+async function cargarDatosGuias(guiaGuardada) {
+  const [datos, manuales] = await Promise.allSettled([
+    api("/api/guias-remision/operaciones"),
+    api("/api/guias-remision?origen=MANUAL"),
+  ]);
+  if (datos.status === "fulfilled" && Array.isArray(datos.value)) {
+    operacionesGuiasCache = datos.value.filter(({ operacion }) => Boolean(operacion?.cotizacion));
   }
+  if (manuales.status === "fulfilled" && Array.isArray(manuales.value)) guiasManualesCache = manuales.value;
+  if (guiaGuardada?.origen === "MANUAL") {
+    const posicion = guiasManualesCache.findIndex((guia) => String(guia._id) === String(guiaGuardada._id));
+    if (posicion === -1) guiasManualesCache.unshift(guiaGuardada);
+    else if (guiasManualesCache[posicion].updatedAt < guiaGuardada.updatedAt) guiasManualesCache[posicion] = guiaGuardada;
+  } else if (guiaGuardada?.operacion) {
+    const operacionId = String(guiaGuardada.operacion);
+    const entrada = operacionesGuiasCache.find(({ operacion }) => String(operacion._id) === operacionId);
+    if (!entrada) operacionesGuiasCache.unshift({ operacion: { _id: operacionId }, guia: guiaGuardada });
+    else if (!entrada.guia || entrada.guia.updatedAt < guiaGuardada.updatedAt) entrada.guia = guiaGuardada;
+  }
+  renderSelectorGuias();
+  renderTablaGuias();
+  seleccionarOperacionGuia();
+  if (!operacionesGuiasCache.length && !guiasManualesCache.length) {
+    const error = [datos, manuales].find((resultado) => resultado.status === "rejected")?.reason;
+    const cuerpo = document.getElementById("tabla-guias-body");
+    if (error && cuerpo) cuerpo.innerHTML = `<tr><td colspan="8" class="guia-tabla-error">${esc(error.message)}</td></tr>`;
+  }
+}
+
+function mostrarGuiaRegistrada(id) {
+  if (!id) return;
+  const fila = document.getElementById(`guia-registrada-${id}`);
+  fila?.focus({ preventScroll: true });
+  fila?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 async function sincronizarEstadosGuias() {
@@ -1005,7 +1094,7 @@ async function sincronizarEstadosGuias() {
 
   try {
     await cargarDatosGuias();
-    const ids = [...new Set(operacionesGuiasCache
+    const ids = [...new Set([...operacionesGuiasCache, ...guiasManualesCache.map((guia) => ({ guia }))]
       .filter(({ guia }) => {
         const transportista = guia?.transportista;
         return transportista?.nubefact?.enviado_en &&
@@ -1054,6 +1143,11 @@ async function registrarGreRemitente(event) {
         numero: document.getElementById("gre_rem_numero")?.value,
         motivo_traslado: document.getElementById("gre_rem_motivo")?.value,
         fecha_emision: document.getElementById("gre_rem_fecha_emision")?.value,
+        remitente: {
+          ruc: document.getElementById("gre_rem_emisor_ruc")?.value,
+          razon_social: document.getElementById("gre_rem_emisor_razon")?.value,
+          direccion: document.getElementById("gre_rem_emisor_direccion")?.value,
+        },
         punto_partida: document.getElementById("gre_rem_partida")?.value,
         punto_partida_ubigeo: document.getElementById("gre_rem_partida_ubigeo")?.value,
         punto_partida_codigo_local: document.getElementById("gre_rem_partida_local")?.value,
@@ -1098,6 +1192,8 @@ async function emitirGreTransportista(event) {
   }
 
   const boton = document.getElementById("btn-emitir-gre-transportista");
+  if (boton?.disabled) return;
+  const etiquetaBoton = boton?.textContent;
   if (boton) {
     boton.disabled = true;
     boton.textContent = "EMITIENDO...";
@@ -1124,15 +1220,19 @@ async function emitirGreTransportista(event) {
         observaciones: document.getElementById("gre_tra_observaciones")?.value,
       }),
     });
-    const guiaId = resultado.guia?._id;
+    guiaRemisionEditandoId = null;
+    await cargarDatosGuias(resultado.guia);
     alert(`✅ ${resultado.mensaje}`);
-    await cargarDatosGuias();
-    if (guiaId) abrirPdfAutenticado(`/api/guias-remision/${guiaId}/pdf`);
+    mostrarGuiaRegistrada(resultado.guia?._id);
   } catch (error) {
     alert(`❌ ${error.message}`);
     if (boton) {
       boton.disabled = false;
-      boton.textContent = "EMITIR GRE TRANSPORTISTA";
+      boton.textContent = etiquetaBoton;
+    }
+    if (error.guiaRegistrada) {
+      await cargarDatosGuias();
+      mostrarGuiaRegistrada(error.guiaRegistrada);
     }
   }
 }
@@ -1186,8 +1286,9 @@ async function consultarGuiaNubefact(id) {
 }
 
 function abrirArtefactoGuiaNubefact(id, tipo) {
-  const entrada = operacionesGuiasCache.find(({ guia }) => String(guia?._id) === String(id));
-  const enlace = entrada?.guia?.transportista?.nubefact?.enlaces?.[tipo];
+  const guia = guiasManualesCache.find((item) => String(item._id) === String(id)) ||
+    operacionesGuiasCache.find((entrada) => String(entrada.guia?._id) === String(id))?.guia;
+  const enlace = guia?.transportista?.nubefact?.enlaces?.[tipo];
   if (enlace) return abrirEnlaceNubefactSeguro(enlace);
   return abrirPdfAutenticado(`/api/guias-remision/${id}/nubefact/${tipo}`, true);
 }

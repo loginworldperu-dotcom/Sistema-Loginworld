@@ -383,11 +383,11 @@ function mapearGreTransportistaNubefact(guia, opciones = {}) {
     peso_bruto_total: numeroPositivo(gre.carga?.peso_bruto, "El peso bruto total"),
     peso_bruto_unidad_de_medida: unidadNubefact(gre.carga?.unidad_peso || "KGM"),
     fecha_de_inicio_de_traslado: fechaLima(
-      gre.fecha_inicio_traslado,
+      gre.fecha_inicio_traslado || gre.fecha_emision,
       "La fecha de inicio del traslado"
     ),
     fecha_de_entrega_al_transportista: fechaLima(
-      gre.fecha_entrega_transportista || gre.fecha_inicio_traslado,
+      gre.fecha_entrega_transportista || gre.fecha_inicio_traslado || gre.fecha_emision,
       "La fecha de entrega al transportista"
     ),
     transportista_placa_numero: placaNubefact(gre.vehiculo?.placa_principal, "La placa principal"),

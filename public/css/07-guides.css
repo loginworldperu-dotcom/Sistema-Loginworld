@@ -647,3 +647,28 @@
 .guia-alerta[hidden] {
     display: none;
 }
+
+/* Acciones de la tabla de guías: Nubefact primero y archivos a continuación. */
+.guia-pdf-actions .nubefact-action {
+    border-color: #2f9e5b;
+    color: #1d6b3c;
+    background: #effaf3;
+    font-weight: 700;
+}
+
+.guia-pdf-actions .nubefact-action:hover:not(:disabled) {
+    border-color: #1d6b3c;
+    background: #dff4e7;
+}
+
+.guia-pdf-actions .nubefact-validacion__detalle {
+    flex-basis: 100%;
+    color: var(--text-muted);
+}
+
+.guia-ayuda-fecha {
+    display: block;
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}

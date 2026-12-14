@@ -1244,3 +1244,22 @@
 .operacion-asignacion [data-campo="placa"] {
     text-transform: uppercase;
 }
+
+/* Trayecto heredado: nombre del almacén + dirección */
+.operacion-trayecto__detalle {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--texto-secundario, #64748b);
+    overflow-wrap: anywhere;
+}
+
+.operacion-trayecto__detalle:empty {
+    display: none;
+}
+
+.operacion-trayecto__detalle strong {
+    color: var(--texto-principal, #1e293b);
+    font-weight: 600;
+}

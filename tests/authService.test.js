@@ -72,7 +72,28 @@ test("separa permisos comerciales, operativos y administrativos", () => {
   }
 });
 
-test("FINANZAS accede solo a inicio, servicios y al flujo financiero", () => {
+test("El menú oculta cobranzas, pagos y todo BI para Finanzas y los conserva para administración", () => {
+  const vm = require("node:vm");
+  const codigo = require("node:fs").readFileSync(
+    require.resolve("../public/js/00-core-validation.js"), "utf8"
+  );
+  for (const rol of ["FINANZAS", "ADMIN", "DEVELOPER"]) {
+    const contexto = vm.createContext({
+      document: { addEventListener() {} },
+      usuario: { rol, permisos: permisosParaRol(rol) },
+    });
+    vm.runInContext(codigo, contexto);
+    vm.runInContext("usuarioActual = usuario", contexto);
+    for (const modulo of ["cobros", "bot-cobranza", "pagos-proveedores", "bi", "resumen-financiero", "reportes-credito"]) {
+      assert.equal(contexto.puedeVerModulo(modulo), rol !== "FINANZAS", `${rol} / ${modulo}`);
+    }
+    for (const modulo of ["inicio", "servicios", "preliquidacion", "finanzas"]) {
+      assert.equal(contexto.puedeVerModulo(modulo), true, `${rol} / ${modulo}`);
+    }
+  }
+});
+
+test("FINANZAS conserva inicio, servicios, preliquidación y facturación", () => {
   const permitidos = [
     PERMISOS.INICIO_VER,
     PERMISOS.SERVICIOS_VER,
@@ -82,14 +103,16 @@ test("FINANZAS accede solo a inicio, servicios y al flujo financiero", () => {
     PERMISOS.PRELIQUIDACIONES_REABRIR,
     PERMISOS.FACTURACION_VER,
     PERMISOS.FACTURACION_GESTIONAR,
+  ];
+  const bloqueados = [
+    PERMISOS.BOT_COBRANZA_VER,
+    PERMISOS.BOT_COBRANZA_GESTIONAR,
     PERMISOS.COBROS_VER,
     PERMISOS.COBROS_GESTIONAR,
     PERMISOS.COBROS_REVERTIR,
     PERMISOS.PAGOS_PROVEEDORES_VER,
     PERMISOS.PAGOS_PROVEEDORES_GESTIONAR,
     PERMISOS.PAGOS_PROVEEDORES_ANULAR,
-  ];
-  const bloqueados = [
     PERMISOS.COTIZACIONES_VER,
     PERMISOS.OPERACIONES_VER,
     PERMISOS.GUIAS_VER,

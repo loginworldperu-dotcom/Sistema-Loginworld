@@ -97,9 +97,44 @@
   background: #2563eb;
 }
 
-.maestro-listado__btn-action.nubefact-action:hover {
+.maestro-listado__btn-action.nubefact-action:not(:disabled):hover {
   border-color: #1d4ed8;
   background: #1d4ed8;
+}
+
+.nubefact-acceso-listado {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.nubefact-validacion {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 9rem;
+  max-width: 13rem;
+}
+
+.nubefact-validacion .facturacion-estado,
+.nubefact-validacion .guia-estado {
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 8px;
+  white-space: normal;
+}
+
+.nubefact-validacion .maestro-listado__btn-action:disabled {
+  border-color: #cbd5e1;
+  color: #475569;
+  background: #f1f5f9;
+  cursor: not-allowed;
+}
+
+.nubefact-validacion__detalle {
+  color: #475569;
+  line-height: 1.35;
 }
 
 .maestro-form__btn-search:disabled {

@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const PDFDocument = require("pdfkit");
 const QRCode = require("qrcode");
+const { cuentaDetraccionEmisor } = require("./sunatConfigService");
 const {
   cadenaQrFiscal,
   canalFiscal,
@@ -290,13 +291,14 @@ async function generarFacturaPdf(factura, destino) {
       { width: 294 }
     );
     doc.text(
-      `Cta. Banco de la Nacion: ${texto(factura.emisor?.cuenta_detraccion)}   Tasa: ${Number(factura.detraccion.porcentaje || 0).toFixed(2)}%`,
+      `Nro. Cta. Banco de la Nación: ${texto(factura.emisor?.cuenta_detraccion) || cuentaDetraccionEmisor()}`,
       48,
       611,
       { width: 294 }
     );
+    const tasa = Number(factura.detraccion.porcentaje || 0);
     doc.font("Helvetica-Bold").fillColor(NARANJA).text(
-      `Monto de detraccion: ${moneda(factura.detraccion.monto)}`,
+      `Tasa de detracción ${Number.isInteger(tasa) ? tasa : tasa.toFixed(2)}% -> Monto de detracción: ${moneda(factura.detraccion.monto)}`,
       48,
       626,
       { width: 294 }

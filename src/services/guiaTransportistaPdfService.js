@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const PDFDocument = require("pdfkit");
 const QRCode = require("qrcode");
+const contactoGre = require("../../public/datos-contacto-gre.json");
 const {
   cadenaQrFiscal,
   esDocumentoFiscalProduccion,
@@ -119,8 +120,8 @@ async function generarGuiaTransportistaPdf(guia, destino) {
     ? await QRCode.toBuffer(cadenaQrFiscal(grt) || contenidoQrGuia(grt), {
       type: "png",
       errorCorrectionLevel: "M",
-      margin: 1,
-      width: 140,
+      margin: 4,
+      width: 256,
     })
     : null;
 
@@ -138,47 +139,64 @@ async function generarGuiaTransportistaPdf(guia, destino) {
 
   const izquierda = 36;
   const ancho = doc.page.width - 72;
-  const logoPath = path.join(__dirname, "../../public/img/logo-empresa.png");
+  const logoPath = path.join(__dirname, "../../public/img/logo-empresa-recortado.png");
 
   if (fs.existsSync(logoPath)) {
-    doc.image(logoPath, izquierda, 28, { fit: [96, 42] });
+    doc.image(logoPath, izquierda, 27, { fit: [116, 69] });
   }
   doc
     .font("Helvetica-Bold")
-    .fontSize(9.4)
+    .fontSize(9)
     .fillColor(AZUL)
-    .text(texto(grt.emisor?.razon_social), izquierda, 76, { width: 305 });
+    .text(texto(grt.emisor?.razon_social), izquierda, 101, { width: 252 });
+
+  const anchoContacto = 252;
   doc
     .font("Helvetica")
-    .fontSize(6.5)
+    .fontSize(6.4)
     .fillColor(GRIS)
-    .text(texto(grt.emisor?.direccion), izquierda, 90, {
-      width: 305,
-      height: 24,
+    .text(texto(grt.emisor?.direccion), izquierda, 114, {
+      width: anchoContacto,
+      height: 30,
       lineGap: 1,
       ellipsis: true,
     });
-
-  if (qr) {
-    caja(doc, 326, 30, 42, 42, { fondo: SUAVE, radio: 4 });
-    doc.image(qr, 329, 33, { fit: [36, 36] });
-  }
+  const datosContacto = [
+    `Celular: ${contactoGre.celular}`,
+    ...contactoGre.correos.map(({ correo }) => correo),
+  ].join("\n");
+  doc.fillColor(AZUL).text(datosContacto, izquierda, doc.y + 2, {
+    width: anchoContacto,
+    lineGap: 1,
+  });
 
   const documentoX = 380;
-  caja(doc, documentoX, 27, 196, 91, { fondo: "#FFF8F3", borde: NARANJA, linea: 1.2, radio: 7 });
-  doc.font("Helvetica-Bold").fontSize(7).fillColor(GRIS)
-    .text(`RUC ${texto(grt.emisor?.ruc)}`, documentoX + 10, 38, { width: 176, align: "center" });
-  doc.font("Helvetica-Bold").fontSize(8.5).fillColor(NARANJA)
-    .text("GUÍA DE REMISIÓN ELECTRÓNICA", documentoX + 10, 54, { width: 176, align: "center" });
-  doc.font("Helvetica-Bold").fontSize(8.4).fillColor(AZUL)
-    .text("TRANSPORTISTA", documentoX + 10, 70, { width: 176, align: "center" });
-  doc.font("Helvetica-Bold").fontSize(10.2).fillColor(AZUL)
-    .text(texto(grt.numero), documentoX + 10, 88, { width: 176, align: "center" });
+  const documentoY = 27;
+  const altoDocumento = 108;
+  const textoDocumentoX = documentoX + 10;
+  const opcionesTextoDocumento = { width: 176, align: "center" };
+  caja(doc, documentoX, documentoY, 196, altoDocumento, { fondo: "#FFF8F3", borde: NARANJA, linea: 1.2, radio: 7 });
+  doc.font("Helvetica-Bold").fontSize(6.7).fillColor(GRIS)
+    .text(`RUC ${texto(grt.emisor?.ruc)}`, textoDocumentoX, 38, opcionesTextoDocumento);
+  doc.font("Helvetica-Bold").fontSize(8.1).fillColor(NARANJA)
+    .text("GUÍA DE REMISIÓN ELECTRÓNICA", textoDocumentoX, 54, opcionesTextoDocumento);
+  doc.font("Helvetica-Bold").fontSize(8).fillColor(AZUL)
+    .text("TRANSPORTISTA", textoDocumentoX, 70, opcionesTextoDocumento);
+  doc.font("Helvetica-Bold").fontSize(9.8).fillColor(AZUL)
+    .text(texto(grt.numero), textoDocumentoX, 98, opcionesTextoDocumento);
+  if (qr) {
+    const marcoQr = 72;
+    const qrX = documentoX - marcoQr - 10;
+    const qrY = documentoY + (altoDocumento - marcoQr) / 2;
+    caja(doc, qrX, qrY, marcoQr, marcoQr, { fondo: "#FFFFFF", radio: 4 });
+    doc.image(qr, qrX + 4, qrY + 4, { fit: [64, 64] });
+  }
 
+  doc.save().translate(0, 32);
   caja(doc, izquierda, 151, ancho, 64, { fondo: "#FFFFFF" });
   tituloSeccion(doc, 1, "Identificación del traslado", 48, 160, ancho - 24);
   etiquetaValor(doc, "Emisión", fechaHora(grt.fecha_emision), 48, 181, 103, { negrita: true });
-  etiquetaValor(doc, "Inicio del traslado", fecha(grt.fecha_inicio_traslado), 161, 181, 96);
+  etiquetaValor(doc, "Inicio del traslado", fecha(grt.fecha_inicio_traslado || grt.fecha_emision), 161, 181, 96);
   etiquetaValor(doc, "Motivo", remitenteRegistrado.motivo_traslado, 267, 181, 92);
   etiquetaValor(doc, "Modalidad", remitenteRegistrado.modalidad_traslado, 369, 181, 80);
   etiquetaValor(doc, "Orden de servicio", guia.numero_orden_servicio || grt.numero_orden_servicio, 459, 181, 99, { negrita: true });
@@ -243,8 +261,9 @@ async function generarGuiaTransportistaPdf(guia, destino) {
     valorAlto: 23,
   });
 
+  doc.restore();
   doc.font("Helvetica-Bold").fontSize(5.9).fillColor(AZUL_MEDIO)
-    .text("Documento generado por el sistema Login World", izquierda, 752, {
+    .text("Documento generado por el sistema Login World", izquierda, 762, {
       width: ancho,
       align: "center",
     });

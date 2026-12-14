@@ -63,7 +63,9 @@ const fechaLimiteConfirmacion =
   datos.fechas?.limite_confirmacion;
 
 
-if (fechaLimiteConfirmacion) {
+// Con la fecha de emisión editable (datos antiguos) no se exige que la fecha
+// límite sea posterior a hoy; sí se mantiene que no sea anterior a la emisión.
+if (fechaLimiteConfirmacion && !EMISION_COTIZACION_EDITABLE) {
 
   const hoy = new Date();
 
@@ -233,6 +235,8 @@ if (
     const cotizacion =
       resultado.cotizacion;
 
+    const eraNueva = !cotizacionEditandoId;
+
 
     alert(
       `✅ ${
@@ -249,6 +253,13 @@ if (
 
 
     limpiarFormularioCotizacion();
+
+    // Al terminar de crear una cotización volvemos al Inicio para continuar
+    // con la siguiente fase (Operaciones).
+    if (eraNueva && typeof mostrarModulo === "function") {
+      mostrarModulo("inicio");
+      return;
+    }
 
     await cargarTablaCotizaciones();
 
@@ -350,6 +361,7 @@ establecerFechaEmisionCotizacion();
   }
 
   actualizarCondicionPagoCotizacion();
+  actualizarVisibilidadPercnoteCotizacion();
 
 
 

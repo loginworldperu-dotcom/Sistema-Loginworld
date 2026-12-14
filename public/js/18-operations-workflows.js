@@ -108,18 +108,10 @@ async function editarOperacion(id) {
       "POR_REVISAR";
 
 
-    document.getElementById(
-      "op_inicio"
-    ).value =
-      fechaHoraParaInput(operacion.fechas?.inicio);
-
-
-    document.getElementById(
-      "op_fin"
-    ).value =
-      fechaHoraParaInput(
-        operacion.fechas?.fin
-      );
+    const inputInicio = document.getElementById("op_inicio");
+    inputInicio.value = fechaInicioOperacionParaInput(operacion.fechas?.inicio);
+    // Conservamos la fecha original para no perder su hora si no se cambia el día.
+    inputInicio.dataset.original = operacion.fechas?.inicio || "";
 
     ["inicio", "final", "devolucion"].forEach((punto) => {
       const campo = document.getElementById(`op_trayecto_${punto}`);
@@ -129,6 +121,7 @@ async function editarOperacion(id) {
           "";
       }
     });
+    mostrarAlmacenesTrayectoOperacion();
 
 
     document.getElementById(
@@ -480,7 +473,7 @@ async function guardarOperacion(
   }
 
   if (!datos.fechas.inicio) {
-    alertarCampo("op_inicio", "Registra la fecha y hora de inicio del servicio.");
+    alertarCampo("op_inicio", "Registra la fecha de inicio del servicio.");
     return;
   }
 
@@ -521,29 +514,6 @@ async function guardarOperacion(
       "op_subproveedor_busqueda",
       "El RUC del subproveedor debe contener 11 dígitos."
     );
-    return;
-  }
-
-
-  // Validamos coherencia entre
-  // fecha inicial y final.
-  if (
-    datos.fechas.inicio &&
-    datos.fechas.fin &&
-    new Date(
-      datos.fechas.fin
-    ) <
-    new Date(
-      datos.fechas.inicio
-    )
-  ) 
-  
-  {
-    alertarCampo(
-      "op_fin",
-      "La fecha de fin no puede ser anterior a la fecha de inicio."
-    );
-
     return;
   }
 
@@ -665,6 +635,9 @@ function limpiarFormularioOperacion() {
 
 
   form?.reset();
+  const inputInicio = document.getElementById("op_inicio");
+  if (inputInicio) inputInicio.dataset.original = "";
+  if (typeof mostrarAlmacenesTrayectoOperacion === "function") mostrarAlmacenesTrayectoOperacion();
   seleccionarEtapaTrazabilidadOperacion("VACIO_RECOJO");
   mostrarResumenHorasTrazabilidad({});
 
@@ -1059,15 +1032,9 @@ function construirDatosOperacion() {
 
     fechas: {
 
-      inicio:
-        document.getElementById(
-          "op_inicio"
-        )?.value || null,
-
-      fin:
-        document.getElementById(
-          "op_fin"
-        )?.value || null,
+      // Solo se registra la fecha de inicio; el término lo asigna
+      // el sistema al finalizar la operación.
+      inicio: fechaInicioOperacionParaEnvio(),
     },
 
     trazabilidad: {

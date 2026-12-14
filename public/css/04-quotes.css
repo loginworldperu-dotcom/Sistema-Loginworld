@@ -603,3 +603,58 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Percnote opcional al cliente (monto en soles) */
+.cot-percnote__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.cot-percnote__toggle input {
+    width: auto;
+    margin: 0;
+}
+
+.cot-percnote__campos {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.cot-percnote__campos[hidden] {
+    display: none;
+}
+
+/* Campos de Datos comerciales ocultos (orden, condición de pago, DNI sin registrar). */
+.cotizacion-form .form-field[hidden] {
+    display: none;
+}
+
+/* Tipo de servicio: valor fijo que no se edita. */
+.cotizacion-form .campo-fijo input[readonly] {
+    background: repeating-linear-gradient(-45deg, #eef2f7, #eef2f7 6px, #e6ebf2 6px, #e6ebf2 12px);
+    border-style: dashed;
+    border-color: #b8c4d3;
+    color: #475569;
+    font-weight: 600;
+    cursor: not-allowed;
+}
+
+.cotizacion-form .campo-fijo__nota {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 0.75rem;
+}
+
+.cotizacion-form .campo-fijo__nota svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+}

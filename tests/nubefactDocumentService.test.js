@@ -6,6 +6,7 @@ const GuiaRemision = require("../src/models/guiaRemisionModel");
 const facturaController = require("../src/controllers/facturaController");
 const guiaController = require("../src/controllers/guiaRemisionController");
 const {
+  aplicarConsultaNubefact,
   aplicarErrorNubefact,
   aplicarResultadoNubefact,
   crearIntentoNubefact,
@@ -63,6 +64,28 @@ test("distingue un error definitivo de un resultado incierto", () => {
     message: "Tiempo agotado",
   }), "INCIERTO");
   assert.match(incierto.descripcion, /consulte el estado/i);
+});
+
+test("las consultas de Nubefact conservan archivos y estados confirmados", () => {
+  const factura = new Factura({ estado: "ACEPTADA", nubefact: {
+    modo: "produccion",
+    descripcion: "Aceptada por SUNAT",
+    enlace: "https://ejemplo.test/documento",
+    enlaces: { pdf: "https://ejemplo.test/pdf" },
+    cadena_qr: "QR",
+  } });
+  const config = { modo: "produccion" };
+  assert.equal(aplicarConsultaNubefact(factura, { estado: "ENVIANDO" }, config).estado, "ACEPTADA");
+  assert.equal(factura.nubefact.descripcion, "Aceptada por SUNAT");
+
+  aplicarConsultaNubefact(factura, {
+    estado: "ANULADA",
+    enlaces: { cdr: "https://ejemplo.test/cdr", pdf: "" },
+  }, config);
+  assert.equal(factura.estado, "ANULADA");
+  assert.equal(factura.nubefact.enlaces.pdf, "https://ejemplo.test/pdf");
+  assert.equal(factura.nubefact.enlaces.cdr, "https://ejemplo.test/cdr");
+  assert.equal(factura.nubefact.cadena_qr, "QR");
 });
 
 test("la respuesta pública excluye los archivos base64", () => {

@@ -1,9 +1,27 @@
+// Percnote: monto opcional en soles (entero) que se carga al cliente.
+function leerPercnoteCotizacion() {
+  const activo = document.getElementById("cot_percnote_activo")?.checked === true;
+  const monto = activo
+    ? Math.max(0, Math.round(leerNumeroInput("cot_percnote_monto")))
+    : 0;
+  return { activo, monto };
+}
+
+function actualizarVisibilidadPercnoteCotizacion() {
+  const activo = document.getElementById("cot_percnote_activo")?.checked === true;
+  const campos = document.getElementById("cot_percnote_campos");
+  if (campos) campos.hidden = !activo;
+}
+
 function calcularVistaCotizacion() {
 
-  const subtotalCliente =
+  const subtotalClienteBase =
     leerNumeroInput(
       "cot_cli_subtotal"
     );
+
+  // Percnote opcional (soles) cargado al cliente antes del IGV.
+  const subtotalCliente = subtotalClienteBase + leerPercnoteCotizacion().monto;
 
   const igvClientePct = 18;
 
@@ -189,6 +207,18 @@ function calcularVistaCotizacion() {
 
 //Esta parte fue modificada//
 
+// TEMPORAL: permite escribir la fecha de emisión para registrar cotizaciones
+// antiguas. Cambiar a false para volver a fijarla automáticamente en la
+// fecha del día (solo lectura) y restablecer la validación de la fecha límite.
+const EMISION_COTIZACION_EDITABLE = true;
+
+function hoyCotizacionISO() {
+  const hoy = new Date();
+  return new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 function establecerFechaEmisionCotizacion() {
 
   const input =
@@ -199,6 +229,17 @@ function establecerFechaEmisionCotizacion() {
 
   if (!input) {
     return;
+  }
+
+  input.readOnly = !EMISION_COTIZACION_EDITABLE;
+  if (EMISION_COTIZACION_EDITABLE) {
+    input.max = hoyCotizacionISO();
+    if (!document.getElementById("cot_fecha_emision_aviso")) {
+      input.insertAdjacentHTML(
+        "afterend",
+        `<small id="cot_fecha_emision_aviso" class="field-help">Edición habilitada temporalmente para registrar cotizaciones anteriores.</small>`
+      );
+    }
   }
 
 
@@ -392,6 +433,14 @@ fechas: {
   // La programación del servicio se registra exclusivamente en Operaciones.
   carga: undefined,
 
+  // Solo mientras la edición temporal esté habilitada. Mediodía de Lima evita
+  // que la fecha cambie de día al convertirla a UTC.
+  emision:
+    EMISION_COTIZACION_EDITABLE &&
+    document.getElementById("cot_fecha_emision")?.value
+      ? `${document.getElementById("cot_fecha_emision").value}T12:00:00-05:00`
+      : undefined,
+
   limite_confirmacion:
     document.getElementById(
       "cot_fecha_limite_confirmacion"
@@ -538,6 +587,14 @@ tipo_carga_otro:
       cliente: {
 
 
+        // Subtotal ingresado (sin percnote). El servidor calcula el subtotal
+        // final sumando el percnote, si está activo.
+        subtotal_base:
+
+          leerNumeroInput(
+            "cot_cli_subtotal"
+          ),
+
         subtotal:
 
           leerNumeroInput(
@@ -549,6 +606,10 @@ tipo_carga_otro:
 
 
       },
+
+
+      percnote:
+        leerPercnoteCotizacion(),
 
 
 

@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Operacion = require("../models/operacionModel");
 const Cotizacion = require("../models/cotizacionModel");
 const Entidad = require("../models/entidadModel");
+const GuiaRemision = require("../models/guiaRemisionModel");
 const {
   asignarOrdenesServicioFaltantes,
   asegurarOrdenServicioCotizacion,
@@ -83,7 +84,7 @@ function trayectoOperacion(cotizacion, actual = {}, cambios = {}) {
   return Object.fromEntries(puntos.map((punto) => [
     punto,
     String(Object.prototype.hasOwnProperty.call(trayectoSolicitado, punto)
-      ? trayectoSolicitado[punto] || ""
+      ? String(trayectoSolicitado[punto] || "").trim() || rutaCotizacion[punto] || ""
       : trayectoActual[punto] || rutaCotizacion[punto] || "").trim(),
   ]));
 }
@@ -179,6 +180,92 @@ function filtroEstadoOperacion(estado) {
       $in: ["FINALIZADA", "CERRADA", "CANCELADA"],
     },
   }[estadoNormalizado];
+}
+
+
+// ================================================================
+// GUÍAS DE REMISIÓN VINCULADAS
+// ================================================================
+
+// Estos números los registra el módulo "Guías de remisión";
+// Operaciones solo los muestra y nunca los sobrescribe.
+const CAMPOS_DOCUMENTOS_DESDE_GUIAS = [
+  "gr_remitente",
+  "gr_transportista_logistc_world",
+];
+const ESTADOS_GRE_SIN_VALIDEZ = ["ANULADA", "CANCELADA"];
+
+function documentosSinCamposDeGuias(documentos) {
+  if (!documentos || typeof documentos !== "object") return documentos;
+  const limpio = { ...documentos };
+  CAMPOS_DOCUMENTOS_DESDE_GUIAS.forEach((campo) => delete limpio[campo]);
+  return limpio;
+}
+
+function numeroOrdenServicioOperacion(operacion) {
+  return String(
+    operacion?.cotizacion?.numero_orden_servicio ||
+    operacion?.datos_cotizados?.numero_orden_servicio ||
+    ""
+  ).trim();
+}
+
+function numerosDeGuia(guia) {
+  const transportistaValida = guia?.transportista &&
+    !ESTADOS_GRE_SIN_VALIDEZ.includes(guia.transportista.estado);
+  return {
+    gr_remitente: String(guia?.remitente?.numero || "").trim(),
+    gr_transportista_logistc_world: transportistaValida
+      ? String(guia.transportista.numero || "").trim()
+      : "",
+  };
+}
+
+// Completa los documentos de cada operación con las guías registradas en
+// "Guías de remisión": la guía del servicio (vinculada a la operación) y,
+// en su defecto, una guía manual con el mismo número de orden de servicio.
+async function completarDocumentosDesdeGuias(operaciones = []) {
+  if (!operaciones.length) return operaciones;
+
+  const ids = operaciones.map((operacion) => operacion._id).filter(Boolean);
+  const ordenes = [...new Set(operaciones.map(numeroOrdenServicioOperacion).filter(Boolean))];
+
+  const guias = await GuiaRemision.find({
+    $or: [
+      { operacion: { $in: ids } },
+      ...(ordenes.length ? [{ origen: "MANUAL", numero_orden_servicio: { $in: ordenes } }] : []),
+    ],
+  })
+    .select("operacion origen numero_orden_servicio remitente.numero transportista.numero transportista.estado createdAt")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const porOperacion = new Map();
+  const porOrden = new Map();
+  guias.forEach((guia) => {
+    if (guia.operacion && !porOperacion.has(String(guia.operacion))) {
+      porOperacion.set(String(guia.operacion), guia);
+    }
+    const orden = String(guia.numero_orden_servicio || "").trim();
+    if (guia.origen === "MANUAL" && orden && !porOrden.has(orden)) {
+      porOrden.set(orden, guia);
+    }
+  });
+
+  return operaciones.map((operacion) => {
+    const guiaServicio = porOperacion.get(String(operacion._id));
+    const guiaManual = porOrden.get(numeroOrdenServicioOperacion(operacion));
+    const deServicio = numerosDeGuia(guiaServicio);
+    const deManual = numerosDeGuia(guiaManual);
+    const documentos = { ...(operacion.documentos || {}) };
+
+    CAMPOS_DOCUMENTOS_DESDE_GUIAS.forEach((campo) => {
+      const numero = deServicio[campo] || deManual[campo];
+      if (numero) documentos[campo] = numero;
+    });
+
+    return { ...operacion, documentos };
+  });
 }
 
 function operacionParaRespuesta(operacion) {
@@ -384,6 +471,15 @@ exports.crearOperacion = async (req, res) => {
       ...(fechas || {}),
       inicio: fechas?.inicio || fechaInicioCotizada(cotizacionEncontrada),
     };
+
+    // El término del servicio ya no se registra a mano: se asigna
+    // automáticamente cuando la operación se guarda como finalizada.
+    if (
+      normalizarEstadoOperacion(estado) === "FINALIZADA" &&
+      !fechasOperacion.fin
+    ) {
+      fechasOperacion.fin = new Date();
+    }
     const errorFechas = mensajeErrorFechas(fechasOperacion);
 
     if (errorFechas) {
@@ -474,7 +570,7 @@ exports.crearOperacion = async (req, res) => {
 
       observaciones: observaciones || "",
 
-      documentos: documentos || {},
+      documentos: documentosSinCamposDeGuias(documentos) || {},
 
       facturacion: facturacion || {},
 
@@ -600,7 +696,9 @@ exports.listarOperaciones = async (req, res) => {
 
 
     return res.status(200).json(
-      operaciones.map(operacionParaRespuesta)
+      await completarDocumentosDesdeGuias(
+        operaciones.map(operacionParaRespuesta)
+      )
     );
 
   } catch (error) {
@@ -648,9 +746,11 @@ exports.obtenerOperacion = async (req, res) => {
     }
 
 
-    return res.status(200).json(
-      operacionParaRespuesta(operacion)
-    );
+    const [respuesta] = await completarDocumentosDesdeGuias([
+      operacionParaRespuesta(operacion),
+    ]);
+
+    return res.status(200).json(respuesta);
 
   } catch (error) {
 
@@ -781,6 +881,14 @@ exports.actualizarOperacion = async (req, res) => {
         : operacion.fechas?.inicio || fechaInicioCotizada(cotizacionEncontrada),
     };
 
+    if (
+      estado &&
+      normalizarEstadoOperacion(estado) === "FINALIZADA" &&
+      !fechasCompletas.fin
+    ) {
+      fechasCompletas.fin = new Date();
+    }
+
     const errorFechas = mensajeErrorFechas(fechasCompletas);
 
     if (errorFechas) {
@@ -845,11 +953,13 @@ if (unidad) {
 
     operacion.fechas.inicio = fechasCompletas.inicio;
 
-    if (fechas) {
-      if (fechas.fin !== undefined) {
-        operacion.fechas.fin =
-          fechas.fin || null;
-      }
+    if (fechas && fechas.fin !== undefined) {
+      operacion.fechas.fin =
+        fechas.fin || null;
+    }
+
+    if (fechasCompletas.fin && !operacion.fechas.fin) {
+      operacion.fechas.fin = fechasCompletas.fin;
     }
 
 
@@ -873,7 +983,7 @@ if (unidad) {
     if (documentos) {
       operacion.documentos = mezclarSubdocumento(
         operacion.documentos,
-        documentos
+        documentosSinCamposDeGuias(documentos)
       );
     }
 
@@ -1052,6 +1162,9 @@ exports.finalizarOperacion = async (req, res) => {
 exports.cerrarOperacion = exports.finalizarOperacion;
 
 exports._internals = {
+  completarDocumentosDesdeGuias,
+  documentosSinCamposDeGuias,
+  trayectoOperacion,
   faltantesParaIniciarOperacion,
   fechaInicioCotizada,
   operacionParaRespuesta,

@@ -578,6 +578,8 @@ async function editarCotizacion(id) {
     ).value =
       cotizacion.solicitante?.dni || "";
 
+    actualizarDniSolicitanteCotizacion();
+
 
     document.getElementById(
       "cot_solicitante_tel"
@@ -625,13 +627,11 @@ const inputFechaEmision =
 
 if (inputFechaEmision) {
 
+  // Fecha calendario de Lima (en UTC una cotización de la noche cae al día siguiente).
   inputFechaEmision.value =
     cotizacion.fechas?.emision
-      ? new Date(
-          cotizacion.fechas.emision
-        )
-          .toISOString()
-          .slice(0, 10)
+      ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" })
+          .format(new Date(cotizacion.fechas.emision))
       : "";
 
 }
@@ -694,8 +694,18 @@ if (inputFechaEmision) {
       Number(
         cotizacion.valores
           ?.cliente
-          ?.subtotal || 0
+          ?.subtotal_base ??
+        cotizacion.valores
+          ?.cliente
+          ?.subtotal ?? 0
       );
+
+    const percnoteGuardado = cotizacion.valores?.percnote || {};
+    const percnoteActivoCampo = document.getElementById("cot_percnote_activo");
+    const percnoteMontoCampo = document.getElementById("cot_percnote_monto");
+    if (percnoteActivoCampo) percnoteActivoCampo.checked = percnoteGuardado.activo === true;
+    if (percnoteMontoCampo) percnoteMontoCampo.value = Number(percnoteGuardado.monto || 0);
+    actualizarVisibilidadPercnoteCotizacion();
 
 
     document.getElementById(

@@ -10,7 +10,10 @@ async function comprobarSinDerivados(cotizacionId, modelos, session) {
   const factura = await Factura.exists({ $or: [
     ...filtro.$or, { preliquidacion: { $in: preliquidaciones } },
   ] }).session(session);
-  if (operaciones.length || preliquidaciones.length || guia || factura) {
+  const documentoSunat = modelos.DocumentoSunat
+    ? await modelos.DocumentoSunat.exists({ cotizacion: cotizacionId, retirado: { $ne: true } }).session(session)
+    : null;
+  if (operaciones.length || preliquidaciones.length || guia || factura || documentoSunat) {
     throw errorConflicto("No se puede eliminar: existen operaciones o documentos relacionados. Puede archivar el servicio conservando su expediente.");
   }
 }

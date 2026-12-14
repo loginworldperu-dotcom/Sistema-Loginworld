@@ -11,6 +11,7 @@
     >
 
     <title>LOGIN WORLD | Gestión Logística</title>
+    <link rel="icon" href="/img/favicon-loginworld.png" type="image/png" sizes="64x64">
 
     <!-- El orden conserva la cascada original; cargar los módulos en orden. -->
     <link rel="stylesheet" href="/css/01-base-and-components.css">
@@ -33,8 +34,18 @@
     <link rel="stylesheet" href="/css/18-user-management.css">
     <link rel="stylesheet" href="/css/19-alerts.css">
     <link rel="stylesheet" href="/css/20-collection-bot.css">
+    <link rel="stylesheet" href="/css/22-table-counters.css">
+    <link rel="stylesheet" href="/css/23-manual-documents.css">
     <!-- Capa global de pulido (interacción, foco, movimiento). Debe ir al final. -->
     <link rel="stylesheet" href="/css/21-interface-polish.css">
+    <link rel="stylesheet" href="/css/24-records-database.css">
+    <!-- Pantalla de inicio de sesión. Va al final para prevalecer sobre estilos anteriores. -->
+    <link rel="stylesheet" href="/css/25-login.css">
+    <link rel="stylesheet" href="/css/26-sunat-documents.css">
+    <link rel="stylesheet" href="/css/27-service-files.css">
+    <link rel="stylesheet" href="/css/28-payment-condition.css">
+    <link rel="stylesheet" href="/css/29-operations-navigator.css">
+    <link rel="stylesheet" href="/css/30-form-drafts.css">
 
 </head>
 
@@ -48,88 +59,150 @@
 
     <div id="modulo-login">
 
-        <div class="login-card">
+        <div class="login-shell">
 
-            <form
-                id="form-login"
-                onsubmit="ejecutarLogin(event)"
-            >
+            <!-- Panel de marca (solo en pantallas anchas) -->
+            <aside class="login-brand" aria-hidden="true">
 
-                <img
-                    src="/img/logo-empresa.png"
-                    alt="LOGIN WORLD"
-                    class="empresa-logo"
-                >
+                <svg class="login-brand__rutas" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">
+                    <path d="M-40 640 C 140 560, 220 420, 360 380 S 560 260, 660 120" />
+                    <path d="M-40 720 C 180 680, 300 560, 420 520 S 600 440, 660 380" />
+                    <circle cx="360" cy="380" r="5" />
+                    <circle cx="420" cy="520" r="5" />
+                </svg>
 
+                <p class="login-brand__eyebrow">Gestión logística</p>
 
-                <h1>
-                    LOGIN
-                    <span>WORLD</span>
-                </h1>
+                <h2 class="login-brand__titulo">
+                    Cada carga,<br>
+                    de la cotización
+                    <span>a la factura.</span>
+                </h2>
 
+                <ul class="login-brand__lista">
+                    <li>Cotizaciones y servicios</li>
+                    <li>Operaciones y guías de remisión</li>
+                    <li>Facturación electrónica y cobranzas</li>
+                </ul>
 
-                <p>
-                    Sistema integral de gestión logística
-                </p>
-
-
-                <div class="login-field">
-
-                    <label for="login_email">
-                        Correo corporativo
-                    </label>
-
-                    <input
-                        type="email"
-                        name="email"
-                        id="login_email"
-                        placeholder="usuario@empresa.com"
-                        autocomplete="username"
-                        required
-                    >
-
-                </div>
-
-
-                <div class="login-field">
-
-                    <label for="login_pass">
-                        Contraseña
-                    </label>
-
-                    <input
-                        type="password"
-                        name="password"
-                        id="login_pass"
-                        placeholder="Ingrese su contraseña"
-                        autocomplete="current-password"
-                        required
-                    >
-
-                </div>
-
-
-                <p
-                    id="login-error"
-                    class="login-error"
-                    role="alert"
-                    hidden
-                ></p>
-
-
-                <button
-                    type="submit"
-                    class="login-button"
-                >
-                    Ingresar al sistema
-                </button>
-
-
-                <small class="login-footer">
-                    Plataforma de gestión · LOGIN WORLD
+                <small class="login-brand__pie">
+                    LOGIN WORLD · Transporte nacional e internacional
                 </small>
 
-            </form>
+            </aside>
+
+
+            <!-- Formulario -->
+            <main class="login-card">
+
+                <form
+                    id="form-login"
+                    onsubmit="ejecutarLogin(event)"
+                >
+
+                    <img
+                        src="/img/logo-empresa-recortado.png"
+                        alt="LOGIN WORLD"
+                        class="empresa-logo"
+                        width="640"
+                        height="429"
+                    >
+
+                    <h1 class="login-titulo">Iniciar sesión</h1>
+
+                    <p class="login-subtitulo">
+                        Ingresa con tu correo corporativo.
+                    </p>
+
+
+                    <div class="login-field">
+
+                        <label for="login_email">Correo corporativo</label>
+
+                        <input
+                            type="email"
+                            name="email"
+                            id="login_email"
+                            placeholder="usuario@loginworldperu.com"
+                            autocomplete="username"
+                            inputmode="email"
+                            spellcheck="false"
+                            autofocus
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="login-field">
+
+                        <label for="login_pass">Contraseña</label>
+
+                        <div class="login-password">
+
+                            <input
+                                type="password"
+                                name="password"
+                                id="login_pass"
+                                placeholder="Tu contraseña"
+                                autocomplete="current-password"
+                                aria-describedby="login-mayusculas"
+                                onkeyup="avisarMayusculasLogin(event)"
+                                onblur="avisarMayusculasLogin(null)"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="login-password__toggle"
+                                aria-label="Mostrar contraseña"
+                                aria-pressed="false"
+                                aria-controls="login_pass"
+                                onclick="alternarPasswordLogin(this)"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true" class="icono-ver">
+                                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <svg viewBox="0 0 24 24" aria-hidden="true" class="icono-ocultar">
+                                    <path d="M3 3l18 18" />
+                                    <path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1" />
+                                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                                </svg>
+                            </button>
+
+                        </div>
+
+                        <small id="login-mayusculas" class="login-hint" hidden>
+                            Bloq Mayús está activado.
+                        </small>
+
+                    </div>
+
+
+                    <p
+                        id="login-error"
+                        class="login-error"
+                        role="alert"
+                        hidden
+                    ></p>
+
+
+                    <button
+                        type="submit"
+                        class="login-button"
+                    >
+                        Ingresar al sistema
+                    </button>
+
+
+                    <small class="login-footer">
+                        ¿No puedes ingresar? Comunícate con el administrador del sistema.
+                    </small>
+
+                </form>
+
+            </main>
 
         </div>
 
@@ -209,7 +282,8 @@
 
                     <div class="form-grid form-grid--3">
 
-                        <div class="form-field">
+                        <!-- Oculto: el número de orden se asigna automáticamente al guardar. -->
+                        <div class="form-field" hidden>
                             <label for="cot_orden_servicio">
                                 Número de orden de servicio
                             </label>
@@ -270,7 +344,8 @@
 
 
 
-                        <div class="form-field">
+                        <!-- Oculto: toda cotización nueva queda en Contado. -->
+                        <div class="form-field" hidden>
 
                             <label for="cot_condicion_pago">
                                 Condición de pago
@@ -400,7 +475,8 @@
 
 
 
-                        <div class="form-field">
+                        <!-- Solo se muestra si el solicitante tiene DNI registrado. -->
+                        <div class="form-field" id="cot_solicitante_dni_grupo" hidden>
 
                             <label for="cot_solicitante_dni">
                                 DNI del solicitante
@@ -539,7 +615,7 @@
     <div class="form-grid form-grid--2">
 
 
-        <div class="form-field">
+        <div class="form-field campo-fijo">
 
             <label for="cot_tipo_servicio">
                 Tipo de servicio
@@ -550,7 +626,13 @@
                 type="text"
                 value="Transporte"
                 readonly
+                aria-describedby="cot_tipo_servicio_nota"
             >
+
+            <small id="cot_tipo_servicio_nota" class="campo-fijo__nota">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"></path></svg>
+                Valor fijo, no se edita
+            </small>
 
         </div>
 
@@ -857,6 +939,37 @@
                                     step="0.01"
                                     value="0"
                                 >
+
+                            </div>
+
+
+
+                            <div class="form-field cot-percnote">
+
+                                <label class="cot-percnote__toggle" for="cot_percnote_activo">
+                                    <input
+                                        id="cot_percnote_activo"
+                                        type="checkbox"
+                                    >
+                                    Agregar percnote
+                                </label>
+
+                                <div class="cot-percnote__campos" id="cot_percnote_campos" hidden>
+
+                                    <label for="cot_percnote_monto">
+                                        Percnote (S/)
+                                    </label>
+
+                                    <input
+                                        id="cot_percnote_monto"
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        inputmode="numeric"
+                                        value="0"
+                                    >
+
+                                </div>
 
                             </div>
 
@@ -1393,6 +1506,13 @@
     <script src="/js/24-user-management.js"></script>
     <script src="/js/25-operations-alerts.js"></script>
     <script src="/js/26-collection-bot.js"></script>
+    <script src="/js/27-table-counters.js"></script>
+    <script src="/js/28-manual-documents.js"></script>
+    <script src="/js/29-sunat-documents.js"></script>
+    <script src="/js/30-service-files.js"></script>
+    <script src="/js/31-payment-condition.js"></script>
+    <script src="/js/32-operations-navigator.js"></script>
+    <script src="/js/33-form-drafts.js"></script>
 
 
 </body>

@@ -1,5 +1,8 @@
 const crypto = require("node:crypto");
 
+const ESTADOS_ENVIABLES_NUBEFACT = ["SIMULADA", "BORRADOR", "ERROR"];
+const ESTADOS_FINALES_NUBEFACT = ["ACEPTADA", "OBSERVADA", "RECHAZADA", "ANULADA", "CANCELADA"];
+
 function texto(valor) {
   return String(valor ?? "").trim();
 }
@@ -22,13 +25,13 @@ function aplicarResultadoNubefact(destino, resultado, config, fecha = new Date()
   destino.observaciones = Array.isArray(resultado.observaciones)
     ? resultado.observaciones.map(texto).filter(Boolean)
     : [];
-  destino.enlace = texto(resultado.enlace);
-  destino.enlaces = {
-    pdf: texto(resultado.enlaces?.pdf),
-    xml: texto(resultado.enlaces?.xml),
-    cdr: texto(resultado.enlaces?.cdr),
-  };
-  destino.cadena_qr = texto(resultado.cadenaQr);
+  if (texto(resultado.enlace)) destino.enlace = texto(resultado.enlace);
+  destino.enlaces ||= {};
+  for (const tipo of ["pdf", "xml", "cdr"]) {
+    const enlace = texto(resultado.enlaces?.[tipo]);
+    if (enlace) destino.enlaces[tipo] = enlace;
+  }
+  if (texto(resultado.cadenaQr)) destino.cadena_qr = texto(resultado.cadenaQr);
   destino.respondido_en = fecha;
   destino.archivos = destino.archivos || {};
   if (texto(resultado.archivos?.pdfZipBase64)) {
@@ -49,6 +52,24 @@ function aplicarResultadoNubefact(destino, resultado, config, fecha = new Date()
     ultimo.respondido_en = fecha;
   }
   return destino;
+}
+
+function aplicarConsultaNubefact(documento, resultado, config) {
+  const nubefact = documento.nubefact;
+  if (ESTADOS_FINALES_NUBEFACT.includes(documento.estado) &&
+      ["ENVIANDO", "ERROR"].includes(resultado.estado)) {
+    return {
+      estado: documento.estado,
+      codigo: nubefact.codigo,
+      descripcion: nubefact.descripcion,
+      observaciones: nubefact.observaciones,
+      enlace: nubefact.enlace,
+      enlaces: nubefact.enlaces,
+    };
+  }
+  documento.estado = resultado.estado;
+  aplicarResultadoNubefact(nubefact, resultado, config);
+  return { ...resultado, enlace: nubefact.enlace, enlaces: nubefact.enlaces };
 }
 
 function aplicarErrorNubefact(destino, error) {
@@ -113,6 +134,8 @@ function resolverArtefactoNubefact(nubefact, tipo, numero) {
 }
 
 module.exports = {
+  ESTADOS_ENVIABLES_NUBEFACT,
+  aplicarConsultaNubefact,
   aplicarErrorNubefact,
   aplicarResultadoNubefact,
   crearIntentoNubefact,

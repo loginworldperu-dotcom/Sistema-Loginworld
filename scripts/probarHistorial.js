@@ -12,7 +12,7 @@ async function main() {
     // INICIO PROVISIONAL: la prueba desaparece al retirar la carpeta temporal.
     const pruebasProvisionales = require('node:fs').existsSync(path.join(__dirname, '../provisional/provisional.integration.test.js')) ? ['provisional/provisional.integration.test.js'] : [];
     // FIN PROVISIONAL
-    const hijo = spawn(process.execPath, ["--test", "--test-concurrency=1", "tests/historial.integration.test.js", "tests/preliquidacionWorkflow.integration.test.js", "tests/cobro.integration.test.js", "tests/pagoProveedor.integration.test.js", "tests/resumenFinanciero.integration.test.js", ...pruebasProvisionales], {
+    const hijo = spawn(process.execPath, ["--test", "--test-concurrency=1", "tests/historial.integration.test.js", "tests/preliquidacionWorkflow.integration.test.js", "tests/cobro.integration.test.js", "tests/pagoProveedor.integration.test.js", "tests/resumenFinanciero.integration.test.js", "tests/documentoManualService.test.js", "tests/documentoSunat.integration.test.js", ...pruebasProvisionales], {
       cwd: path.join(__dirname, ".."), windowsHide: true, stdio: "inherit",
       env: { ...process.env, LOGINWORLD_TEST_MONGO_URI: replica.getUri("loginworld_test_historial") },
     });
