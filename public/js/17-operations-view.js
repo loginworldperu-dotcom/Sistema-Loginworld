@@ -699,10 +699,6 @@ function renderOperaciones(area) {
 
   agregarIncidenciaOperacion();
 
-  if (typeof iniciarNavegadorOperacion === "function") {
-    iniciarNavegadorOperacion();
-  }
-
 
   return Promise.all([
     cargarDatosInicialesOperacion(),

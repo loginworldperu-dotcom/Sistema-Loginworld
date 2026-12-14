@@ -1,24 +1,59 @@
 // ================================================================
-// NAVEGADOR LATERAL DE TRACKING (Operaciones)
-// Riel de puntos a la derecha: un punto por bloque del formulario,
-// con estado de avance (vacío / parcial / completo / con error),
-// resaltado del bloque visible y atajos (arriba, tabla, guardar,
-// expandir / colapsar todo). Se construye leyendo los
-// <details class="operacion-bloque"> del formulario, así que un
+// NAVEGADOR LATERAL DE FORMULARIOS
+// Riel de puntos a la derecha para los formularios largos de
+// Tracking (Operaciones), Cotización, Preliquidación y Facturación:
+// un punto por bloque con estado de avance (vacío / parcial /
+// completo / con error), resaltado del bloque visible, atajos (arriba,
+// historial, guardar, expandir / colapsar todo) y atajos de teclado
+// (Alt + ↑/↓, Alt + 1…9).
+//
+// Cada módulo se describe en NAVEGADORES_FORMULARIO. Los puntos se
+// construyen leyendo los bloques <details> del formulario, así que un
 // bloque nuevo aparece en el riel sin tocar este archivo.
 // ================================================================
 
-const ESTADOS_NAVEGADOR_OPERACION = {
+const NAVEGADORES_FORMULARIO = {
+  operaciones: {
+    formulario: "#form-operacion",
+    bloques: "details.operacion-bloque",
+    historial: ".operacion-listado",
+    inicio: ".operacion-form-shell",
+    nombre: "Secciones del tracking",
+  },
+  cotizaciones: {
+    formulario: "#form-cotizacion",
+    bloques: "details.cotizacion-section",
+    historial: ".cotizacion-history",
+    nombre: "Secciones de la cotización",
+  },
+  preliquidacion: {
+    formulario: "#form-preliquidacion",
+    bloques: "details.operacion-bloque",
+    historial: ".preliquidacion-listado",
+    nombre: "Secciones de la preliquidación",
+  },
+  finanzas: {
+    formulario: "#form-facturacion",
+    bloques: "details.operacion-bloque",
+    historial: ".facturacion-listado",
+    nombre: "Secciones de la factura",
+  },
+};
+
+const ESTADOS_NAVEGADOR_FORMULARIO = {
   vacio: "Sin datos",
   parcial: "Incompleto",
   completo: "Completo",
   error: "Revisar campos",
 };
 
-let navegadorOperacionActual = null;
+// Selectores de ayuda (almacén guardado) que solo rellenan otro campo.
+const CAMPOS_AYUDA_NAVEGADOR = '[id^="op_almacen_"], [id^="cot_almacen_"]';
 
-function destruirNavegadorOperacion() {
-  const actual = navegadorOperacionActual;
+let navegadorFormularioActual = null;
+
+function destruirNavegadorFormulario() {
+  const actual = navegadorFormularioActual;
   if (!actual) return;
   actual.observador?.disconnect();
   actual.mutaciones?.disconnect();
@@ -26,13 +61,12 @@ function destruirNavegadorOperacion() {
   document.removeEventListener("keydown", actual.alPresionarTecla);
   document.removeEventListener("click", actual.alHacerClicFuera);
   actual.raiz?.remove();
-  navegadorOperacionActual = null;
+  navegadorFormularioActual = null;
 }
 
-function campoCuentaParaAvanceOperacion(campo) {
+function campoCuentaParaAvanceFormulario(campo) {
   if (campo.closest("dialog")) return false;
-  // Selectores de ayuda (almacén guardado) que solo rellenan otro campo.
-  if (campo.matches('[id^="op_almacen_"]')) return false;
+  if (campo.matches(CAMPOS_AYUDA_NAVEGADOR)) return false;
   if (campo.matches("button, [type=hidden], [type=search], [type=checkbox], [type=radio], [type=button], [type=submit]")) {
     return false;
   }
@@ -42,7 +76,7 @@ function campoCuentaParaAvanceOperacion(campo) {
   return true;
 }
 
-function campoTieneValorOperacion(campo) {
+function campoTieneValorFormulario(campo) {
   if (campo.tagName === "SELECT") {
     if (!campo.value) return false;
     const porDefecto = [...campo.options].find((opcion) => opcion.defaultSelected) || campo.options[0];
@@ -55,15 +89,37 @@ function campoTieneValorOperacion(campo) {
   return valor !== "";
 }
 
-function estadoBloqueOperacion(bloque) {
+// Secciones condicionales (p. ej. "carga suelta" cuando se eligió
+// contenedor) se ocultan con display:none o [hidden]: no cuentan.
+function campoEnSeccionOcultaFormulario(campo, bloque) {
+  let nodo = campo;
+  while (nodo && nodo !== bloque) {
+    if (nodo.hidden || window.getComputedStyle(nodo).display === "none") return true;
+    nodo = nodo.parentElement;
+  }
+  return false;
+}
+
+// Valores que el formulario trae al cargar (fecha de hoy, cantidad 1…) no
+// son avance del usuario: solo cuenta lo que cambió desde entonces. Para
+// filas agregadas después se usa su valor inicial del HTML.
+function campoLlenadoPorUsuarioFormulario(campo, valoresIniciales) {
+  if (!campoTieneValorFormulario(campo)) return false;
+  if (campo.tagName === "SELECT") return true;
+  const inicial = valoresIniciales?.has(campo) ? valoresIniciales.get(campo) : campo.defaultValue;
+  return campo.value !== inicial;
+}
+
+function estadoBloqueFormulario(bloque, valoresIniciales) {
   if (bloque.querySelector(".campo-obligatorio-invalido, [aria-invalid='true']")) {
     return { estado: "error", llenos: 0, total: 0 };
   }
 
   const campos = [...bloque.querySelectorAll("input, select, textarea")]
-    .filter(campoCuentaParaAvanceOperacion);
+    .filter(campoCuentaParaAvanceFormulario)
+    .filter((campo) => !campoEnSeccionOcultaFormulario(campo, bloque));
   const obligatorios = campos.filter((campo) => campo.required);
-  let llenos = campos.filter(campoTieneValorOperacion).length;
+  let llenos = campos.filter((campo) => campoLlenadoPorUsuarioFormulario(campo, valoresIniciales)).length;
   let total = campos.length;
 
   // Trazabilidad guarda sus horas en un diálogo aparte: se mide por el resumen.
@@ -76,44 +132,82 @@ function estadoBloqueOperacion(bloque) {
 
   if (!llenos) return { estado: "vacio", llenos, total };
 
-  const obligatoriosCompletos = obligatorios.every(campoTieneValorOperacion);
+  const obligatoriosCompletos = obligatorios.every(campoTieneValorFormulario);
   const completo = obligatorios.length ? obligatoriosCompletos : llenos >= total;
   return { estado: completo ? "completo" : "parcial", llenos, total };
 }
 
-function tituloBloqueOperacion(bloque, indice) {
-  return bloque.querySelector(":scope > summary span")?.textContent.replace(/\s+/g, " ").trim() ||
-    `Sección ${indice + 1}`;
+function textoLimpioNavegador(texto) {
+  return String(texto || "").replace(/\s+/g, " ").trim();
 }
 
-function irABloqueOperacion(bloque) {
+function tituloBloqueFormulario(bloque, indice) {
+  const resumen = bloque.querySelector(":scope > summary");
+  return textoLimpioNavegador(
+    resumen?.querySelector("h2, h3")?.textContent ||
+    resumen?.querySelector(":scope > span")?.textContent
+  ) || `Sección ${indice + 1}`;
+}
+
+// "GUARDAR BORRADOR" → "Guardar borrador" (respeta el texto del modo edición).
+function textoBotonGuardarNavegador(formulario) {
+  const boton = formulario.querySelector("[type=submit]");
+  const texto = textoLimpioNavegador(boton?.textContent).toLocaleLowerCase("es");
+  return texto ? texto.charAt(0).toLocaleUpperCase("es") + texto.slice(1) : "Guardar";
+}
+
+// El historial se convierte en un <details> plegable después de dibujar el
+// módulo, por eso se busca cada vez en lugar de guardar la referencia.
+function historialFormulario(configuracion) {
+  return configuracion.historial ? document.querySelector(configuracion.historial) : null;
+}
+
+function tituloHistorialFormulario(historial) {
+  const texto = textoLimpioNavegador(
+    historial?.querySelector(":scope > summary span, h2, h3, .maestro-listado__title")?.textContent
+  );
+  return texto.replace(/^Historial:\s*/i, "") || "Registros guardados";
+}
+
+function irABloqueFormulario(bloque) {
   if (!bloque) return;
   if (bloque.tagName === "DETAILS") bloque.open = true;
   bloque.scrollIntoView({ behavior: "smooth", block: "start" });
   bloque.querySelector(":scope > summary")?.focus({ preventScroll: true });
-  navegadorOperacionActual?.raiz.classList.remove("is-abierto");
-  if (bloque.id) navegadorOperacionActual?.fijarBloque?.(bloque.id);
+  navegadorFormularioActual?.raiz.classList.remove("is-abierto");
+  if (bloque.id) navegadorFormularioActual?.fijarBloque?.(bloque.id);
 }
 
-function iniciarNavegadorOperacion() {
-  destruirNavegadorOperacion();
+function iniciarNavegadorFormulario(modulo) {
+  destruirNavegadorFormulario();
 
-  const formulario = document.getElementById("form-operacion");
+  const configuracion = NAVEGADORES_FORMULARIO[modulo];
+  if (!configuracion) return;
+
+  const formulario = document.querySelector(configuracion.formulario);
   if (!formulario) return;
 
-  const bloques = [...formulario.querySelectorAll(":scope > details.operacion-bloque")];
+  const bloques = [...formulario.querySelectorAll(`:scope > ${configuracion.bloques}`)];
   if (!bloques.length) return;
 
-  const tabla = document.querySelector(".operacion-listado");
-
+  const prefijoId = `${formulario.id || modulo}-bloque`;
   bloques.forEach((bloque, indice) => {
-    if (!bloque.id) bloque.id = `op-bloque-${indice + 1}`;
+    if (!bloque.id) bloque.id = `${prefijoId}-${indice + 1}`;
     bloque.classList.add("operacion-bloque--navegable");
+  });
+
+  const historial = historialFormulario(configuracion);
+
+  // Foto de los valores con que cargó el formulario (ver campoLlenadoPorUsuarioFormulario).
+  const valoresIniciales = new WeakMap();
+  formulario.querySelectorAll("input, textarea").forEach((campo) => {
+    valoresIniciales.set(campo, campo.value);
   });
 
   const raiz = document.createElement("nav");
   raiz.className = "operacion-navegador";
-  raiz.setAttribute("aria-label", "Secciones del tracking");
+  raiz.setAttribute("aria-label", configuracion.nombre);
+  raiz.dataset.modulo = modulo;
   raiz.innerHTML = `
     <button type="button" class="operacion-navegador__toggle" data-nav-accion="toggle" aria-expanded="false">
       <span aria-hidden="true">☰</span> Secciones
@@ -123,14 +217,14 @@ function iniciarNavegadorOperacion() {
         ${bloques.map((bloque, indice) => `
           <li>
             <button type="button" class="operacion-navegador__punto" data-nav-bloque="${esc(bloque.id)}"
-              data-estado="vacio" aria-label="${esc(tituloBloqueOperacion(bloque, indice))}"
+              data-estado="vacio" aria-label="${esc(tituloBloqueFormulario(bloque, indice))}"
               ${indice < 9 ? `aria-keyshortcuts="Alt+${indice + 1}"` : ""}>
               <span class="operacion-navegador__marca" aria-hidden="true"></span>
               <span class="operacion-navegador__etiqueta">
-                <strong>${esc(tituloBloqueOperacion(bloque, indice))}${indice < 9
+                <strong>${esc(tituloBloqueFormulario(bloque, indice))}${indice < 9
                   ? ` <kbd class="operacion-navegador__tecla">Alt+${indice + 1}</kbd>`
                   : ""}</strong>
-                <small data-nav-estado>${ESTADOS_NAVEGADOR_OPERACION.vacio}</small>
+                <small data-nav-estado>${ESTADOS_NAVEGADOR_FORMULARIO.vacio}</small>
               </span>
             </button>
           </li>
@@ -145,15 +239,15 @@ function iniciarNavegadorOperacion() {
           <span class="operacion-navegador__icono" aria-hidden="true" data-nav-icono-expandir>⊟</span>
           <span class="operacion-navegador__etiqueta"><strong data-nav-texto-expandir>Colapsar todo</strong></span>
         </button>
-        ${tabla ? `
-          <button type="button" class="operacion-navegador__atajo" data-nav-accion="tabla" aria-label="Ir a operaciones registradas">
+        ${historial ? `
+          <button type="button" class="operacion-navegador__atajo" data-nav-accion="tabla" aria-label="Ir a ${esc(tituloHistorialFormulario(historial).toLocaleLowerCase("es"))}">
             <span class="operacion-navegador__icono" aria-hidden="true">▤</span>
-            <span class="operacion-navegador__etiqueta"><strong>Operaciones registradas</strong></span>
+            <span class="operacion-navegador__etiqueta"><strong>${esc(tituloHistorialFormulario(historial))}</strong></span>
           </button>
         ` : ""}
-        <button type="button" class="operacion-navegador__atajo operacion-navegador__atajo--guardar" data-nav-accion="guardar" aria-label="Guardar operación">
+        <button type="button" class="operacion-navegador__atajo operacion-navegador__atajo--guardar" data-nav-accion="guardar" aria-label="${esc(textoBotonGuardarNavegador(formulario))}">
           <span class="operacion-navegador__icono" aria-hidden="true">✓</span>
-          <span class="operacion-navegador__etiqueta"><strong>Guardar operación</strong></span>
+          <span class="operacion-navegador__etiqueta"><strong data-nav-texto-guardar>${esc(textoBotonGuardarNavegador(formulario))}</strong></span>
         </button>
       </div>
     </div>
@@ -166,17 +260,20 @@ function iniciarNavegadorOperacion() {
 
   const actualizarEstados = () => {
     if (!formulario.isConnected) {
-      destruirNavegadorOperacion();
+      destruirNavegadorFormulario();
+      // El módulo volvió a dibujar su formulario sin cambiar de módulo
+      // (p. ej. al editar un registro): se reconstruye el riel.
+      if (document.querySelector(configuracion.formulario)) iniciarNavegadorFormulario(modulo);
       return;
     }
     bloques.forEach((bloque) => {
       const punto = puntos.get(bloque.id);
       if (!punto) return;
-      const { estado, llenos, total } = estadoBloqueOperacion(bloque);
+      const { estado, llenos, total } = estadoBloqueFormulario(bloque, valoresIniciales);
       punto.dataset.estado = estado;
       const texto = estado === "parcial" && total
-        ? `${ESTADOS_NAVEGADOR_OPERACION.parcial} · ${llenos}/${total}`
-        : ESTADOS_NAVEGADOR_OPERACION[estado];
+        ? `${ESTADOS_NAVEGADOR_FORMULARIO.parcial} · ${llenos}/${total}`
+        : ESTADOS_NAVEGADOR_FORMULARIO[estado];
       const etiqueta = punto.querySelector("[data-nav-estado]");
       if (etiqueta && etiqueta.textContent !== texto) etiqueta.textContent = texto;
     });
@@ -187,6 +284,15 @@ function iniciarNavegadorOperacion() {
     boton?.setAttribute("aria-label", `${texto} los bloques`);
     raiz.querySelector("[data-nav-texto-expandir]").textContent = texto;
     raiz.querySelector("[data-nav-icono-expandir]").textContent = todosAbiertos ? "⊟" : "⊞";
+
+    // El botón de guardar cambia de texto en modo edición ("Actualizar…").
+    const textoGuardar = textoBotonGuardarNavegador(formulario);
+    const etiquetaGuardar = raiz.querySelector("[data-nav-texto-guardar]");
+    if (etiquetaGuardar && etiquetaGuardar.textContent !== textoGuardar) {
+      etiquetaGuardar.textContent = textoGuardar;
+      raiz.querySelector('[data-nav-accion="guardar"]')?.setAttribute("aria-label", textoGuardar);
+    }
+
     // Abrir o cerrar bloques mueve los demás sin que haya scroll.
     resaltarBloqueVisible();
   };
@@ -229,8 +335,6 @@ function iniciarNavegadorOperacion() {
   };
   let resaltadoPendiente = false;
   const alDesplazar = () => {
-    // Pasado el desplazamiento suave del salto, un scroll nuevo es del usuario.
-    if (fijado && Date.now() - fijado.desde > 1000) fijado = null;
     if (resaltadoPendiente) return;
     resaltadoPendiente = true;
     window.requestAnimationFrame(() => {
@@ -238,6 +342,19 @@ function iniciarNavegadorOperacion() {
       resaltarBloqueVisible();
     });
   };
+  // El destino de un salto se suelta solo cuando el usuario se desplaza por
+  // su cuenta (un salto largo puede tardar más de un segundo en llegar).
+  const TECLAS_DESPLAZAMIENTO = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "]);
+  const soltarFijado = (evento) => {
+    if (evento.type === "keydown" && (evento.altKey || !TECLAS_DESPLAZAMIENTO.has(evento.key))) return;
+    if (evento.type === "mousedown" && raiz.contains(evento.target)) return;
+    if (fijado) {
+      fijado = null;
+      alDesplazar();
+    }
+  };
+  const EVENTOS_USUARIO = ["wheel", "touchstart", "mousedown", "keydown"];
+  EVENTOS_USUARIO.forEach((tipo) => document.addEventListener(tipo, soltarFijado, { capture: true, passive: true }));
   // Captura: también detecta el scroll de contenedores internos del panel.
   document.addEventListener("scroll", alDesplazar, true);
   window.addEventListener("resize", alDesplazar);
@@ -245,6 +362,7 @@ function iniciarNavegadorOperacion() {
     disconnect() {
       document.removeEventListener("scroll", alDesplazar, true);
       window.removeEventListener("resize", alDesplazar);
+      EVENTOS_USUARIO.forEach((tipo) => document.removeEventListener(tipo, soltarFijado, { capture: true }));
     },
   };
 
@@ -262,7 +380,7 @@ function iniciarNavegadorOperacion() {
   raiz.addEventListener("click", (evento) => {
     const punto = evento.target.closest("[data-nav-bloque]");
     if (punto) {
-      irABloqueOperacion(document.getElementById(punto.dataset.navBloque));
+      irABloqueFormulario(document.getElementById(punto.dataset.navBloque));
       return;
     }
 
@@ -271,13 +389,15 @@ function iniciarNavegadorOperacion() {
       const abierto = raiz.classList.toggle("is-abierto");
       evento.target.closest("[data-nav-accion]").setAttribute("aria-expanded", String(abierto));
     } else if (accion === "arriba") {
-      const inicio = formulario.closest(".operacion-form-shell") || formulario;
+      const inicio = (configuracion.inicio && formulario.closest(configuracion.inicio)) || formulario;
       inicio.scrollIntoView({ behavior: "smooth", block: "start" });
       raiz.classList.remove("is-abierto");
       fijarBloque(bloques[0].id);
     } else if (accion === "tabla") {
       fijado = null;
-      tabla?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const destino = historialFormulario(configuracion);
+      if (destino?.tagName === "DETAILS") destino.open = true;
+      destino?.scrollIntoView({ behavior: "smooth", block: "start" });
       raiz.classList.remove("is-abierto");
     } else if (accion === "expandir") {
       const abrir = !bloques.every((bloque) => bloque.open);
@@ -285,7 +405,7 @@ function iniciarNavegadorOperacion() {
       actualizarEstados();
     } else if (accion === "guardar") {
       raiz.classList.remove("is-abierto");
-      formulario.requestSubmit(document.getElementById("btn-guardar-operacion") || undefined);
+      formulario.requestSubmit(formulario.querySelector("[type=submit]") || undefined);
       window.setTimeout(actualizarEstados, 50);
     }
   });
@@ -305,7 +425,7 @@ function iniciarNavegadorOperacion() {
     // Se excluye Ctrl/Meta/Shift para no chocar con AltGr ni con atajos del navegador.
     if (!evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
     if (!formulario.isConnected) return;
-    // Con un modal abierto (trazabilidad, detalle) el formulario no está a la vista.
+    // Con un modal abierto el formulario no está a la vista.
     if (document.querySelector("dialog[open], .operacion-modal")) return;
 
     let destino = -1;
@@ -315,13 +435,11 @@ function iniciarNavegadorOperacion() {
     } else if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
       // En un select, Alt + ↓/↑ abre la lista de opciones: se respeta.
       if (evento.target?.tagName === "SELECT") return;
-      // Mientras dura el desplazamiento suave, el resaltado aún no cambió:
-      // se parte del último destino si la tecla se repite enseguida.
-      const reciente = Date.now() - ultimoSaltoTeclado.momento < 900;
-      const activoId = [...puntos.entries()].find(([, boton]) => boton.classList.contains("is-activo"))?.[0];
-      const actual = reciente
-        ? ultimoSaltoTeclado.indice
-        : Math.max(0, bloques.findIndex((bloque) => bloque.id === activoId));
+      // Tras un salto, el destino ya está marcado aunque la página siga
+      // desplazándose: se parte de él.
+      const activoId = fijado?.id ||
+        [...puntos.entries()].find(([, boton]) => boton.classList.contains("is-activo"))?.[0];
+      const actual = Math.max(0, bloques.findIndex((bloque) => bloque.id === activoId));
       destino = actual + (evento.key === "ArrowDown" ? 1 : -1);
     } else {
       return;
@@ -329,10 +447,8 @@ function iniciarNavegadorOperacion() {
 
     if (destino < 0 || destino >= bloques.length) return;
     evento.preventDefault();
-    ultimoSaltoTeclado = { indice: destino, momento: Date.now() };
-    irABloqueOperacion(bloques[destino]);
+    irABloqueFormulario(bloques[destino]);
   };
-  let ultimoSaltoTeclado = { indice: 0, momento: 0 };
   document.addEventListener("click", alHacerClicFuera);
   document.addEventListener("keydown", alPresionarTecla);
 
@@ -341,6 +457,21 @@ function iniciarNavegadorOperacion() {
   // retira el riel cuando se sale del módulo.
   const intervalo = window.setInterval(actualizarEstados, 1200);
 
-  navegadorOperacionActual = { raiz, observador, mutaciones, intervalo, alHacerClicFuera, alPresionarTecla, fijarBloque };
+  navegadorFormularioActual = { raiz, observador, mutaciones, intervalo, alHacerClicFuera, alPresionarTecla, fijarBloque };
   actualizarEstados();
 }
+
+// Se activa al terminar de dibujar cada módulo (incluido el historial
+// plegable que agrega la navegación), y se retira en los demás.
+(function envolverNavegacionNavegadorFormulario() {
+  if (typeof mostrarModulo !== "function" || mostrarModulo.__navegadorFormulario) return;
+  const mostrarModuloOriginal = mostrarModulo;
+  const envuelto = function (nombre, boton = null) {
+    const resultado = mostrarModuloOriginal(nombre, boton);
+    if (NAVEGADORES_FORMULARIO[nombre]) iniciarNavegadorFormulario(nombre);
+    else destruirNavegadorFormulario();
+    return resultado;
+  };
+  envuelto.__navegadorFormulario = true;
+  mostrarModulo = envuelto;
+})();
